@@ -46,12 +46,12 @@ export async function loadSharedPosts(view,postId = null,keyword = '',category =
   return rows;
 }
 
-async function signedMediaUrls(bucket,paths) {
+async function signedMediaUrls(bucket,paths,timeout=4500) {
   let timer;
   try {
     return await Promise.race([
       bucket.createSignedUrls(paths,600),
-      new Promise(resolve=>{timer=setTimeout(()=>resolve({data:[]}),4500);}),
+      new Promise(resolve=>{timer=setTimeout(()=>resolve({data:[]}),timeout);}),
     ]);
   } finally {
     clearTimeout(timer);
@@ -77,7 +77,7 @@ export async function enrichSharedPosts(remote,rows,view) {
         .abortSignal(AbortSignal.timeout(3000))
       : null,
     authors.length && globalThis.location?.pathname.replace(/\/$/,'') === '/community'
-      ? remote.client.from('member_profiles').select('member_id,nickname,city').in('member_id',authors)
+      ? remote.client.from('member_profiles').select('member_id,nickname,city,photo_path').in('member_id',authors)
         .abortSignal(AbortSignal.timeout(3000))
       : null,
   ]);
@@ -88,6 +88,15 @@ export async function enrichSharedPosts(remote,rows,view) {
   const urls = new Map(data(signed).map(file=>[file.path,file.signedUrl]));
   const reviewByPath = new Map(data(reviews).map(file=>[file.path,file.status]));
   const profilesById = new Map(data(profiles).map(profile=>[profile.member_id,profile]));
+  const avatarPaths = [...new Set(data(profiles).map(profile=>profile.photo_path)
+    .filter(path=>/^[a-f0-9-]{36}\/[a-f0-9-]{36}$/i.test(path)))];
+  if (avatarPaths.length) {
+    const [avatars] = await Promise.allSettled([
+      signedMediaUrls(remote.client.storage.from('profile-photos'),avatarPaths,2200),
+    ]);
+    const avatarUrls = new Map(data(avatars).map(file=>[file.path,file.signedUrl]));
+    for (const profile of profilesById.values()) profile.photoUrl = avatarUrls.get(profile.photo_path);
+  }
   for (const row of rows) {
     row.publicProfile = profilesById.get(row.author_id);
     Object.assign(row,byPost.get(row.id));

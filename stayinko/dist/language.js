@@ -390,6 +390,8 @@ const korean = {
   "Room available":"방 내놓기",
   "Ask the community":"커뮤니티에 요청하기",
   "Community request":"커뮤니티 요청",
+  "Photo credit":"사진 출처",
+  "WebP conversion and responsive crop":"WebP 변환 및 화면 비율에 따른 자르기",
   "Verified stay":"검증된 숙소",
   "Book local help":"현지 도움 예약",
   "FOR INTERNATIONAL STUDENTS & NEWCOMERS":"외국인 유학생 · 한국에 처음 온 분들을 위해",

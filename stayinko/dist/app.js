@@ -254,7 +254,7 @@ function postFeed(items, {manage = false, cards = false, badges = false, photoGr
       <div class="post-content">
       ${photoCard ? '' : badgesHtml}
       ${photoCard && post.subject ? `<h3><a href="${postUrl}">${escape(post.subject)}</a></h3>` : ''}
-      <div class="post-byline">${photoCard ? `<span class="post-avatar ${sample ? 'sample-avatar' : ''}" aria-hidden="true">${escape(author[0])}</span>` : ''}<strong>${escape(author)}${authorCity ? ' · '+escape(authorCity) : ''}</strong>${homeCard ? postTime : ''}
+      <div class="post-byline">${photoCard ? `<span class="post-avatar ${sample ? 'sample-avatar' : ''}" aria-hidden="true">${post.publicProfile?.photoUrl ? `<img src="${escape(post.publicProfile.photoUrl)}" alt="" width="24" height="24" loading="lazy">` : escape(author[0])}</span>` : ''}<strong>${escape(author)}${authorCity ? ' · '+escape(authorCity) : ''}</strong>${homeCard ? postTime : ''}
         ${badges && post.edited_at ? `<small>${t('edited')}</small>` : ''}
         ${canEdit ? `<a class="quiet-link" href="${discussion}?cat=${group}&amp;edit=${encodeURIComponent(post.id)}#post-editor">${t('Edit post')}</a>` : ''}
         ${canEdit || (homeCard && canReport) ? `<details class="post-more">
@@ -288,7 +288,7 @@ function postFeed(items, {manage = false, cards = false, badges = false, photoGr
         <button type="button" class="post-icon" data-post-action="save" data-id="${id}" aria-label="${t('Save post')}" title="${t('Save post')}" aria-pressed="${bookmarked}">${postIcon('save')}</button>
       </div>
       ${!homeCard && canReport ? `<button class="button outline" type="button" data-report-kind="post" data-report-id="${id}">${t('Report post')}</button>` : ''}
-      ${badges && group==='housing' && params.get('post')===post.id ? `<p class="card">${t('Never send a deposit before seeing the room and signing a contract.')}</p>` : ''}
+      ${badges && group==='housing' && params.get('post')===post.id ? `<p class="card deposit-warning">${t('Never send a deposit before seeing the room and signing a contract.')}</p>` : ''}
       ${badges && group==='help-wanted'  && params.get('post')===post.id ? `<p class="card"><a class="quiet-link" href="/concierge/#help-request">${t('Need a guaranteed helper? Book local help →')}</a></p>` : ''}
       <p data-reaction-status role="status"></p>
       ${manage && post.shared ? `<details class="post-comments" id="thread-${id}" data-shared-replies="${id}">
@@ -351,7 +351,7 @@ function discover() {
   return section(title(t('Search StayInKo'),t('Find posts, members, challenges and housing.')) + discoveryForm(keyword,{category,city,sort,interest:params.get('interest')})) +
     (!params.has('keyword') ? section(`<div data-discovery-suggestions lang="${language}" hidden></div>`) : '') +
     section(`<div data-explore-search lang="${language}"><p data-explore-status role="status">${t('Searching…')}</p><div data-search-housing hidden>${homes.map(item=>
-      `<li><p class="post-meta"><strong class="chip">${t('Housing')} · ${t('Verified stay')}</strong></p><a href="/community/?cat=housing&amp;listing=${encodeURIComponent(item.id)}#listing-${encodeURIComponent(item.id)}">${escape(item.name)}</a><p>${escape(item.city)} · ₩${Number(item.price).toLocaleString()}/month</p></li>`).join('')}</div></div>`,'surface');
+      `<li><p class="post-meta">${verifiedStayBadge()}</p><a href="/community/?cat=housing&amp;listing=${encodeURIComponent(item.id)}#listing-${encodeURIComponent(item.id)}">${escape(item.name)}</a><p>${escape(item.city)} · ${listingPrice(item.price)}</p></li>`).join('')}</div></div>`,'surface');
 }
 
 function matchesKeyword(term, ...fields) {
@@ -366,7 +366,7 @@ const listings = () => serverListings;
 function listingCards(items) {
   if (listingFailure) return `<p class="empty" role="status">${t('Could not load listings. Refresh to try again.')}</p>`;
   if (!items.length) return `<div class="empty"><strong>${t('No properties found')}</strong><p>${t('Try adjusting your filters or choosing another city.')}</p></div>`;
-  return `<div class="grid">${items.map(item => `<a class="card listing" href="/property?id=${encodeURIComponent(item.id)}">${item.photos?.length ? `<img src="${escape(item.photos[0])}" alt="" loading="lazy" decoding="async">` : ''}<h3>${escape(item.name)}</h3><p>${escape(item.city)} · ₩${Number(item.price).toLocaleString()}/month</p></a>`).join('')}</div>`;
+  return `<div class="grid">${items.map(item => `<a class="card listing" href="/property?id=${encodeURIComponent(item.id)}">${item.photos?.length ? `<img src="${escape(item.photos[0])}" alt="" loading="lazy" decoding="async">` : ''}<h3>${escape(item.name)}</h3><p>${escape(item.city)} · ${listingPrice(item.price)}</p></a>`).join('')}</div>`;
 }
 
 const options = (values, selected = '') => values.map(([value, label]) =>
@@ -614,11 +614,20 @@ function communityEditor(kind = null) {
   </dialog>`;
 }
 
+function verifiedStayBadge() {
+  return `<strong class="chip verified-stay"><span aria-hidden="true">✓</span> ${t('Verified stay')}</strong>`;
+}
+
+function listingPrice(amount) {
+  const value = Number(amount).toLocaleString(language==='ko' ? 'ko-KR' : 'en-US');
+  return `<strong class="price">₩${value}${language==='ko' ? '/월' : '/month'}</strong>`;
+}
+
 function communityListingCard(item) {
   return `<article class="card listing community-listing" id="listing-${escape(item.id)}">
-    <div class="post-meta"><strong class="chip">${t('Housing')} · ${t('Verified stay')}</strong></div>
+    <div class="post-meta">${verifiedStayBadge()}</div>
     <a href="/property?id=${encodeURIComponent(item.id)}">${item.photos?.length ? `<img src="${escape(item.photos[0])}" alt="" loading="lazy" decoding="async">` : ''}
-    <h3>${escape(item.name)}</h3><p>${escape(item.city)} · ₩${Number(item.price).toLocaleString()}/month</p></a>
+    <h3>${escape(item.name)}</h3><p>${escape(item.city)} · ${listingPrice(item.price)}</p></a>
   </article>`;
 }
 
@@ -739,7 +748,7 @@ function homeLanding() {
   const explore = [['housing','Housing'],['help','Help'],['food','Food']];
   return section(`<div class="home-landing" lang="${language}">
     <section class="home-landing-hero" aria-labelledby="home-landing-title">
-      <img class="home-landing-hero-photo" src="/assets/home-korea-hero.webp" alt="" fetchpriority="high" width="1122" height="1402">
+      <img class="home-landing-hero-photo" src="/assets/home-korea-hero.webp" alt="" fetchpriority="high" width="1280" height="1795">
       <h1 id="home-landing-title">${t('New to Korea? Start here.')}</h1>
     </section>
     <section class="home-landing-featured" aria-labelledby="home-landing-explore">
@@ -754,6 +763,7 @@ function homeLanding() {
         </a>`).join('')}
       </div>
     </section>
+    <p class="hero-photo-credit">${t('Photo credit')} · <a href="https://commons.wikimedia.org/wiki/File:Flowery_alley_lined_with_hanok_houses_and_red_rosebush_in_Bukchon_Hanok_Village_Seoul.jpg">Basile Morin</a> · <a href="https://creativecommons.org/licenses/by-sa/4.0/">CC BY-SA 4.0</a> · ${t('WebP conversion and responsive crop')}</p>
     <section class="home-landing-intro card" aria-label="${t('About StayInKo')}">
       <p class="eyebrow">${t('FOR INTERNATIONAL STUDENTS & NEWCOMERS')}</p>
       <p class="home-landing-copy">${t('Find a verified room, get help with paperwork, hospital visits, and daily life — from people who actually live here.')}</p>
@@ -889,7 +899,7 @@ function property() {
   return section(`${title(escape(item.name), escape(item.city))}<div class="card listing">
     ${item.photos?.length ? `<div class="listing-gallery">${item.photos.map((src,index)=>`<img src="${escape(src)}" alt="${escape(item.name)} photo ${index+1}" loading="lazy" decoding="async">`).join('')}</div>` :
       item.photo_paths?.length ? '<p><a href="/login/">Log in</a> to view listing photos.</p>' : ''}
-    <h3>₩${Number(item.price).toLocaleString()}${language === 'ko' ? '/월' : '/month'}</h3><p>${t('Deposit')} ₩${Number(item.deposit).toLocaleString()} · ${t('Minimum stay')} ${item.min_months}${language === 'ko' ? '개월' : ' month(s)'}</p>
+    <h3>${listingPrice(item.price)}</h3><p>${t('Deposit')} ₩${Number(item.deposit).toLocaleString()} · ${t('Minimum stay')} ${item.min_months}${language === 'ko' ? '개월' : ' month(s)'}</p>
     ${item.station ? `<p>${t('Nearest station')}: ${escape(item.station)}</p>` : ''}
     <p>${escape(item.description)}</p><div class="buttons">
     <button class="button outline" type="button" data-report-kind="listing" data-report-id="${escape(item.id)}">${t('Report listing')}</button>
