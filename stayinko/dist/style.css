@@ -901,3 +901,16 @@ a.operator-stat:hover,a.operator-stat:focus-visible{border-color:var(--primary)}
 .my-supplier p{color:#DCE8DE}
 .my-supplier .button{background:#fff;color:var(--primary)}
 .my-section-title{font-size:.85rem;letter-spacing:.05em;color:var(--text-muted);text-transform:uppercase;margin:1.4rem 0 .3rem}
+
+/* Operator login: standalone card, separated from the public layout. */
+.operator-login{max-width:26rem;margin:clamp(2rem,8vh,5rem) auto;padding-inline:1rem}
+.operator-login-logo{display:block;text-align:center;margin-bottom:1.4rem;font-size:2rem;font-weight:800;letter-spacing:-.05em;color:var(--brand);text-decoration:none}
+.operator-login-card{padding:clamp(1.25rem,4vw,2rem)}
+.operator-login-card .heading h2{font-size:1.45rem}
+.operator-login-notice{margin:.9rem 0 0;padding:.7rem .85rem;border:1px solid var(--line);border-inline-start:3px solid var(--primary);border-radius:.6rem;background:var(--surface-warm);font-size:.85rem;color:var(--text)}
+.operator-login-notice span{color:var(--text-muted)}
+.operator-login .account-links{justify-content:center}
+.password-field{display:flex;align-items:stretch;gap:.5rem}
+.password-field input{flex:1;min-width:0}
+.password-toggle{flex:none;padding:0 .8rem;border:1px solid var(--border);border-radius:.65rem;background:var(--bg);color:var(--primary);font-size:.82rem;font-weight:700}
+.password-toggle:hover{background:var(--surface-warm)}
