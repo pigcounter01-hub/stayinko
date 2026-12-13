@@ -132,6 +132,56 @@ test('a fresh isolated database supports the core flows and enforces account bou
     await setActor(guest);
     await db.query('delete from public.community_posts where id=$1',[typedPost]);
 
+    const kindsAuthor = '44444444-4444-4444-8444-444444444444';
+    await db.exec('reset role');
+    await db.query('insert into auth.users(id) values($1)',[kindsAuthor]);
+    await setActor(kindsAuthor);
+    const kindsCases = [
+      ['Questions & help',{kind:'offer',service:'tutoring',hourly_price:20000,regions:['Seoul'],languages:['English']}],
+      ['Destinations',{kind:'travel',region:'Busan'}],
+      ['Food',{kind:'food',place_name:'Station cafe',region:'Seoul'}],
+      ['General',{kind:'language',my_language:'Korean',want_language:'English'}],
+      ['General',{kind:'beauty',service_type:'nail',region:'Gwangju'}],
+    ];
+    const writeKind = (category,details) => db.query(
+      "insert into public.community_posts(category,body,post_details) values($1,'Kind verification fixture',$2) returning id,sponsored",
+      [category,JSON.stringify(details)],
+    );
+    const kindIds = new Map();
+    for (const [category,details] of kindsCases) {
+      for (const field of Object.keys(details).filter(key=>key!=='kind')) {
+        const missing = {...details};
+        delete missing[field];
+        await assert.rejects(writeKind(category,missing),{code:'23514'});
+      }
+      const {rows:[row]} = await writeKind(category,details);
+      assert.equal(row.sponsored,false);
+      kindIds.set(details.kind,row.id);
+    }
+    for (const invalid of [
+      {regions:[]},{regions:[['Seoul']]},{regions:[42]},{languages:['  ']},{hourly_price:0},{hourly_price:'20000'},
+    ]) await assert.rejects(writeKind('Questions & help',{...kindsCases[0][1],...invalid}),{code:'23514'});
+    await assert.rejects(writeKind('General',{kind:'beauty',service_type:'other',region:'Seoul'}),{code:'23514'});
+    await assert.rejects(db.query('update public.community_posts set sponsored=true where id=$1',[kindIds.get('food')]),{code:'42501'});
+    await db.exec('reset role');
+    await assert.rejects(db.query('update public.community_posts set sponsored=true where id=$1',[kindIds.get('travel')]),{code:'23514'});
+    await db.query('update public.community_posts set sponsored=true where id=$1',[kindIds.get('food')]);
+    await setActor(null);
+    const searchKinds = async (category,term='Kind verification fixture') => (await db.query(
+      'select id,sponsored from public.search_community_feed($1,$2)',[term,category],
+    )).rows;
+    for (const [kind,id] of kindIds) {
+      assert.deepEqual(await searchKinds(kind==='offer' ? 'help-offered' : kind),[{id,sponsored:kind==='food'}]);
+    }
+    assert.equal((await searchKinds('all')).length,5);
+    assert.equal((await searchKinds('life')).length,4);
+    assert.deepEqual(await searchKinds('help'),[]);
+    assert.deepEqual(await searchKinds('food',''),[{id:kindIds.get('food'),sponsored:true}]);
+    assert.equal((await db.query("select id from public.search_community_feed('Kind verification fixture')")).rows.length,5);
+    assert.equal((await db.query("select id from public.search_community_feed('')")).rows.length,0);
+    await db.exec('reset role');
+    await db.query('delete from auth.users where id=$1',[kindsAuthor]);
+
     await setActor(null);
     const help = async consent => (await db.query(
       "select public.submit_help_request('airport','Seoul',(now() at time zone 'Asia/Seoul')::date,'qa@example.test',$1) id",
