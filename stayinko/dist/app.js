@@ -1,3 +1,4 @@
+import {mountRoomPhotoEditor} from './room-photo-editor.js';
 import {cityFromNeighborhood,communityCategories,communityPostKind,communityPostUrl,hasPublicContact,normalizeCommunityCategory,postTypes} from './community-layout.js';
 import {mountPostTranslation} from './post-translation.js';
 import {interfaceLanguage,mountLanguageMenu,phrase} from './language.js';
@@ -207,12 +208,18 @@ function postFeed(items, {manage = false, cards = false, badges = false} = {}) {
         details.available,details.moveIn,details.months ? details.months+' month(s)' : '',money(details.budget),
         services.find(([, ,id])=>id===details.service)?.[0],typeof details.when === 'string' ? details.when.replace('T',' ') : '',details.where);
     }
+    if (badges && post.post_details?.kind==='room') {
+      const statuses = {available:'Available',reserved:'Reserved',taken:'Taken'};
+      metadata.push(t(statuses[post.post_details.status] || 'Available'));
+      if (post.post_details.room_type) metadata.push(t(roomTypes[post.post_details.room_type] || 'Other'));
+    }
     const showCategory = !homeCard || (post.category && post.category!=='General');
     return `<article class="post-card${homeCard ? ' home-post-card' : ''}">
       <span class="post-avatar ${sample ? 'sample-avatar' : ''}" aria-hidden="true">${author[0]}</span>
       <div class="post-content">
       ${badges ? `<div class="post-meta"><strong class="chip">${t(communityCategories[group])} · ${escape(t(badge))}</strong>${post.sponsored ? `<span class="chip">${t('Sponsored')}</span>` : ''}</div>` : ''}
       <div class="post-byline"><strong>${author}</strong>${homeCard ? postTime : ''}
+        ${badges && post.edited_at ? `<small>${t('edited')}</small>` : ''}
         ${canEdit ? `<a class="quiet-link" href="${discussion}?cat=${group}&amp;edit=${encodeURIComponent(post.id)}#post-editor">${t('Edit post')}</a>` : ''}
         ${canEdit || (homeCard && canReport) ? `<details class="post-more">
           <summary aria-label="${t('More post options')}" title="${t('More post options')}"><span aria-hidden="true">···</span></summary>
@@ -245,7 +252,8 @@ function postFeed(items, {manage = false, cards = false, badges = false} = {}) {
         <button type="button" class="post-icon" data-post-action="save" data-id="${id}" aria-label="${t('Save post')}" title="${t('Save post')}" aria-pressed="${bookmarked}">${postIcon('save')}</button>
       </div>
       ${!homeCard && canReport ? `<button class="button outline" type="button" data-report-kind="post" data-report-id="${id}">${t('Report post')}</button>` : ''}
-      ${badges && group==='help-wanted' && params.get('post')===post.id ? `<p class="card"><a class="quiet-link" href="/concierge/#help-request">${t('Need a guaranteed helper? Book local help →')}</a></p>` : ''}
+      ${badges && group==='housing' && params.get('post')===post.id ? `<p class="card">${t('Never send a deposit before seeing the room and signing a contract.')}</p>` : ''}
+      ${badges && group==='help-wanted'  && params.get('post')===post.id ? `<p class="card"><a class="quiet-link" href="/concierge/#help-request">${t('Need a guaranteed helper? Book local help →')}</a></p>` : ''}
       <p data-reaction-status role="status"></p>
       ${manage && post.shared ? `<details class="post-comments" id="thread-${id}" data-shared-replies="${id}">
         <summary>${t('Read replies')}</summary><div data-reply-list></div>
@@ -491,6 +499,13 @@ function communityTypeOptions(housing = false) {
   return choices.map(([kind,label])=>`<button type="button" class="button outline" data-post-type="${kind}">${t(label)}</button>`).join('');
 }
 
+const roomTypes = {studio:'Independent Space',coliving:'Coliving',women_only:'Female Only',officeTel:'Officetel',other:'Other'};
+
+function mountActiveRoomEditor() {
+  const form = content.querySelector('#post-editor [data-post-kind="room"]');
+  if (form) mountRoomPhotoEditor(form,posts().find(post=>post.id===form.dataset.id),t);
+}
+
 function communityEditor(kind = null) {
   const editing = params.has('edit') && posts().find(post=>post.id === params.get('edit') && (!post.shared || post.owned) && !samplePosts.some(item=>item.id===post.id));
   const quote = params.has('quote') && posts().find(post=>post.id===params.get('quote'));
@@ -502,8 +517,9 @@ function communityEditor(kind = null) {
     `<label>${t(label)}<input name="${name}" type="${inputType}" value="${escape(Array.isArray(value) ? value.join(', ') : value)}" ${attributes} ${required ? 'required' : ''}></label>`;
   const region = () => field('region','Region','maxlength="80"', 'text', details.region || details.where);
   const select = (name,label,choices) => `<label>${t(label)}<select name="${name}" required>
-    <option value="">${t('Choose an option')}</option>${options(choices.map(([value,title])=>[value,t(title)]),details[name])}</select></label>`;
+    <option value="">${t('Choose an option')}</option>${options(choices.map(([value,title])=>[value,t(title)]),(name === 'status' ? details.status || 'available' : details[name]))}</select></label>`;
   const yesNo = (name,label) => select(name,label,[['yes','Yes'],['no','No']]);
+  const roomFlag = (name,label) => `<label><span><input name="${name}" type="checkbox"${details[name] ? ' checked' : ''}> ${t(label)}</span></label>`;
   const serviceOptions = services.map(([name,,id])=>[id,name]);
   const neighborhood = () => field('neighborhood','Neighborhood','maxlength="80"');
   const amount = (name,label,min) => field(name,label,`min="${min}" max="100000000" step="1" inputmode="numeric"`,'number');
@@ -514,7 +530,19 @@ function communityEditor(kind = null) {
        ${editing?.media?.length ? `<label><span><input type="checkbox" name="replaceAttachments"> ${t('Remove existing attachments')}</span></label>` : ''}
        <p data-media-selection aria-live="polite"></p>`;
   const fields = {
-    room:()=>neighborhood()+amount('rent','Monthly rent (KRW)',1)+amount('deposit','Deposit',0)+field('available','Available from','','date')+media,
+    room:()=>neighborhood()+amount('rent','Monthly rent (KRW)',1)+amount('deposit','Deposit',0)
+      +roomFlag('utilities','Maintenance fee included')+field('available','Available from','','date')
+      +field('min_months','Minimum stay (months)','min="1" max="120" step="1"','number')
+      +select('room_type','Room type',Object.entries(roomTypes))
+      +roomFlag('furnished','Furnished')
+      +field('station','Nearest station','maxlength="80"','text',details.station,false)
+      +field('university','Nearest university','maxlength="80"','text',details.university,false)
+      +roomFlag('women_only','Female Only')+roomFlag('pets','Pets allowed')+roomFlag('smoking','Smoking allowed')
+      +select('status','Availability',[['available','Available'],['reserved','Reserved'],['taken','Taken']])
+      +`<label class="chip attachment-picker">${t('Photos')}<input type="file" multiple data-room-photo-picker accept="image/jpeg,image/png,image/webp"></label>
+        <p>${t('Add up to 10 photos per room post.')} ${t('The first photo is the cover.')}</p>
+        <p>${t('New photos are reviewed before other members can see them.')}</p>
+        <ol class="room-photo-list" data-room-photo-list></ol><p role="status"></p>`,
     looking:()=>neighborhood()+field('moveIn','Move-in date','','date')+field('months','Stay (months)','min="1" max="120" step="1"','number')+amount('budget','Monthly budget (KRW)',1),
     request:()=>select('service','Service',[...serviceOptions,['moving','Moving'],['other','Other']])
       +field('date','Preferred date','','date',details.date || details.when?.slice(0,10))+region()
@@ -599,9 +627,11 @@ function renderCommunityFeed() {
     const details = post.post_details || {};
     if (linkedListing || (linkedPost ? post.id !== linkedPost : category !== 'all' && group !== category)) continue;
     const roomKind = details.kind || (post.topic==='Looking for a room' ? 'looking' : post.topic==='Offering a room' ? 'room' : '');
+    if (!linkedPost && details.status==='taken') continue;
     if (!linkedPost && category==='housing' && housingView && roomKind!==housingView) continue;
     if (!linkedPost && (!matchesCity(post.region,post.area,details.region,details.where,...(details.regions || [])) || !matchesKeyword(term,group,label,post.category,post.topic,post.subject,post.body,post.region,post.area,...Object.values(details))
-        || !housingMatches({city:cityFromNeighborhood(post.region || post.area,cities) || post.region,type:post.propertyType || details.propertyType,noDeposit:details.deposit === 0,university:post.university,shortStay:post.shortStay}))) continue;
+        || !housingMatches({city:cityFromNeighborhood(post.region || post.area,cities) || post.region,type:details.women_only ? 'women_only' : details.room_type || post.propertyType || details.propertyType,
+          noDeposit:details.deposit === 0,university:details.university || post.university,shortStay:post.shortStay || details.min_months===1}))) continue;
     cards.push({date:post.createdAt || '',html:postFeed([post],{manage:true,badges:true})});
   }
   if (!linkedPost && ['all','housing'].includes(category) && (category!=='housing' || housingView!=='looking')) {
@@ -1006,6 +1036,7 @@ function render() {
   content.innerHTML = (Object.hasOwn(routes, path) ? routes[path] : missing)();
   if (path === '/community') {
     renderCommunityFeed();
+    mountActiveRoomEditor();
     return;
   }
   const media = [...content.querySelectorAll('[data-media-id]')];
@@ -1227,7 +1258,9 @@ content.addEventListener('submit', async event => {
       event.target.querySelector('output').textContent = t('Remove contact details and use in-app messages.');
       return;
     }
-    const files = mode === 'posts' ? [...(event.target.elements.media?.files || [])] : [];
+    const attachmentPlan = mode === 'posts' ? event.target.roomPhotoPlan || null : null;
+    const files = mode === 'posts' ? (attachmentPlan ? attachmentPlan.filter(part=>part.file).map(part=>part.file)
+      : [...(event.target.elements.media?.files || [])]) : [];
     const subject = entry.subject?.trim();
     const replaceAttachments = mode === 'posts' && Boolean(original && entry.replaceAttachments);
     const quoteTarget = mode === 'posts' && all.find(post=>post.id===event.target.dataset.quoteId);
@@ -1271,7 +1304,7 @@ content.addEventListener('submit', async event => {
         if (Object.hasOwn(postTypes,kind)) {
           const type = postTypes[kind];
           const names = {
-            room:['neighborhood','rent','deposit','available'],
+            room:['neighborhood','rent','deposit','available','min_months','room_type','status'],
             looking:['neighborhood','moveIn','months','budget'],
             request:['service','date','region','language'],
             offer:['service','hourly_price','regions','languages','days'],
@@ -1287,8 +1320,12 @@ content.addEventListener('submit', async event => {
               event.target.querySelector('output').textContent = t('Complete the required fields.');
               return;
             }
-            details[name] = ['rent','deposit','months','budget','hourly_price','price'].includes(name) ? Number(value)
+            details[name] = ['rent','deposit','months','budget','hourly_price','price','min_months'].includes(name) ? Number(value)
               : ['regions','languages'].includes(name) ? value.split(',').map(item=>item.trim()).filter(Boolean) : value;
+          }
+          if (kind === 'room') {
+            for (const key of ['utilities','furnished','women_only','pets','smoking']) details[key] = entry[key]==='on';
+            for (const key of ['station','university']) if (entry[key]?.trim()) details[key] = entry[key].trim();
           }
           if (kind === 'request' && entry.budget !== '') details.budget = Number(entry.budget);
           Object.assign(fields,{category:type.category,topic:type.topic,postDetails:details});
@@ -1344,7 +1381,7 @@ content.addEventListener('submit', async event => {
               form.querySelector('output').textContent = t('Verify your email before offering help.');
               return;
             }
-            await writeSharedPost(remote,fields,files,original,replaceAttachments);
+            await writeSharedPost(remote,fields,files,original,replaceAttachments,attachmentPlan);
             location.assign(path === '/community' ? '/community/?cat='+
               (postTypes[kind]?.group || communityPostKind(original || fields)[0]) : path);
             return;
@@ -1518,6 +1555,7 @@ content.addEventListener('click', async event => {
     document.getElementById('community-type-sheet').close();
     const holder = content.querySelector('[data-community-editor]');
     holder.innerHTML = communityEditor(typeButton.dataset.postType);
+    mountActiveRoomEditor();
     holder.querySelector('dialog').showModal();
     return;
   }
