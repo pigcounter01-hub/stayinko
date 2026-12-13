@@ -134,6 +134,7 @@ const samplePosts = [
 ];
 let sharedPosts = [];
 let communitySearchRows = null;
+let communityLoadFailure = false;
 let communitySearchSequence = 0;
 const localPosts = () => read('stayinko-posts');
 const posts = () => [...new Map([
@@ -686,7 +687,8 @@ function renderCommunityFeed() {
   const sorted = cards.reverse().sort((a,b)=>Number(b.photo)-Number(a.photo) || b.date.localeCompare(a.date) || a.sampleOrder-b.sampleOrder);
   for (const element of feed.querySelectorAll('[data-media-id][src]')) URL.revokeObjectURL(element.src);
   feed.innerHTML = sorted.length ? sorted.map(item=>item.html).join('') :
-    `<div class="empty">${linkedPost || linkedListing ? t('This post is unavailable or has been removed.') :
+    `<div class="empty" role="status">${linkedPost || linkedListing ? t('This post is unavailable or has been removed.') :
+      communityLoadFailure ? `${t('Could not load posts. Refresh to try again.')} <button type="button" class="button outline" data-retry-load>${t('Try again')}</button>` :
       `${t('Be the first to post')} <button type="button" class="button outline" data-open-composer>${t('Create a post')}</button>`}</div>`;
   const media = [...feed.querySelectorAll('[data-media-id]')];
   if (media.length) import('/post-media.js').then(module=>module.showMedia(media));
@@ -1133,7 +1135,8 @@ const loadCommunity = async () => {
       sharedPosts = recent;
     }
   } catch {
-    // Leave the rest of the page available if the shared feed fails.
+    // Keep the page shell available and show a retry state in the feed.
+    communityLoadFailure = true;
   }
 };
 const loadHousing = async () => {
@@ -1582,6 +1585,7 @@ content.addEventListener('keydown',event=>{
   menu.querySelector('summary').focus();
 });
 content.addEventListener('click', async event => {
+  if (event.target.closest('[data-retry-load]')) { location.reload(); return; }
   const activePostMenu = event.target.closest('.home-post-card .post-more');
   for (const menu of content.querySelectorAll('.home-post-card .post-more[open]')) {
     if (menu !== activePostMenu) menu.open = false;
