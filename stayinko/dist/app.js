@@ -10,7 +10,7 @@ const path = location.pathname.replace(/\/$/, '') || '/';
 const language = path.startsWith('/operator') ? 'ko' : interfaceLanguage();
 const t = text => phrase(text,language);
 mountPostTranslation(content,language,t);
-if (!path.startsWith('/operator')) mountLanguageMenu(language);
+if (!path.startsWith('/operator')) mountLanguageMenu(language,{showInHeader:path === '/'});
 
 const sectionByPath = {
   '/': 'home', '/discover': 'home', '/community': 'community', '/concierge': 'community',
@@ -612,6 +612,49 @@ function homeFeedMode() {
   return path === '/' && ['following','interests'].includes(mode) ? mode : null;
 }
 
+let homeShowsFeed = params.has('post');
+
+function homeLanding() {
+  const steps = [
+    "Tell us when you arrive and where you'll study or work",
+    'We match you with a verified room — no deposit scams',
+    'A local helps you settle in: ARC, bank, phone, hospital',
+  ];
+  const helpLabels = ['Hospital visit','Airport pickup','Paperwork & ARC','Translation'];
+  return section(`<div class="home-landing" lang="${language}">
+    <section class="home-landing-hero card" aria-labelledby="home-landing-title">
+      <p class="eyebrow">${t('FOR INTERNATIONAL STUDENTS & NEWCOMERS')}</p>
+      <h1 id="home-landing-title">${t('New to Korea? Start here.')}</h1>
+      <p class="home-landing-copy">${t('Find a verified room, get help with paperwork, hospital visits, and daily life — from people who actually live here.')}</p>
+      <div class="home-landing-actions">
+        ${link('/community/?cat=housing',t('Find a room'))}
+        ${link('/community/?cat=help',t('Get local help'),'outline')}
+      </div>
+      <p class="home-landing-trust">${t('Verified stays · No deposit scams · Help in English')}</p>
+    </section>
+    <section aria-labelledby="home-landing-steps">
+      <h2 id="home-landing-steps">${t('How it works')}</h2>
+      <ol class="home-landing-steps">${steps.map(step=>`<li class="card">${t(step)}</li>`).join('')}</ol>
+    </section>
+    <section aria-labelledby="home-landing-services">
+      <h2 id="home-landing-services">${t('Book local help')}</h2>
+      <div class="home-landing-services">${services.map(([, ,id,price],index)=>`
+        <a class="card" href="/concierge/?service=${id}#help-request">
+          <span class="guide-icon">${guideIcon(id)}</span>
+          <h3>${escape(t(helpLabels[index]))}</h3><span class="help-demo-price">₩${price/1000}k/hr</span>
+        </a>`).join('')}</div>
+    </section>
+    <a class="card home-landing-community" href="/community/">
+      <h2>${t('Ask people who already live here')}</h2>
+      <p>${t('Rooms, neighborhoods, part-time jobs, daily life — real answers in the Community.')}</p>
+    </a>
+  </div>`);
+}
+
+function homePage() {
+  return homeShowsFeed ? feedPage() : homeLanding();
+}
+
 function feedPage() {
   const mode = homeFeedMode();
   const following = mode === 'following';
@@ -895,7 +938,7 @@ const routes = {
     <div data-meetup-list></div>
   </div>`),
   '/challenges': () => section(`<div class="narrow" data-challenges lang="${language}">${title(t('Challenges'),t('Build a daily habit during your stay.'))}<output aria-live="polite">${t('Loading…')}</output></div>`),
-  '/': feedPage, '/arrival-guide':arrivalGuide, '/alerts':()=>section(`<div class="narrow" data-member-alerts>${title('Notifications','Messages, community activity and meetup updates.')}<output aria-live="polite">Loading…</output></div>`), '/my':myPage, '/discover': discover, '/messages': () => section(`<div class="narrow" data-listing-messages>${title('Messages','Private conversations about housing listings.')}<p><a href="/direct-messages/">Member messages</a></p><output aria-live="polite">Loading…</output></div>`), '/concierge': concierge, '/community': communityPage,
+  '/': homePage, '/arrival-guide':arrivalGuide, '/alerts':()=>section(`<div class="narrow" data-member-alerts>${title('Notifications','Messages, community activity and meetup updates.')}<output aria-live="polite">Loading…</output></div>`), '/my':myPage, '/discover': discover, '/messages': () => section(`<div class="narrow" data-listing-messages>${title('Messages','Private conversations about housing listings.')}<p><a href="/direct-messages/">Member messages</a></p><output aria-live="polite">Loading…</output></div>`), '/concierge': concierge, '/community': communityPage,
   '/host': host, '/host/properties/new': newProperty, '/property': property,
   '/mypage': myPage, '/login': () => account(false), '/signup': () => account(true),
   '/reservations': () => section(`<div class="narrow" data-reservations>${title('Reservations','Request a stay or manage a request. No payment is collected here.')}<output aria-live="polite">Loading…</output></div>`),
@@ -983,23 +1026,44 @@ async function loadHomeOptions() {
     const {createDataClient} = await import('/auth.js');
     const client = await createDataClient();
     if (!client) return;
-    const [session,meetup] = await Promise.all([
-      client.auth.getSession(),
-      client.from('meetups').select('id,title,city').order('created_at',{ascending:false})
-        .limit(1).abortSignal(AbortSignal.timeout(2000)),
-    ]);
-    if (session.data?.session && login && signup) {
+    const {data,error} = await client.auth.getSession();
+    if (error || !data?.session) return;
+    homeShowsFeed = true;
+    document.body.classList.remove('guest-home');
+    if (login && signup) {
       login.href = '/my/';
       login.textContent = t('My');
       signup.hidden = true;
     }
-    if (!meetup.error) homeMeetup = meetup.data?.[0];
   } catch {
     // The feed remains available when optional home data cannot load.
   }
 }
-await Promise.all([loadCommunity(), loadHousing(), loadSponsor(), loadHomeOptions()]);
-render();
+if (path === '/') {
+  if (!homeShowsFeed) {
+    document.body.classList.add('guest-home');
+    render();
+  }
+  await loadHomeOptions();
+  if (homeShowsFeed) {
+    const loadFeaturedMeetup = async () => {
+      try {
+        const {createDataClient} = await import('/auth.js');
+        const client = await createDataClient();
+        if (!client) return;
+        const {data,error} = await client.from('meetups').select('id,title,city').order('created_at',{ascending:false})
+          .limit(1).abortSignal(AbortSignal.timeout(2000));
+        if (!error) homeMeetup = data?.[0];
+      } catch {
+        // The meetup card is optional.
+      }
+    };
+    await Promise.all([loadCommunity(),loadSponsor(),loadFeaturedMeetup()]);
+  }
+} else {
+  await Promise.all([loadCommunity(),loadHousing()]);
+}
+if (path !== '/' || homeShowsFeed) render();
 const installPage = content.querySelector('[data-pwa-install]');
 if (installPage) mountPwaInstall(installPage);
 const suggestions = content.querySelector('[data-discovery-suggestions]');
