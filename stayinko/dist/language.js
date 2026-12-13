@@ -1,5 +1,9 @@
 const storageKey = 'stayinko-interface-language';
 const korean = {
+  "Open post":"게시물 열기",
+  "Explore":"둘러보기",
+  "About StayInKo":"StayInKo 소개",
+
   "edited":"수정됨",
   "Maintenance fee included":"관리비 포함",
   "Minimum stay (months)":"최소 거주 기간 (개월)",
