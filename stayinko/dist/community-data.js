@@ -33,6 +33,7 @@ export async function loadSharedPosts(view,postId = null,keyword = '',category =
     : remote.client.rpc('community_member_feed',{p_view:view});
   if (view === 'mine') query = query.eq('author_id',remote.user.id);
   if (postId !== null) query = query.eq('id',postId);
+  else if (!['mine','saved'].includes(view) && !keyword && !category) query = query.or('post_details->>status.is.null,post_details->>status.neq.taken');
   const {data,error} = await query.abortSignal(AbortSignal.timeout(5500));
   if (error) throw error;
   const rows = data.reverse().map(row=>({
@@ -99,12 +100,21 @@ export async function setSharedBookmark(id,saved) {
   if (error) throw new Error('Could not update your saved posts. Please try again.');
 }
 
-export async function writeSharedPost(remote, fields, files, existing, replaceAttachments = false) {
+export async function writeSharedPost(remote, fields, files, existing, replaceAttachments = false, attachmentPlan = null) {
   if (!remote) throw new Error('Publishing is unavailable right now. Your draft is still here.');
   if (!remote.user) throw new Error('Log in to publish a shared post.');
   const previous = existing?.storedMedia || existing?.media || [];
   const media = replaceAttachments ? [] : previous;
-  validateMedia(files, media.length);
+  if (attachmentPlan) {
+    files = attachmentPlan.filter(part=>part.file).map(part=>part.file);
+    const indices = attachmentPlan.filter(part=>!part.file).map(part=>part.index);
+    if (new Set(indices).size!==indices.length || indices.some(index=>!Number.isInteger(index) || !previous[index])) {
+      throw new Error('This post changed or was removed. Reopen it before saving.');
+    }
+    validateMedia(files,indices.length,{maxFiles:10,photosOnly:true});
+  } else {
+    validateMedia(files,media.length);
+  }
   if (files.some(file => file.size > 25 * 1024 * 1024)) throw new Error('Videos must be 25 MB or smaller.');
   const uploaded = [];
   try {
@@ -118,24 +128,30 @@ export async function writeSharedPost(remote, fields, files, existing, replaceAt
     const values = {category:fields.category,subject:fields.subject || '',body:fields.body};
     if (fields.postDetails) values.post_details = fields.postDetails;
     const table = remote.client.from('community_posts');
-    const mediaChanged = replaceAttachments || uploaded.length > 0;
+    let nextUpload = 0;
+    const nextMedia = attachmentPlan
+      ? attachmentPlan.map(part=>part.file ? uploaded[nextUpload++] : previous[part.index])
+      : [...media,...uploaded];
+    const mediaChanged = (attachmentPlan && JSON.stringify(nextMedia)!==JSON.stringify(previous))
+      || replaceAttachments || uploaded.length > 0;
     let request;
     if (existing) {
       if (fields.postDetails) Object.assign(values,{topic:fields.topic,area:fields.area || '',region:fields.region || ''});
-      if (mediaChanged) values.media = [...media,...uploaded];
+      if (mediaChanged) values.media = nextMedia;
       request = table.update(values).eq('id',existing.id);
       if (mediaChanged) request = request.eq('media',JSON.stringify(previous));
     } else {
       Object.assign(values,{
         topic:fields.topic || '',region:fields.region || '',area:fields.area || '',
-        recommendation:fields.recommendation || '',media:uploaded,
+        recommendation:fields.recommendation || '',media:nextMedia,
       });
       if (fields.quoteId) values.quote_id = fields.quoteId;
       request = table.insert(values);
     }
     const result = await request.select('id').maybeSingle();
     if (result.error?.code==='PT403') throw new Error('Verify your email before offering help.');
-    if (result.error?.code==='PT422') throw new Error('Remove contact details and use in-app messages.');
+    if (result.error?.code==='PT422') throw new Error(result.error.message === 'Room posts accept JPG, PNG, or WebP photos.'
+      ? result.error.message : 'Remove contact details and use in-app messages.');
     if (result.error?.code==='PT423') throw new Error('Your writing and messaging are temporarily restricted.');
     if (result.error?.code === 'PT429') throw new Error('You’ve posted several times recently. Wait a few minutes and try again.');
     if (result.error) throw new Error(existing ? 'Could not save your changes. Check your connection and permissions.'
@@ -146,8 +162,9 @@ export async function writeSharedPost(remote, fields, files, existing, replaceAt
     if (uploaded.length) await remote.bucket.remove(uploaded.map(file=>file.path)).catch(()=>{});
     throw error;
   }
-  if (replaceAttachments) {
-    const obsolete = previous.map(file=>file?.path).filter(path=>typeof path==='string' && path.startsWith(remote.user.id+'/'));
+  if (replaceAttachments || attachmentPlan) {
+    const retained = new Set((attachmentPlan || []).filter(part=>!part.file).map(part=>previous[part.index]?.path));
+    const obsolete = previous.filter(file=>!retained.has(file?.path)).map(file=>file?.path).filter(path=>typeof path==='string' && path.startsWith(remote.user.id+'/'));
     if (obsolete.length) await remote.bucket.remove(obsolete).catch(()=>{});
   }
 }

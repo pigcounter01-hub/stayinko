@@ -191,6 +191,39 @@ test('a fresh isolated database supports the core flows and enforces account bou
       kind:'request',service:'moving',date:'2027-01-20',region:'Seoul',language:'English',budget:30000,
     })).rows[0].id;
     await db.query('delete from public.community_posts where id=$1',[modernRequest]);
+    const roomAuthor = '55555555-5555-4555-8555-555555555555';
+    await db.exec('reset role');
+    await db.query('insert into auth.users(id) values($1)',[roomAuthor]);
+    await setActor(roomAuthor);
+    const roomDetails = {kind:'room',neighborhood:'Sinchon',rent:500000,deposit:1000000,
+      available:'2027-01-20',min_months:2,room_type:'studio',status:'available'};
+    const roomPhotos = Array.from({length:10},(_,index)=>({path:roomAuthor+'/'+index+'.jpg',type:'image/jpeg'}));
+    const createRoom = media => db.query(
+      "insert into public.community_posts(category,body,post_details,media) values('Places to stay','Photo order fixture',$1,$2) returning id,edited_at",
+      [JSON.stringify(roomDetails),JSON.stringify(media)],
+    );
+    await assert.rejects(createRoom([...roomPhotos,{path:roomAuthor+'/extra.jpg',type:'image/jpeg'}]),{code:'23514'});
+    await assert.rejects(createRoom([{path:roomAuthor+'/video.mp4',type:'video/mp4'}]),{code:'PT422'});
+    const {rows:[room]} = await createRoom(roomPhotos);
+    assert.equal(room.edited_at,null);
+    const reversed = roomPhotos.slice().reverse();
+    const editRoom = status => db.query(
+      'update public.community_posts set post_details=$1,media=$2 where id=$3 returning edited_at,media',
+      [JSON.stringify({...roomDetails,status}),JSON.stringify(reversed),room.id],
+    );
+    const {rows:[reserved]} = await editRoom('reserved');
+    assert(reserved.edited_at);
+    assert.deepEqual(reserved.media,reversed);
+    await setActor(null);
+    assert.deepEqual((await db.query("select id from public.search_community_feed('Photo order fixture','housing')")).rows,[{id:room.id}]);
+    await setActor(roomAuthor);
+    await editRoom('taken');
+    assert.deepEqual((await db.query("select id from public.search_community_feed('Photo order fixture')")).rows,[]);
+    assert.equal((await db.query('select id from public.community_posts where id=$1',[room.id])).rows.length,1);
+    await db.query('delete from public.community_posts where id=$1',[room.id]);
+    await db.exec('reset role');
+    await db.query('delete from auth.users where id=$1',[roomAuthor]);
+
 
     await setActor(null);
     const help = async consent => (await db.query(

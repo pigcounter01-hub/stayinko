@@ -1,12 +1,14 @@
-const maxFiles = 5;
 const supportedTypes = new Set([
   'image/jpeg', 'image/png', 'image/webp', 'image/gif',
   'video/mp4', 'video/webm', 'video/quicktime',
 ]);
 
-export function validateMedia(files, existing = 0) {
-  if (existing + files.length > maxFiles) throw new Error('Add up to five attachments per post.');
+export function validateMedia(files, existing = 0, {maxFiles=5,photosOnly=false} = {}) {
+  if (existing + files.length > maxFiles) throw new Error(photosOnly ? 'Add up to 10 photos per room post.' : 'Add up to five attachments per post.');
   for (const file of files) {
+    if (photosOnly && !['image/jpeg','image/png','image/webp'].includes(file.type)) {
+      throw new Error('Room posts accept JPG, PNG, or WebP photos.');
+    }
     if (!supportedTypes.has(file.type)) throw new Error('Choose JPG, PNG, WebP, GIF, MP4, WebM, or MOV.');
     const limit = file.type.startsWith('image/') ? 8 : 30;
     if (!file.size || file.size > limit * 1024 * 1024) {
