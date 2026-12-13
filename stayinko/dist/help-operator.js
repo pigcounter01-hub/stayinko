@@ -1,7 +1,7 @@
 import {createDataClient} from './auth.js';
 
 const services = {airport:'공항', hospital:'병원', gov:'서류', translate:'번역'};
-const states = {requested:'요청', accepted:'접수', completed:'완료'};
+const states = {requested:'요청', accepted:'접수', completed:'완료', cancelled:'취소'};
 
 export async function mountOperator(container) {
   const status = container.querySelector('output');
@@ -231,21 +231,27 @@ export async function mountOperator(container) {
     const reference = document.createElement('p');
     reference.textContent = `접수 번호 ${row.id}`;
     article.append(heading, details, reference);
-    if (!housing && row.status !== 'completed') {
+    if (!housing && ['requested','accepted'].includes(row.status)) {
       const advance = createButton(row.status === 'requested' ? '접수 처리' : '완료 처리');
-      advance.addEventListener('click', async () => {
-        advance.disabled = true;
+      const cancel = createButton('요청 취소');
+      const change = async (rpc) => {
+        advance.disabled = cancel.disabled = true;
         try {
-          const {data, error} = await client.rpc('advance_help_request', {p_id:row.id, p_expected:row.status});
+          const {data,error} = await client.rpc(rpc,{p_id:row.id,p_expected:row.status});
           if (error) throw error;
           await load(cursor);
           if (!data) status.textContent = '다른 화면에서 이미 상태를 변경했습니다.';
         } catch {
           status.textContent = '상태 변경을 확인하지 못했습니다.';
-          advance.disabled = false;
+        } finally {
+          advance.disabled = cancel.disabled = false;
         }
+      };
+      advance.addEventListener('click',()=>change('advance_help_request'));
+      cancel.addEventListener('click',()=>{
+        if (window.confirm('이 도움 요청을 취소하시겠습니까?')) change('cancel_operator_help_request');
       });
-      article.append(advance);
+      article.append(advance,cancel);
     }
     return article;
   }

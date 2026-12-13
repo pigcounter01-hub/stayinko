@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {hasAuthCallbackError,sendAuthRequest,startSocialSignIn} from '../dist/auth.js';
+import {hasAuthCallbackError,myReturnPath,sendAuthRequest,startSocialSignIn} from '../dist/auth.js';
 
 const fields = new URLSearchParams({
   email:'member@example.test', password:'test-only-password', name:'Test member', consent:'yes',
@@ -88,4 +88,12 @@ test('authentication callback failures are recognized in the query and fragment'
   assert.equal(hasAuthCallbackError(params('social=1'),params('error=access_denied')),true);
   assert.equal(hasAuthCallbackError(params('confirmed=1'),params('error=access_denied')),true);
   assert.equal(hasAuthCallbackError(params('recovery=1'),params('type=recovery&access_token=token')),false);
+});
+
+
+test('return after login retains My filters and rejects external or unrelated paths',()=>{
+  assert.equal(myReturnPath('/my/?tab=help#help-references'),'/my/?tab=help#help-references');
+  for (const value of ['//example.test/my/','/operator/','/my/../operator/','/my\\example.test']) {
+    assert.equal(myReturnPath(value),null);
+  }
 });

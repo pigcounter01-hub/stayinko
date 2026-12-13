@@ -1,5 +1,23 @@
 const storageKey = 'stayinko-interface-language';
 const korean = {
+  "Currency":"통화",
+  "Indicative USD rate":"USD 참고 환율",
+  "USD estimate unavailable. Prices are shown in KRW.":"USD 환산을 불러오지 못해 원화로 표시합니다.",
+
+  "Cancelled":"취소",
+  "Spoken languages":"사용 언어",
+  "School or workplace":"학교 또는 직장",
+  "Origin city":"출신 도시",
+  "Current city":"거주 도시",
+  "Help & support":"도움말 및 지원",
+  "Privacy & blocked users":"개인정보 및 차단 목록",
+  "in progress":"건 진행 중",
+  "Cancelled. This request is closed.":"취소되었습니다. 이 요청은 종료되었습니다.",
+  "Earn by helping newcomers":"새로 온 사람을 돕고 수익을 얻으세요",
+  "Room inquiries & bookings":"방 문의·예약",
+  "Saved rooms & posts":"저장한 방·글",
+  "Helped":"도와준 횟수",
+  "Posts":"글",
   "Demo Help history":"도움 요청 데모 기록",
   "No records yet.":"아직 작성한 글이 없습니다.",
   "In progress":"진행 중",

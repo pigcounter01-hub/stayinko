@@ -620,7 +620,7 @@ function verifiedStayBadge() {
 
 function listingPrice(amount) {
   const value = Number(amount).toLocaleString(language==='ko' ? 'ko-KR' : 'en-US');
-  return `<strong class="price">₩${value}${language==='ko' ? '/월' : '/month'}</strong>`;
+  return `<strong class="price" data-price-krw="${Number(amount)}">₩${value}${language==='ko' ? '/월' : '/month'}</strong>`;
 }
 
 function communityListingCard(item) {
@@ -994,31 +994,25 @@ function myPage() {
   const myRecords = posts().filter(post=>post.shared ? post.owned : !samplePosts.some(sample=>sample.id===post.id)).reverse();
   const savedPosts = posts().filter(post => post.shared ? post.bookmarked : read('stayinko-saved-posts').includes(post.id)).reverse();
   const savedListings = listings().filter(item=>favorites.includes(item.id));
-  const activity = (href,label) => `<a class="my-activity-link" href="${href}"><span>${t(label)}</span><span aria-hidden="true">›</span></a>`;
+  const activity = (href,label) => `<a class="my-activity-link" href="${href}"><span>${t(label)}</span><span class="my-activity-tail">${['/messages/','/direct-messages/','/alerts/'].includes(href) ? `<strong data-unread-path="${href}" hidden></strong>` : ''}<span aria-hidden="true">›</span></span></a>`;
   const savedCount = savedListings.length + savedPosts.length;
   return section(`<div class="my-dashboard" lang="${language}">
     <section class="card my-panel" aria-labelledby="my-heading">
       <h1 id="my-heading">${t('My')}</h1>
-      <div class="my-profile" data-my-profile hidden>
-        <span class="my-avatar" data-my-avatar aria-hidden="true"></span>
-        <div><h2 data-my-name></h2><p data-my-details hidden></p>
-          <span class="verified-stay" data-my-verified hidden>✓ ${t('Email verified')}</span>
-          <a href="/profile/">${t('Edit profile')}</a></div>
-      </div>
-      <div class="buttons" data-my-guest hidden>${link('/login/',t('Log in'))}${link('/signup/',t('Create account'),'outline')}</div>
+      <div data-my-profile hidden></div>
       <output data-my-profile-status aria-live="polite"></output>
       <div class="my-stats">
-        <a href="#my-posts"><strong>${myRecords.length}</strong>${t('My posts')}</a>
+        <a href="#my-posts"><strong>${myRecords.length}</strong>${t('Posts')}</a>
         <a href="#my-saved"><strong>${savedCount}</strong>${t('Saved')}</a>
         <span><strong>—</strong>${t('Rating')}</span>
-        <span><strong>—</strong>${t('Times helped')}</span>
+        <span><strong>—</strong>${t('Helped')}</span>
       </div>
     </section>
     <section class="card my-panel" aria-labelledby="my-activity-heading">
       <h2 id="my-activity-heading">${t('My activity')}</h2>
       <div class="my-activity-links">
-        <details id="my-posts"><summary>${t('My posts')}</summary>${myRecords.length ? postFeed(myRecords,{manage:true}) : `<p class="empty">${t('No records yet.')}</p>`}</details>
-        <details id="my-saved"><summary>${t('Saved')}</summary>${savedCount
+        <details id="my-posts"><summary>${t('My posts')} <strong>${myRecords.length}</strong></summary>${myRecords.length ? postFeed(myRecords,{manage:true}) : `<p class="empty">${t('No records yet.')}</p>`}</details>
+        <details id="my-saved"><summary>${t('Saved rooms & posts')} <strong>${savedCount}</strong></summary>${savedCount
           ? savedListings.map(communityListingCard).join('') + (savedPosts.length ? postFeed(savedPosts,{badges:true}) : '')
           : `<p class="empty">${t('No saved posts yet.')}</p>`}</details>
         <details id="help-references"><summary>${t('Help request status')} <span data-latest-help-state aria-live="polite"></span></summary>
@@ -1026,7 +1020,7 @@ function myPage() {
           ${helpStatusPage()}
           ${read(helpRequestKey).length ? `<section id="help-activity"><h3>${t('Demo Help history')}</h3><div id="help-activity-list">${helpActivity()}</div><p id="help-activity-status" role="status"></p></section>` : ''}
         </details>
-        ${activity('/reservations/','Housing reservations')}
+        ${activity('/reservations/','Room inquiries & bookings')}
         ${activity('/messages/','Housing messages')}
         ${activity('/direct-messages/','Messages')}
         ${activity('/alerts/','Notifications')}
@@ -1034,15 +1028,23 @@ function myPage() {
       </div>
     </section>
     <section class="card my-panel my-provider" aria-labelledby="my-provider-heading">
-      <h2 id="my-provider-heading">${t('Become a helper')}</h2>
+      <h2 id="my-provider-heading">${t('Earn by helping newcomers')}</h2>
       <p>${t('Share what you know with someone getting settled.')}</p>
-      <div class="buttons">${link('/community/?cat=help-offered&compose=1',t('Offer help'))}${link('/host/',t('Host a stay'),'outline')}</div>
+      <div class="buttons">${link('/community/?cat=help-offered&compose=1',t('Become a helper'))}${link('/host/',t('Host a stay'),'outline')}</div>
     </section>
     <section class="card my-panel" aria-labelledby="my-settings-heading">
       <h2 id="my-settings-heading">${t('Settings')}</h2>
       <div data-my-language></div>
+      <label class="language-picker">${t('Currency')}<select data-my-currency>
+        <option value="KRW">KRW (₩)</option><option value="USD">USD ($)</option>
+      </select></label>
+      <output data-currency-status aria-live="polite"></output>
       <div class="my-activity-links">
-        ${activity('/profile/','Privacy and blocked members')}
+        ${activity('/profile/','Privacy & blocked users')}
+        <details><summary>${t('Help & support')}</summary>
+          ${activity('/arrival-guide/','Arrival guide')}
+          ${activity('/my/#help-references','Help request status')}
+        </details>
         ${activity('/privacy/','Privacy Policy')}
         ${activity('/terms/','Terms of Service')}
         ${activity('/install/','Install app')}
@@ -1076,7 +1078,10 @@ const routes = {
       <label><span><input name="removePhoto" type="checkbox"> Remove current photo</span></label>
       <label>About you<textarea name="bio" maxlength="300"></textarea></label>
       <label>Country<input name="country" maxlength="60"></label>
-      <label>City<input name="city" maxlength="60"></label>
+      <label>${t('Current city')}<input name="city" maxlength="60"></label>
+      <label>${t('Origin city')}<input name="origin_city" maxlength="60"></label>
+      <label>${t('School or workplace')}<input name="affiliation" maxlength="100"></label>
+      <label>${t('Spoken languages')}<input name="spoken_languages" maxlength="100"></label>
       <label>Preferred language<select name="language"><option value="en">English</option><option value="ko">한국어</option></select></label>
       <fieldset data-profile-interests><legend>Interests</legend></fieldset>
       <label>Profile visibility<select name="visibility"><option value="private">Only me</option><option value="members">Signed-in members</option><option value="public">Everyone</option></select></label>
@@ -1223,6 +1228,22 @@ async function loadHomeOptions() {
     // The feed remains available when optional home data cannot load.
   }
 }
+if (path === '/my' || path === '/mypage') {
+  const returnToLogin = () => location.replace('/login/?next='+encodeURIComponent(location.pathname+location.search+location.hash));
+  try {
+    const {createAuthClient} = await import('/auth.js');
+    const auth = await createAuthClient();
+    const result = await auth?.getSession();
+    if (result?.error) throw result.error;
+    if (!result?.data.session) {
+      returnToLogin();
+      await new Promise(()=>{});
+    }
+  } catch {
+    content.textContent = t('Could not load your profile.');
+    await new Promise(()=>{});
+  }
+}
 if (path === '/') {
   if (!homeShowsFeed) {
     document.body.classList.add('guest-home');
@@ -1295,6 +1316,7 @@ if (activity) import('/my-activity.js').then(module=>module.mountMyActivity(acti
 });
 const myDashboard = content.querySelector('.my-dashboard');
 if (myDashboard) {
+  import('/my-currency.js').then(module=>module.mountMyCurrency(myDashboard,language)).catch(()=>{});
   mountLanguagePicker(myDashboard.querySelector('[data-my-language]'),language);
   const revealSection = () => {
     const details = myDashboard.querySelectorAll('details[id]');
@@ -1309,18 +1331,12 @@ if (myDashboard) {
     myDashboard.querySelector('[data-my-profile-status]').textContent = t('Could not load your profile.');
   });
 }
-const references = content.querySelector('[data-help-references]');
-if (references) import('/help-receipts.js').then(module => {
-  module.mountReferences(references,language);
-  if (location.hash === '#help-references') references.scrollIntoView();
-});
-
 const statusPage = content.querySelector('[data-help-status]');
 if (statusPage) import('/help-status.js').then(module => module.mountHelpStatus(statusPage,language)).catch(() => {
   statusPage.querySelector('output').textContent = t('Status lookup is temporarily unavailable.');
 });
 const memberProfile = content.querySelector('[data-member-profile]');
-if (memberProfile) import('/member-profile.js').then(module => module.mountMemberProfile(memberProfile)).catch(() => {
+if (memberProfile) import('/member-profile.js').then(module => module.mountMemberProfile(memberProfile,language)).catch(() => {
   memberProfile.querySelector('output').textContent = 'Could not load your profile. Reload to try again.';
 });
 const meetups = content.querySelector('[data-meetups]');

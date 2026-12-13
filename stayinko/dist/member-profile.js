@@ -1,3 +1,4 @@
+import {mountProfileHeader,profileHeaderFields} from './my-profile-summary.js';
 import {preparePhotoUpload} from './photo-upload.js';
 import {createDataClient} from './auth.js';
 
@@ -21,7 +22,7 @@ async function showPhoto(container,bucket,path) {
   }
 }
 
-async function addFollowControl(reader,client,profile,status) {
+async function addMemberActions(reader,client,profile,status) {
   const {data:{session},error} = await client.auth.getSession();
   if (error || !session || session.user.id===profile.member_id) return;
   const report = document.createElement('button');
@@ -68,81 +69,6 @@ async function addFollowControl(reader,client,profile,status) {
     }
   });
   reader.append(message);
-  const existing = await client.from('member_follows').select('followed_id')
-    .eq('follower_id',session.user.id).eq('followed_id',profile.member_id).maybeSingle();
-  if (existing.error) return;
-  let following = Boolean(existing.data);
-  const button = document.createElement('button');
-  button.className = 'button outline';
-  button.type = 'button';
-  button.textContent = following ? 'Unfollow' : 'Follow';
-  button.addEventListener('click',async () => {
-    button.disabled = true;
-    try {
-      const {error:followError} = await client.rpc('set_member_follow',{p_member:profile.member_id,p_follow:!following});
-      if (followError) throw followError;
-      following = !following;
-      button.textContent = following ? 'Unfollow' : 'Follow';
-      status.textContent = following ? 'Now following '+profile.nickname+'.' : 'Unfollowed '+profile.nickname+'.';
-    } catch {
-      status.textContent = 'Could not update this connection. Try again.';
-    } finally {
-      button.disabled = false;
-    }
-  });
-  reader.append(button);
-}
-
-function addConnections(container,client) {
-  const section = document.createElement('section');
-  const heading = document.createElement('h2');
-  heading.textContent = 'Your connections';
-  section.append(heading);
-  for (const [label,incoming] of [['Followers',true],['Following',false]]) {
-    const details = document.createElement('details');
-    const summary = document.createElement('summary');
-    summary.textContent = label;
-    const list = document.createElement('ul');
-    const notice = document.createElement('p');
-    notice.setAttribute('role','status');
-    const more = document.createElement('button');
-    more.type = 'button';
-    more.textContent = 'Show more';
-    more.hidden = true;
-    let cursor = null;
-    async function load() {
-      more.disabled = true;
-      notice.textContent = 'Loading…';
-      try {
-        const {data,error} = await client.rpc('my_member_connections',{p_incoming:incoming,p_after:cursor});
-        if (error) throw error;
-        for (const row of data) {
-          const item = document.createElement('li');
-          const link = document.createElement('a');
-          link.href = '/profile/?member='+encodeURIComponent(row.nickname);
-          link.textContent = row.nickname;
-          item.append(link);
-          list.append(item);
-        }
-        if (data.length) cursor = data.at(-1).nickname;
-        more.hidden = data.length < 50;
-        notice.textContent = list.childElementCount ? '' : 'No visible profiles yet.';
-      } catch {
-        notice.textContent = 'Could not load connections.';
-        more.hidden = false;
-        more.textContent = 'Try again';
-      } finally {
-        more.disabled = false;
-      }
-    }
-    details.addEventListener('toggle',() => {
-      if (details.open && !notice.textContent && !list.childElementCount) load();
-    });
-    more.addEventListener('click',load);
-    details.append(summary,notice,list,more);
-    section.append(details);
-  }
-  container.append(section);
 }
 
 function addBlockedMembers(container,client) {
@@ -187,7 +113,7 @@ function addBlockedMembers(container,client) {
   });
 }
 
-export async function mountMemberProfile(container) {
+export async function mountMemberProfile(container,language) {
   const status = container.querySelector('output');
   const form = container.querySelector('form');
   const reader = container.querySelector('[data-profile-reader]');
@@ -203,21 +129,23 @@ export async function mountMemberProfile(container) {
       status.textContent = 'Profile unavailable.';
       return;
     }
-    const {data,error} = await client.from('member_profiles').select('member_id,nickname,bio,country,city,interests,photo_path')
+    const {data,error} = await client.from('member_profiles').select('member_id,bio,interests,'+profileHeaderFields)
       .ilike('nickname',nickname.replaceAll('_','\\_')).maybeSingle();
     if (error || !data) {
       status.textContent = 'Profile unavailable.';
       return;
     }
-    for (const value of [data.nickname,data.bio,[data.city,data.country].filter(Boolean).join(', '),data.interests.join(' · ')]) {
+    const header = document.createElement('div');
+    reader.append(header);
+    mountProfileHeader(header,client,data,language);
+    for (const value of [data.bio,data.interests.join(' · ')]) {
       if (!value) continue;
       const element = document.createElement(reader.children.length ? 'p' : 'h2');
       element.textContent = value;
       reader.append(element);
     }
     status.textContent = '';
-    await showPhoto(reader,bucket,data.photo_path);
-    await addFollowControl(reader,client,data,status);
+    await addMemberActions(reader,client,data,status);
     return;
   }
 
@@ -231,7 +159,7 @@ export async function mountMemberProfile(container) {
     return;
   }
   const {data:profile,error:loadError} = await client.from('member_profiles')
-    .select('nickname,bio,country,city,language,visibility,interests,photo_path')
+    .select('nickname,bio,country,city,language,visibility,interests,photo_path,origin_city,affiliation,spoken_languages')
     .eq('member_id',session.user.id).maybeSingle();
   if (loadError) throw loadError;
 
@@ -243,7 +171,7 @@ export async function mountMemberProfile(container) {
     label.append(input,' '+interest);
     group.append(label);
   }
-  for (const name of ['nickname','bio','country','city','language','visibility']) {
+  for (const name of ['nickname','bio','country','city','language','visibility','origin_city','affiliation','spoken_languages']) {
     if (profile) form.elements.namedItem(name).value = profile[name];
   }
   if (!profile?.interests.length) {
@@ -261,7 +189,6 @@ export async function mountMemberProfile(container) {
     group.append(suggestion);
   }
   form.hidden = false;
-  addConnections(container,client);
   addBlockedMembers(container,client);
   const photoPreview = form.querySelector('[data-profile-photo]');
   let previousPhoto = profile?.photo_path ?? null;
@@ -306,7 +233,7 @@ export async function mountMemberProfile(container) {
     let uploaded = null;
     try {
       const fields = new FormData(form);
-      const values = Object.fromEntries(['nickname','bio','country','city','language','visibility'].map(name=>[name,fields.get(name).trim()]));
+      const values = Object.fromEntries(['nickname','bio','country','city','language','visibility','origin_city','affiliation','spoken_languages'].map(name=>[name,fields.get(name).trim()]));
       values.interests = fields.getAll('interests');
       const photo = fields.get('photo');
       if (photo?.name) {

@@ -1,3 +1,4 @@
+import {recordMessageReads} from './message-reads.js';
 import {createDataClient} from './auth.js';
 
 const uuid = /^[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}$/i;
@@ -132,6 +133,7 @@ export async function mountListingMessages(container, params) {
         return card;
       }));
       status.textContent = data.length ? '' : 'No messages yet.';
+      recordMessageReads(client,'housing',data,user.id).catch(()=>{});
     } catch {
       status.textContent = 'Could not load messages. Refresh to try again.';
     } finally {

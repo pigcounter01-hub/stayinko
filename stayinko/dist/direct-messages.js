@@ -1,3 +1,4 @@
+import {recordMessageReads} from './message-reads.js';
 import {createDataClient} from './auth.js';
 
 function element(tag,text) {
@@ -76,6 +77,7 @@ export async function mountDirectMessages(container) {
       if (append) log.prepend(...rows);
       else log.replaceChildren(...rows);
       older.hidden = data.length<30;
+      recordMessageReads(client,'direct',data,user.id).catch(()=>{});
       status.textContent = log.childElementCount ? '' : 'No messages yet.';
     } catch {
       status.textContent = 'Could not load the conversation. Try refreshing.';

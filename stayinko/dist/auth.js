@@ -73,11 +73,18 @@ export async function createAuthClient() {
   return (await createDataClient())?.auth || null;
 }
 
-export async function startSocialSignIn(auth,provider,origin,accepted,storage) {
+export function myReturnPath(value) {
+  if (typeof value !== 'string' || !/^\/(?:my|mypage)\/?(?:[?#]|$)/.test(value)) return null;
+  const url = new URL(value,'https://stayinko.invalid');
+  if (url.origin !== 'https://stayinko.invalid' || !['/my','/my/','/mypage','/mypage/'].includes(url.pathname)) return null;
+  return url.pathname+url.search+url.hash;
+}
+
+export async function startSocialSignIn(auth,provider,origin,accepted,storage,returnPath) {
   if (!Object.hasOwn(providers,provider) || !accepted) throw new Error('Social sign-in requires policy consent.');
   storage.setItem(socialConsent,consentVersion);
   try {
-    const {error} = await auth.signInWithOAuth({provider,options:{redirectTo:origin + socialCallback}});
+    const {error} = await auth.signInWithOAuth({provider,options:{redirectTo:origin + socialCallback + (myReturnPath(returnPath) ? '&next='+encodeURIComponent(myReturnPath(returnPath)) : '')}});
     if (error) throw error;
   } catch (error) {
     storage.removeItem(socialConsent);
@@ -125,7 +132,7 @@ async function mountSocialSignIn(form,auth,status,t) {
       }
       for (const control of buttons) control.disabled = true;
       try {
-        await startSocialSignIn(auth,provider,location.origin,true,sessionStorage);
+        await startSocialSignIn(auth,provider,location.origin,true,sessionStorage,new URLSearchParams(location.search).get('next'));
       } catch {
         status.textContent = t('Could not open '+providers[provider]+' sign-in. Please try again.');
         for (const control of buttons) control.disabled = false;
@@ -214,6 +221,7 @@ export async function mountAccount(container,language='en') {
   const mode = form.dataset.auth;
   const query = new URLSearchParams(location.search);
   const callbackFailed = hasAuthCallbackError(query,callback);
+  const returnPath = myReturnPath(query.get('next'));
   const confirmation = mode === 'login' && !operatorForm && query.has('confirmed');
   const offerResetRetry = message => {
     status.textContent = t(message);
@@ -251,11 +259,15 @@ export async function mountAccount(container,language='en') {
           }
         }
         sessionStorage.removeItem(socialConsent);
-        location.replace('/mypage/');
+        location.replace(returnPath || '/mypage/');
         return;
       }
       sessionStorage.removeItem(socialConsent);
       status.textContent = t('Social sign-in did not complete. Please try again.');
+    }
+    if (mode==='login' && !operatorForm && returnPath && session && !callbackFailed && !query.has('social')) {
+      location.replace(returnPath);
+      return;
     }
     if (confirmation) {
       status.textContent = t(callbackFailed
@@ -287,7 +299,7 @@ export async function mountAccount(container,language='en') {
         if (notice) status.textContent = t(notice);
         else {
           const operatorLogin = operatorForm || (form.dataset.auth === 'login' && new URLSearchParams(location.search).get('next') === 'operator');
-          location.assign(operatorLogin ? '/operator/' : form.dataset.auth === 'logout' ? '/login/' : '/mypage/');
+          location.assign(operatorLogin ? '/operator/' : form.dataset.auth === 'logout' ? '/login/' : returnPath || '/mypage/');
         }
       } catch {
         status.textContent = operatorForm ? '연결이 끊겼습니다. 다시 시도해 주세요.' : t('The connection was interrupted. Please try again.');
