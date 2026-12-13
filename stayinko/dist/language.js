@@ -313,7 +313,23 @@ const korean = {
   "Ask the community":"커뮤니티에 요청하기",
   "Community request":"커뮤니티 요청",
   "Verified stay":"검증된 숙소",
-  "Book local help":"로컬 도움 예약하기",
+  "Book local help":"현지 도움 예약",
+  "FOR INTERNATIONAL STUDENTS & NEWCOMERS":"외국인 유학생 · 한국에 처음 온 분들을 위해",
+  "New to Korea? Start here.":"한국이 처음이세요? 여기서 시작하세요.",
+  "Find a verified room, get help with paperwork, hospital visits, and daily life — from people who actually live here.":"검증된 방 찾기부터 서류, 병원 동행, 일상 도움까지. 실제로 한국에 사는 사람들이 도와드려요.",
+  "Find a room":"방 찾기",
+  "Get local help":"현지 도움 받기",
+  "Verified stays · No deposit scams · Help in English":"검증된 숙소 · 보증금 사기 방지 · 영어 도움 가능",
+  "How it works":"이용 방법",
+  "Tell us when you arrive and where you'll study or work":"입국 날짜와 학교·직장 위치를 알려주세요",
+  "We match you with a verified room — no deposit scams":"검증된 방을 연결해드려요. 보증금 사기 걱정 없이",
+  "A local helps you settle in: ARC, bank, phone, hospital":"현지 도우미가 외국인등록·은행·휴대폰·병원까지 함께해요",
+  "Hospital visit":"병원 동행",
+  "Airport pickup":"공항 픽업",
+  "Paperwork & ARC":"서류 · 외국인등록",
+  "Translation":"통역",
+  "Ask people who already live here":"이미 한국에 사는 사람들에게 물어보세요",
+  "Rooms, neighborhoods, part-time jobs, daily life — real answers in the Community.":"방, 동네, 아르바이트, 일상생활까지. 커뮤니티에서 실제 답변을 받아보세요.",
   "book local help":"로컬 도움 예약하기",
   "Private booking with a StayInKo operator. To ask other members instead, use Ask the community in the post menu.":"StayInKo 운영자에게 비공개로 예약하는 서비스입니다. 다른 회원에게 묻고 싶다면 글쓰기 메뉴에서 '커뮤니티에 요청하기'를 이용하세요.",
   "A simple post for other members. For verification and reservations,":"다른 회원에게 보여 주는 간단한 글입니다. 검수와 예약을 원하시면",
@@ -428,7 +444,7 @@ export function formatMeetupTime(timestamp,language) {
   }).format(new Date(timestamp))+' KST';
 }
 
-export function mountLanguageMenu(language) {
+export function mountLanguageMenu(language,{showInHeader=false} = {}) {
   const menu = document.querySelector('#menu-panel');
   if (!menu) return;
   const label = document.createElement('label');
@@ -439,16 +455,28 @@ export function mountLanguageMenu(language) {
   select.add(new Option('English','en'));
   select.add(new Option('한국어','ko'));
   select.value = language;
-  select.addEventListener('change',()=>{
+  const changeLanguage = next => {
     try {
-      window.localStorage.setItem(storageKey,select.value);
+      window.localStorage.setItem(storageKey,next);
       location.reload();
     } catch {
       select.value = language;
     }
-  });
+  };
+  select.addEventListener('change',()=>changeLanguage(select.value));
   label.append(select);
   menu.append(label);
+  const actions = showInHeader && document.querySelector('.header-actions');
+  if (actions) {
+    const toggle = document.createElement('button');
+    toggle.type = 'button';
+    toggle.className = 'chip home-language-toggle';
+    toggle.textContent = language === 'ko' ? 'English' : '한국어';
+    toggle.lang = language === 'ko' ? 'en' : 'ko';
+    toggle.title = language === 'ko' ? 'Switch to English' : '한국어로 전환';
+    toggle.addEventListener('click',()=>changeLanguage(toggle.lang));
+    actions.prepend(toggle);
+  }
   if (language!=='ko') return;
   for (const element of document.querySelectorAll('[data-nav] span:last-child, .skip-link, #notifications-heading')) {
     const original = element.textContent.trim();
