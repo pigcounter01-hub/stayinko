@@ -1,7 +1,7 @@
 export const postTypes = {
   room: {label:'Room available', group:'housing', category:'Places to stay', topic:'Offering a room'},
   looking: {label:'Looking for a room', group:'housing', category:'Places to stay', topic:'Looking for a room'},
-  request: {label:'Request help', badge:'Request', group:'help', category:'Questions & help', topic:'Daily life'},
+  request: {label:'Ask the community', badge:'Community request', group:'help', category:'Questions & help', topic:'Daily life'},
   question: {label:'Ask a question', badge:'Question', group:'help', category:'Questions & help', topic:'Other'},
   general: {label:'General post', badge:'General', group:'life', category:'General', topic:''},
 };

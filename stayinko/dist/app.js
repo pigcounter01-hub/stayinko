@@ -306,7 +306,7 @@ function discover() {
   return section(title(t('Search StayInKo'),t('Find posts, members, challenges and housing.')) + discoveryForm(keyword,{category,city,sort,interest:params.get('interest')})) +
     (!params.has('keyword') ? section(`<div data-discovery-suggestions lang="${language}" hidden></div>`) : '') +
     section(`<div data-explore-search lang="${language}"><p data-explore-status role="status">${t('Searching…')}</p><div data-search-housing hidden>${homes.map(item=>
-      `<li><p class="post-meta"><strong class="chip">${t('Housing')} · ${t('Room available')}</strong></p><a href="/community/?cat=housing&amp;listing=${encodeURIComponent(item.id)}#listing-${encodeURIComponent(item.id)}">${escape(item.name)}</a><p>${escape(item.city)} · ₩${Number(item.price).toLocaleString()}/month</p></li>`).join('')}</div></div>`,'surface');
+      `<li><p class="post-meta"><strong class="chip">${t('Housing')} · ${t('Verified stay')}</strong></p><a href="/community/?cat=housing&amp;listing=${encodeURIComponent(item.id)}#listing-${encodeURIComponent(item.id)}">${escape(item.name)}</a><p>${escape(item.city)} · ₩${Number(item.price).toLocaleString()}/month</p></li>`).join('')}</div></div>`,'surface');
 }
 
 function matchesKeyword(term, ...fields) {
@@ -355,7 +355,7 @@ function arrivalGuide() {
 function concierge() {
   const selected = services.find(([, , id])=>id===params.get('service'));
   return section(title('Local Help','Find a local person to help with your first days in Korea.') + serviceCards()) +
-    section(`<div id="help-request" class="narrow account-panel"><div data-help-production></div><div data-help-demo>${title('Request help','This is a demo. Prices are examples and saving a request does not contact anyone or charge you.')}
+    section(`<div id="help-request" class="narrow account-panel"><div data-help-production></div><div data-help-demo>${title('Book local help','This is a demo. Prices are examples and saving a request does not contact anyone or charge you.')}
       <form class="form card" data-mode="help-request">
         <label>Service<select name="service" required><option value="">Choose a service</option>${options(services.map(([name,,id,price])=>[id,`${name} · ${samplePrice(price)}/hr (demo)`]),selected?.[2])}</select></label>
         <label>City<select name="city" required>${cityOptions('Seoul')}</select></label>
@@ -368,7 +368,7 @@ function concierge() {
 
 function helpActivity() {
   const entries = read(helpRequestKey);
-  if (!entries.length) return '<p class="empty">No demo requests yet. <a class="quiet-link" href="/concierge#help-request">Request help</a></p>';
+  if (!entries.length) return '<p class="empty">No demo requests yet. <a class="quiet-link" href="/concierge#help-request">Book local help</a></p>';
   const captions = {requested:'Requested', accepted:'Accepted', completed:'Completed', reviewed:'Reviewed'};
   const nextActions = {requested:'Simulate helper acceptance', accepted:'Mark as completed', completed:'Save feedback'};
   return `<div class="help-activity">${entries.slice().reverse().map(item=>`<article class="card help-request-item">
@@ -465,7 +465,7 @@ function communityPage() {
       <div class="chips">${[['nodeposit','No Deposit'],['female','Female Only'],['university','Near University'],['short','Short Stay']].map(([key,label])=>
         `<label class="chip"><input type="checkbox" name="${key}"> ${t(label)}</label>`).join('')}</div>
     </form>
-    <div class="help-pilot-section" data-community-help hidden>${serviceCards()}</div>
+    <div class="help-pilot-section" data-community-help hidden><h2>${t('Book local help')}</h2><p>${t('Private booking with a StayInKo operator. To ask other members instead, use Ask the community in the post menu.')}</p>${serviceCards()}</div>
     <div class="community-feed" data-community-feed></div>
     <button type="button" class="button compose-trigger community-fab" data-open-composer aria-label="${t('Create a post')}">+</button>
     <dialog id="community-type-sheet" class="post-editor" aria-labelledby="community-type-title">
@@ -507,6 +507,8 @@ function communityEditor(kind = null) {
     <div class="composer-heading"><h2 id="post-editor-title">${t(editing ? 'Edit post' : quote ? 'Quote a post' : type.label)}</h2><button type="button" class="chip" data-close-composer>${t('Close')}</button></div>
     <form class="form" data-mode="posts" data-post-kind="${kind}" data-id="${escape(editing?.id)}" data-quote-id="${escape(quote?.id)}">
       ${quote ? quotedPost(quote) : ''}
+      ${kind === 'room' ? `<p>${t('A simple post for other members. For verification and reservations,')} <a class="quiet-link" href="/host/properties/new/">${t('list your home as a host')}</a>.</p>` : ''}
+      ${kind === 'request' ? `<p>${t('This post is public and other members can answer. For a private booking with an operator,')} <a class="quiet-link" href="/concierge/#help-request">${t('book local help')}</a>.</p>` : ''}
       ${fields[kind]()}
       <label>${t(bodyLabel[kind])}<textarea name="body" maxlength="4000" rows="5"${quote ? '' : ' required'}>${escape(editing?.body)}</textarea></label>
       <button class="button">${t(editing ? 'Save changes' : 'Publish post')}</button>
@@ -517,7 +519,7 @@ function communityEditor(kind = null) {
 
 function communityListingCard(item) {
   return `<article class="card listing community-listing" id="listing-${escape(item.id)}">
-    <div class="post-meta"><strong class="chip">${t('Housing')} · ${t('Room available')}</strong></div>
+    <div class="post-meta"><strong class="chip">${t('Housing')} · ${t('Verified stay')}</strong></div>
     <a href="/property?id=${encodeURIComponent(item.id)}">${item.photos?.length ? `<img src="${escape(item.photos[0])}" alt="" loading="lazy" decoding="async">` : ''}
     <h3>${escape(item.name)}</h3><p>${escape(item.city)} · ₩${Number(item.price).toLocaleString()}/month</p></a>
   </article>`;
