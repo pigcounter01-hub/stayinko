@@ -106,6 +106,30 @@ const samplePosts = [
     body:'A short slideshow from our city photos. Which one would you explore first?',
     media:[{type:'video/mp4',name:'Six-second Busan and Gwangju photo slideshow',src:'/assets/community-city-slideshow.mp4',poster:'/assets/city-busan.jpg'}],
   },
+  {
+    id:'sample-study-room',category:'Places to stay',topic:'Offering a room',region:'Seoul',area:'Hongdae',
+    subject:'Bright studio near Hongdae',body:'An example room post for a short walk to the station and a quiet place to study.',
+    sampleAuthor:'Mia',sampleCity:'Tokyo',
+    media:[{type:'image/webp',name:'Sunlit studio bedroom',src:'/assets/home-korea-explore.webp',position:'left'}],
+  },
+  {
+    id:'sample-language-night',category:'General',region:'Seoul',post_details:{kind:'language'},
+    subject:'Language exchange night at a Seoul café',body:'An example of a casual meetup to practice Korean and English over coffee.',
+    sampleAuthor:'Leo',sampleCity:'Berlin',
+    media:[{type:'image/webp',name:'Language exchange in a café',src:'/assets/community-life-explore.webp',position:'left'}],
+  },
+  {
+    id:'sample-seoul-salon',category:'General',region:'Seoul',post_details:{kind:'beauty'},
+    subject:'First haircut in Seoul',body:'An example post for sharing a salon experience and asking for styling tips.',
+    sampleAuthor:'Sara',sampleCity:'Jakarta',
+    media:[{type:'image/webp',name:'A salon in Seoul',src:'/assets/community-life-explore.webp',position:'center'}],
+  },
+  {
+    id:'sample-night-market',category:'Food',region:'Seoul',
+    subject:'Myeongdong tteokbokki run after class',body:'An example of a street food discovery to share with other newcomers.',
+    sampleAuthor:'Ahmed',sampleCity:'Cairo',
+    media:[{type:'image/webp',name:'Seoul street food at night',src:'/assets/community-life-explore.webp',position:'right'}],
+  },
 ];
 let sharedPosts = [];
 let communitySearchRows = null;
@@ -116,12 +140,12 @@ const posts = () => [...new Map([
 ].map(post=>[post.id,post])).values()];
 
 function addSamplePosts() {
-  if (read('stayinko-community-samples-v1', false)) return;
+  if (read('stayinko-community-samples-v2', false)) return;
   const existing = localPosts();
   const ids = new Set(existing.map(post => post.id));
   try {
     save('stayinko-posts', [...samplePosts.filter(post => !ids.has(post.id)), ...existing]);
-    save('stayinko-community-samples-v1', true);
+    save('stayinko-community-samples-v2', true);
   } catch {
     // The remaining feed stays usable when browser storage is unavailable.
   }
@@ -152,7 +176,8 @@ function postMedia(entries) {
     const source = file.src && (file.src.startsWith('/assets/') || file.path)
       ? `src="${escape(file.src)}"`
       : `data-media-id="${escape(file.id)}"`;
-    return `<figure>${file.type.startsWith('image/')
+    const position = ['left','center','right'].includes(file.position) ? ' post-photo-'+file.position : '';
+    return `<figure class="${position ? 'post-photo-tile'+position : ''}">${file.type.startsWith('image/')
       ? `<img ${source} alt="${escape(file.name)}" loading="lazy" decoding="async">`
       : `<video ${source} ${file.poster ? `poster="${escape(file.poster)}"` : ''} controls playsinline preload="metadata" aria-label="${escape(file.name)}"></video>`
     }</figure>`;
@@ -179,7 +204,7 @@ function recommendedUrl(value) {
   }
 }
 
-function postFeed(items, {manage = false, cards = false, badges = false} = {}) {
+function postFeed(items, {manage = false, cards = false, badges = false, photoGrid = false} = {}) {
   const saved = read('stayinko-saved-posts');
   const originals = new Map(posts().map(post => [post.id, post]));
   return `<div class="post-feed${cards ? ' record-feed' : ''}">${items.map(post => {
@@ -192,7 +217,14 @@ function postFeed(items, {manage = false, cards = false, badges = false} = {}) {
     const comments = post.comments || [];
     const replyCount = comments.reduce((count, comment) => count + 1 + (comment.replies?.length || 0), 0);
     const date = post.createdAt ? new Date(post.createdAt) : null;
-    const author = sample ? 'StayInKo' : post.shared && !post.owned ? t('Community member') : t('You');
+    const author = sample ? post.sampleAuthor || 'StayInKo'
+      : path === '/community' && post.publicProfile?.nickname ? post.publicProfile.nickname
+      : post.shared && !post.owned ? t('Community member') : t('You');
+    const authorCity = sample ? post.sampleCity : path === '/community' ? post.publicProfile?.city : '';
+    const visibleMedia = post.shared ? post.media.filter(file=>file.src) : post.media;
+    const photoCard = photoGrid && visibleMedia?.some(file=>file.type.startsWith('image/'));
+    const cover = photoCard ? visibleMedia.find(file=>file.type.startsWith('image/')) : null;
+    const postUrl = escape(communityPostUrl(post));
     const homeCard = path === '/' && cards;
     const canEdit = manage && !sample && (!post.shared || post.owned);
     const canReport = post.shared && !post.owned;
@@ -214,11 +246,15 @@ function postFeed(items, {manage = false, cards = false, badges = false} = {}) {
       if (post.post_details.room_type) metadata.push(t(roomTypes[post.post_details.room_type] || 'Other'));
     }
     const showCategory = !homeCard || (post.category && post.category!=='General');
-    return `<article class="post-card${homeCard ? ' home-post-card' : ''}">
-      <span class="post-avatar ${sample ? 'sample-avatar' : ''}" aria-hidden="true">${author[0]}</span>
+    const categoryLabel = communityCategories[group];
+    const badgesHtml = badges ? `<div class="post-meta"><strong class="chip">${t(categoryLabel)}${badge === categoryLabel ? '' : ' · '+escape(t(badge))}</strong>${post.sponsored ? `<span class="chip">${t('Sponsored')}</span>` : ''}</div>` : '';
+    return `<article class="post-card${homeCard ? ' home-post-card' : ''}${photoCard ? ' community-photo-card' : ''}">
+      ${photoCard ? `<a class="community-cover" href="${postUrl}" aria-label="${escape(post.subject || t('Open post'))}">${postMedia([cover])}${badgesHtml}${sample ? `<span class="community-sample-label">${t('Sample post')}</span>` : ''}</a>` : ''}
+      ${photoCard ? '' : `<span class="post-avatar ${sample ? 'sample-avatar' : ''}" aria-hidden="true">${escape(author[0])}</span>`}
       <div class="post-content">
-      ${badges ? `<div class="post-meta"><strong class="chip">${t(communityCategories[group])} · ${escape(t(badge))}</strong>${post.sponsored ? `<span class="chip">${t('Sponsored')}</span>` : ''}</div>` : ''}
-      <div class="post-byline"><strong>${author}</strong>${homeCard ? postTime : ''}
+      ${photoCard ? '' : badgesHtml}
+      ${photoCard && post.subject ? `<h3><a href="${postUrl}">${escape(post.subject)}</a></h3>` : ''}
+      <div class="post-byline">${photoCard ? `<span class="post-avatar ${sample ? 'sample-avatar' : ''}" aria-hidden="true">${escape(author[0])}</span>` : ''}<strong>${escape(author)}${authorCity ? ' · '+escape(authorCity) : ''}</strong>${homeCard ? postTime : ''}
         ${badges && post.edited_at ? `<small>${t('edited')}</small>` : ''}
         ${canEdit ? `<a class="quiet-link" href="${discussion}?cat=${group}&amp;edit=${encodeURIComponent(post.id)}#post-editor">${t('Edit post')}</a>` : ''}
         ${canEdit || (homeCard && canReport) ? `<details class="post-more">
@@ -234,11 +270,11 @@ function postFeed(items, {manage = false, cards = false, badges = false} = {}) {
         ${metadata.filter(Boolean).map(value=>`<span>${escape(value)}</span>`).join('')}
         ${sample ? `<span>${t('Sample post')}</span>` : ''}${homeCard ? '' : postTime}
       </div>` : ''}
-      ${path === '/' ? postMedia(post.shared ? post.media.filter(file=>file.src) : post.media) : ''}
-      ${post.subject ? `<h3>${escape(post.subject)}</h3>` : ''}
+      ${path === '/' ? postMedia(visibleMedia) : ''}
+      ${post.subject && !photoCard ? `<h3>${escape(post.subject)}</h3>` : ''}
       <p class="post-body">${escape(post.body)}</p>
       ${post.body?.trim() && globalThis.Translator ? `<div class="post-translation"><button type="button" class="quiet-link" data-translate-post aria-expanded="false">${t(language === 'ko' ? 'Translate English to Korean' : 'Translate Korean to English')}</button><output class="post-body" aria-live="polite" hidden></output></div>` : ''}
-      ${path !== '/' ? postMedia(post.shared ? post.media.filter(file=>file.src) : post.media) : ''}
+      ${path !== '/' && !photoCard ? postMedia(visibleMedia) : ''}
       ${post.owned && post.media.some(file=>file.reviewStatus === 'pending') ? `<p>${t('Photos awaiting review are visible only to you and moderators.')}</p>` : ''}
       ${post.owned && post.media.some(file=>file.reviewStatus === 'rejected') ? `<p>${t('Rejected photos remain private.')}</p>` : ''}
       ${post.shared && !post.viewerSignedIn && post.media.length ? `<p>${t("Log in to view attachments.")}</p>` : ''}
@@ -460,7 +496,7 @@ function postComposer(board, category) {
 
 function communityPage() {
   return section(`<div class="community-layout community-timeline community-stream" lang="${language}">
-    <h1 class="sr-only">${t('Community')}</h1>
+    <h1 class="community-photo-heading">${t('New to Korea? Start here.')}</h1>
     <form class="search" data-community-search>
       <label><span aria-hidden="true">⌕</span><input name="keyword" type="search" maxlength="100" aria-label="${t('Search posts, rooms, help…')}" placeholder="${t('Search posts, rooms, help…')}" value="${escape(params.get('keyword'))}"></label>
       <button class="button">${t('Search')}</button>
@@ -479,7 +515,7 @@ function communityPage() {
         `<button type="button" class="chip" data-housing-view="${value}" aria-pressed="false">${t(label)}</button>`).join('')}
     </div>
     <div class="help-pilot-section" data-community-help hidden><h2>${t('Book local help')}</h2><p>${t('Private booking with a StayInKo operator. To ask other members instead, use Ask the community in the post menu.')}</p>${serviceCards()}</div>
-    <div class="community-feed" data-community-feed></div>
+    <div class="community-feed community-photo-grid" data-community-feed></div>
     <button type="button" class="button compose-trigger community-fab" data-open-composer aria-label="${t('Create a post')}">+</button>
     <dialog id="community-type-sheet" class="post-editor" aria-labelledby="community-type-title">
       <div class="composer-heading"><h2 id="community-type-title">${t('Choose a post type')}</h2><button type="button" class="chip" data-close-composer>${t('Close')}</button></div>
@@ -593,6 +629,7 @@ function renderCommunityFeed() {
   const term = (params.get('keyword') || '').trim().toLowerCase();
   const linkedPost = params.get('post') || params.get('edit') || params.get('quote');
   const linkedListing = params.get('listing');
+  feed.classList.toggle('community-photo-grid',!linkedPost && !linkedListing);
   const panel = content.querySelector('[data-community-housing]');
   const housingView = params.get('housingView');
   const housingToggle = content.querySelector('[data-housing-toggle]');
@@ -632,17 +669,20 @@ function renderCommunityFeed() {
     if (!linkedPost && (!matchesCity(post.region,post.area,details.region,details.where,...(details.regions || [])) || !matchesKeyword(term,group,label,post.category,post.topic,post.subject,post.body,post.region,post.area,...Object.values(details))
         || !housingMatches({city:cityFromNeighborhood(post.region || post.area,cities) || post.region,type:details.women_only ? 'women_only' : details.room_type || post.propertyType || details.propertyType,
           noDeposit:details.deposit === 0,university:details.university || post.university,shortStay:post.shortStay || details.min_months===1}))) continue;
-    cards.push({date:post.createdAt || '',html:postFeed([post],{manage:true,badges:true})});
+    const photo = linkedPost ? false : (post.shared ? post.media.filter(file=>file.src) : post.media || [])
+      .some(file=>file.type.startsWith('image/'));
+    const photoSampleOrder = ['sample-study-room','sample-language-night','sample-seoul-salon','sample-night-market'].indexOf(post.id);
+    cards.push({date:post.createdAt || '',photo,sampleOrder:photoSampleOrder < 0 ? 10 : photoSampleOrder,html:postFeed([post],{manage:true,badges:true,photoGrid:!linkedPost})});
   }
   if (!linkedPost && ['all','housing'].includes(category) && (category!=='housing' || housingView!=='looking')) {
     const foundListings = !linkedListing && term && communitySearchRows?.term === term ? communitySearchRows.listings : listings();
     for (const item of foundListings) {
       if (linkedListing ? item.id !== linkedListing : !matchesCity(item.city) || !housingMatches(item) ||
           !matchesKeyword(term,'housing room available',item.name,item.city,item.description,item.university,item.station)) continue;
-      cards.push({date:item.created_at || '',html:communityListingCard(item)});
+      cards.push({date:item.created_at || '',photo:Boolean(item.photos?.length),sampleOrder:10,html:communityListingCard(item)});
     }
   }
-  const sorted = cards.reverse().sort((a,b)=>b.date.localeCompare(a.date));
+  const sorted = cards.reverse().sort((a,b)=>Number(b.photo)-Number(a.photo) || b.date.localeCompare(a.date) || a.sampleOrder-b.sampleOrder);
   for (const element of feed.querySelectorAll('[data-media-id][src]')) URL.revokeObjectURL(element.src);
   feed.innerHTML = sorted.length ? sorted.map(item=>item.html).join('') :
     `<div class="empty">${linkedPost || linkedListing ? t('This post is unavailable or has been removed.') :
@@ -696,15 +736,27 @@ function homeLanding() {
     'A local helps you settle in: ARC, bank, phone, hospital',
   ];
   const helpLabels = ['Hospital visit','Airport pickup','Paperwork & ARC','Translation'];
+  const explore = [['housing','Housing'],['help','Help'],['food','Food']];
   return section(`<div class="home-landing" lang="${language}">
-    <section class="home-landing-hero card" aria-labelledby="home-landing-title">
-      <p class="eyebrow">${t('FOR INTERNATIONAL STUDENTS & NEWCOMERS')}</p>
+    <section class="home-landing-hero" aria-labelledby="home-landing-title">
+      <img class="home-landing-hero-photo" src="/assets/home-korea-hero.webp" alt="" fetchpriority="high" width="1122" height="1402">
       <h1 id="home-landing-title">${t('New to Korea? Start here.')}</h1>
-      <p class="home-landing-copy">${t('Find a verified room, get help with paperwork, hospital visits, and daily life — from people who actually live here.')}</p>
+    </section>
+    <section class="home-landing-featured" aria-labelledby="home-landing-explore">
       <div class="home-landing-actions">
         ${link('/community/?cat=housing',t('Find a room'))}
         ${link('/community/?cat=help',t('Get local help'),'outline')}
       </div>
+      <h2 id="home-landing-explore">${t('Explore')}</h2>
+      <div class="home-landing-explore-grid">
+        ${explore.map(([category,label])=>`<a class="card" href="/community/?cat=${category}">
+          <span class="home-explore-photo home-explore-photo-${category}" aria-hidden="true"></span><span>${t(label)}</span>
+        </a>`).join('')}
+      </div>
+    </section>
+    <section class="home-landing-intro card" aria-label="${t('About StayInKo')}">
+      <p class="eyebrow">${t('FOR INTERNATIONAL STUDENTS & NEWCOMERS')}</p>
+      <p class="home-landing-copy">${t('Find a verified room, get help with paperwork, hospital visits, and daily life — from people who actually live here.')}</p>
       <p class="home-landing-trust">${t('Verified stays · No deposit scams · Help in English')}</p>
     </section>
     <section aria-labelledby="home-landing-steps">
