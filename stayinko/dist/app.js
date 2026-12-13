@@ -1,4 +1,4 @@
-import {cityFromNeighborhood,communityCategories,communityPostKind,communityPostUrl,postTypes} from './community-layout.js';
+import {cityFromNeighborhood,communityCategories,communityPostKind,communityPostUrl,hasPublicContact,normalizeCommunityCategory,postTypes} from './community-layout.js';
 import {mountPostTranslation} from './post-translation.js';
 import {interfaceLanguage,mountLanguageMenu,phrase} from './language.js';
 import {mountPwaInstall} from './pwa-install.js';
@@ -211,7 +211,7 @@ function postFeed(items, {manage = false, cards = false, badges = false} = {}) {
     return `<article class="post-card${homeCard ? ' home-post-card' : ''}">
       <span class="post-avatar ${sample ? 'sample-avatar' : ''}" aria-hidden="true">${author[0]}</span>
       <div class="post-content">
-      ${badges ? `<div class="post-meta"><strong class="chip">${t(communityCategories[group])} · ${escape(t(badge))}</strong></div>` : ''}
+      ${badges ? `<div class="post-meta"><strong class="chip">${t(communityCategories[group])} · ${escape(t(badge))}</strong>${post.sponsored ? `<span class="chip">${t('Sponsored')}</span>` : ''}</div>` : ''}
       <div class="post-byline"><strong>${author}</strong>${homeCard ? postTime : ''}
         ${canEdit ? `<a class="quiet-link" href="${discussion}?cat=${group}&amp;edit=${encodeURIComponent(post.id)}#post-editor">${t('Edit post')}</a>` : ''}
         ${canEdit || (homeCard && canReport) ? `<details class="post-more">
@@ -245,6 +245,7 @@ function postFeed(items, {manage = false, cards = false, badges = false} = {}) {
         <button type="button" class="post-icon" data-post-action="save" data-id="${id}" aria-label="${t('Save post')}" title="${t('Save post')}" aria-pressed="${bookmarked}">${postIcon('save')}</button>
       </div>
       ${!homeCard && canReport ? `<button class="button outline" type="button" data-report-kind="post" data-report-id="${id}">${t('Report post')}</button>` : ''}
+      ${badges && group==='help-wanted' && params.get('post')===post.id ? `<p class="card"><a class="quiet-link" href="/concierge/#help-request">${t('Need a guaranteed helper? Book local help →')}</a></p>` : ''}
       <p data-reaction-status role="status"></p>
       ${manage && post.shared ? `<details class="post-comments" id="thread-${id}" data-shared-replies="${id}">
         <summary>${t('Read replies')}</summary><div data-reply-list></div>
@@ -457,24 +458,37 @@ function communityPage() {
       <button class="button">${t('Search')}</button>
     </form>
     <a class="arrival-shortcut" href="/arrival-guide/"><span class="guide-icon">${guideIcon('compass')}</span><strong>${t('Your first week in Korea')}</strong><span aria-hidden="true">↗</span></a>
-    <nav class="post-filters" aria-label="${t('Post categories')}">${Object.entries(communityCategories).map(([key,label])=>
+    <nav class="post-filters community-category-scroll" aria-label="${t('Post categories')}">${Object.entries(communityCategories).map(([key,label])=>
       `<button type="button" class="chip" data-community-category="${key}" aria-pressed="false">${t(label)}</button>`).join('')}</nav>
-    <form class="filters community-housing-filters" data-community-housing hidden>
+    <form class="filters community-housing-filters" data-community-housing>
       <select name="city" aria-label="${t('City')}"><option value="">${t('All cities')}</option>${cityOptions()}</select>
-      <select name="propertyType" aria-label="${t('Property type')}"><option value="">${t('All types')}</option>${typeOptions()}</select>
-      <div class="chips">${[['nodeposit','No Deposit'],['female','Female Only'],['university','Near University'],['short','Short Stay']].map(([key,label])=>
+      <select data-housing-only name="propertyType" aria-label="${t('Property type')}"><option value="">${t('All types')}</option>${typeOptions()}</select>
+      <div data-housing-only class="chips">${[['nodeposit','No Deposit'],['female','Female Only'],['university','Near University'],['short','Short Stay']].map(([key,label])=>
         `<label class="chip"><input type="checkbox" name="${key}"> ${t(label)}</label>`).join('')}</div>
     </form>
+    <div class="chips" data-housing-toggle hidden>
+      ${[['room','Rooms available'],['looking','Looking for a room']].map(([value,label])=>
+        `<button type="button" class="chip" data-housing-view="${value}" aria-pressed="false">${t(label)}</button>`).join('')}
+    </div>
     <div class="help-pilot-section" data-community-help hidden><h2>${t('Book local help')}</h2><p>${t('Private booking with a StayInKo operator. To ask other members instead, use Ask the community in the post menu.')}</p>${serviceCards()}</div>
     <div class="community-feed" data-community-feed></div>
     <button type="button" class="button compose-trigger community-fab" data-open-composer aria-label="${t('Create a post')}">+</button>
     <dialog id="community-type-sheet" class="post-editor" aria-labelledby="community-type-title">
       <div class="composer-heading"><h2 id="community-type-title">${t('Choose a post type')}</h2><button type="button" class="chip" data-close-composer>${t('Close')}</button></div>
-      <div class="community-type-options">${Object.entries(postTypes).map(([key,type])=>
-        `<button type="button" class="button outline" data-post-type="${key}">${t(type.label)}</button>`).join('')}</div>
+      <div class="community-type-options" data-community-type-options>${communityTypeOptions()}</div>
     </dialog>
     <div data-community-editor>${communityEditor()}</div>
   </div>`);
+}
+
+const composerKinds = {housing:'housing','help-wanted':'request','help-offered':'offer',travel:'travel',
+  food:'food',language:'language',beauty:'beauty',qa:'question'};
+
+function communityTypeOptions(housing = false) {
+  const choices = housing
+    ? [['room','Rooms available'],['looking','Looking for a room']]
+    : Object.entries(composerKinds).map(([category,kind])=>[kind,communityCategories[category]]);
+  return choices.map(([kind,label])=>`<button type="button" class="button outline" data-post-type="${kind}">${t(label)}</button>`).join('');
 }
 
 function communityEditor(kind = null) {
@@ -484,8 +498,13 @@ function communityEditor(kind = null) {
   kind ||= editing?.post_details?.kind || 'general';
   const type = postTypes[kind];
   const details = editing?.post_details || {};
-  const field = (name,label,attributes='',inputType='text',value=details[name]) =>
-    `<label>${t(label)}<input name="${name}" type="${inputType}" value="${escape(value)}" ${attributes} required></label>`;
+  const field = (name,label,attributes='',inputType='text',value=details[name],required=true) =>
+    `<label>${t(label)}<input name="${name}" type="${inputType}" value="${escape(Array.isArray(value) ? value.join(', ') : value)}" ${attributes} ${required ? 'required' : ''}></label>`;
+  const region = () => field('region','Region','maxlength="80"', 'text', details.region || details.where);
+  const select = (name,label,choices) => `<label>${t(label)}<select name="${name}" required>
+    <option value="">${t('Choose an option')}</option>${options(choices.map(([value,title])=>[value,t(title)]),details[name])}</select></label>`;
+  const yesNo = (name,label) => select(name,label,[['yes','Yes'],['no','No']]);
+  const serviceOptions = services.map(([name,,id])=>[id,name]);
   const neighborhood = () => field('neighborhood','Neighborhood','maxlength="80"');
   const amount = (name,label,min) => field(name,label,`min="${min}" max="100000000" step="1" inputmode="numeric"`,'number');
   const titleField = () => field('subject','Title','maxlength="100"','text',editing?.subject);
@@ -497,12 +516,26 @@ function communityEditor(kind = null) {
   const fields = {
     room:()=>neighborhood()+amount('rent','Monthly rent (KRW)',1)+amount('deposit','Deposit',0)+field('available','Available from','','date')+media,
     looking:()=>neighborhood()+field('moveIn','Move-in date','','date')+field('months','Stay (months)','min="1" max="120" step="1"','number')+amount('budget','Monthly budget (KRW)',1),
-    request:()=>`<label>${t('Service')}<select name="service" required><option value="">${t('Choose a service')}</option>${options(services.map(([name,,id])=>[id,t(name)]),details.service)}</select></label>`
-      +field('when','Date & time','','datetime-local')+field('where','Where','maxlength="80"'),
+    request:()=>select('service','Service',[...serviceOptions,['moving','Moving'],['other','Other']])
+      +field('date','Preferred date','','date',details.date || details.when?.slice(0,10))+region()
+      +field('language','Preferred language','maxlength="80"')
+      +field('budget','Budget (optional)','min="0" max="100000000" step="1"','number',details.budget,false),
+    offer:()=>select('service','Service',[...serviceOptions,['tutoring','Tutoring'],['other','Other']])
+      +amount('hourly_price','Hourly price (KRW)',1)+field('regions','Available regions (comma separated)','maxlength="180"')
+      +field('languages','Available languages (comma separated)','maxlength="180"')+field('days','Available days','maxlength="120"'),
+    travel:()=>region()+field('period','Trip dates or duration','maxlength="100"')+media,
+    food:()=>field('place_name','Place name','maxlength="100"')+region()
+      +field('price_range','Price range','maxlength="80"')+yesNo('english_menu','English menu')+yesNo('solo_dining','Solo dining'),
+    language:()=>field('my_language','My language','maxlength="80"')+field('want_language','Language to learn','maxlength="80"')
+      +select('level','Level',[['beginner','Beginner'],['intermediate','Intermediate'],['advanced','Advanced']])
+      +field('region','Region or online','maxlength="80"')
+      +select('purpose','Learning goal',[['conversation','Conversation'],['exam','Exam'],['business','Business']]),
+    beauty:()=>select('service_type','Service type',[['hair','Hair'],['nail','Nails'],['skin','Skincare'],['clinic','Clinic']])
+      +region()+amount('price','Price (KRW)',0)+yesNo('english_support','Service in English'),
     question:titleField,
     general:titleField,
   };
-  const bodyLabel = {room:'Description',looking:'Description',request:'Request details',question:'Your question',general:'Post'};
+  const bodyLabel = {room:'Description',looking:'Description',request:'Request details',offer:'Introduce yourself',travel:'Post',food:'Post',language:'Post',beauty:'Post',question:'Your question',general:'Post'};
   return `<dialog class="post-editor" id="post-editor" aria-labelledby="post-editor-title">
     <div class="composer-heading"><h2 id="post-editor-title">${t(editing ? 'Edit post' : quote ? 'Quote a post' : type.label)}</h2><button type="button" class="chip" data-close-composer>${t('Close')}</button></div>
     <form class="form" data-mode="posts" data-post-kind="${kind}" data-id="${escape(editing?.id)}" data-quote-id="${escape(quote?.id)}">
@@ -528,13 +561,19 @@ function communityListingCard(item) {
 function renderCommunityFeed() {
   const feed = content.querySelector('[data-community-feed]');
   if (!feed) return;
-  const category = Object.hasOwn(communityCategories,params.get('cat')) ? params.get('cat') : 'all';
+  const category = normalizeCommunityCategory(params.get('cat'));
   const term = (params.get('keyword') || '').trim().toLowerCase();
   const linkedPost = params.get('post') || params.get('edit') || params.get('quote');
   const linkedListing = params.get('listing');
   const panel = content.querySelector('[data-community-housing]');
-  panel.hidden = category !== 'housing';
-  content.querySelector('[data-community-help]').hidden = category !== 'help';
+  const housingView = params.get('housingView');
+  const housingToggle = content.querySelector('[data-housing-toggle]');
+  housingToggle.hidden = category !== 'housing';
+  for (const button of housingToggle.querySelectorAll('button')) {
+    button.setAttribute('aria-pressed',String(button.dataset.housingView===housingView));
+  }
+  for (const control of panel.querySelectorAll('[data-housing-only]')) control.hidden = category !== 'housing';
+  content.querySelector('[data-community-help]').hidden = category !== 'help-wanted';
   for (const button of content.querySelectorAll('[data-community-category]')) {
     button.setAttribute('aria-pressed',String(button.dataset.communityCategory === category));
   }
@@ -542,8 +581,10 @@ function renderCommunityFeed() {
   for (const name of ['nodeposit','female','university','short']) {
     panel.elements[name].checked = params.has(name) || (name === 'short' && params.get('stayType') === 'short');
   }
+  const cityFilter = panel.elements.city.value.toLowerCase();
+  const matchesCity = (...locations) => !cityFilter || locations.some(value=>
+    (cityFromNeighborhood(value,cities) || String(value || '')).toLowerCase() === cityFilter);
   const housingMatches = item => category !== 'housing' || [
-    !panel.elements.city.value || String(item.city).toLowerCase() === panel.elements.city.value.toLowerCase(),
     !panel.elements.propertyType.value || item.type === panel.elements.propertyType.value,
     !panel.elements.nodeposit.checked || item.noDeposit,
     !panel.elements.female.checked || item.type === 'women_only',
@@ -551,20 +592,22 @@ function renderCommunityFeed() {
     !panel.elements.short.checked || item.shortStay,
   ].every(Boolean);
   const cards = [];
-  const foundPosts = !linkedPost && communitySearchRows?.term === term
+  const foundPosts = !linkedPost && communitySearchRows?.term === term && communitySearchRows.category === category
     ? [...localPosts(),...communitySearchRows.posts] : posts();
   for (const post of foundPosts) {
     const [group,label] = communityPostKind(post);
     const details = post.post_details || {};
     if (linkedListing || (linkedPost ? post.id !== linkedPost : category !== 'all' && group !== category)) continue;
-    if (!linkedPost && (!matchesKeyword(term,group,label,post.category,post.topic,post.subject,post.body,post.region,post.area,...Object.values(details))
+    const roomKind = details.kind || (post.topic==='Looking for a room' ? 'looking' : post.topic==='Offering a room' ? 'room' : '');
+    if (!linkedPost && category==='housing' && housingView && roomKind!==housingView) continue;
+    if (!linkedPost && (!matchesCity(post.region,post.area,details.region,details.where,...(details.regions || [])) || !matchesKeyword(term,group,label,post.category,post.topic,post.subject,post.body,post.region,post.area,...Object.values(details))
         || !housingMatches({city:cityFromNeighborhood(post.region || post.area,cities) || post.region,type:post.propertyType || details.propertyType,noDeposit:details.deposit === 0,university:post.university,shortStay:post.shortStay}))) continue;
     cards.push({date:post.createdAt || '',html:postFeed([post],{manage:true,badges:true})});
   }
-  if (!linkedPost && ['all','housing'].includes(category)) {
-    const foundListings = !linkedListing && communitySearchRows?.term === term ? communitySearchRows.listings : listings();
+  if (!linkedPost && ['all','housing'].includes(category) && (category!=='housing' || housingView!=='looking')) {
+    const foundListings = !linkedListing && term && communitySearchRows?.term === term ? communitySearchRows.listings : listings();
     for (const item of foundListings) {
-      if (linkedListing ? item.id !== linkedListing : !housingMatches(item) ||
+      if (linkedListing ? item.id !== linkedListing : !matchesCity(item.city) || !housingMatches(item) ||
           !matchesKeyword(term,'housing room available',item.name,item.city,item.description,item.university,item.station)) continue;
       cards.push({date:item.created_at || '',html:communityListingCard(item)});
     }
@@ -572,8 +615,8 @@ function renderCommunityFeed() {
   const sorted = cards.reverse().sort((a,b)=>b.date.localeCompare(a.date));
   for (const element of feed.querySelectorAll('[data-media-id][src]')) URL.revokeObjectURL(element.src);
   feed.innerHTML = sorted.length ? sorted.map(item=>item.html).join('') :
-    `<div class="empty">${linkedPost || linkedListing ? t('This post is unavailable or has been removed.') : category === 'housing' ?
-      `${t('No housing posts yet — be the first to post a room or ask for one.')} <button type="button" class="button outline" data-open-composer>${t('Create a post')}</button>` : t('No posts in this category yet.')}</div>`;
+    `<div class="empty">${linkedPost || linkedListing ? t('This post is unavailable or has been removed.') :
+      `${t('Be the first to post')} <button type="button" class="button outline" data-open-composer>${t('Create a post')}</button>`}</div>`;
   const media = [...feed.querySelectorAll('[data-media-id]')];
   if (media.length) import('/post-media.js').then(module=>module.showMedia(media));
 }
@@ -581,16 +624,17 @@ function renderCommunityFeed() {
 async function refreshCommunitySearch() {
   const sequence = ++communitySearchSequence;
   const term = (params.get('keyword') || '').trim().toLowerCase();
-  if (!term || communitySearchRows?.term === term) return;
+  const category = normalizeCommunityCategory(params.get('cat'));
+  if ((!term && category==='all') || (communitySearchRows?.term===term && communitySearchRows.category===category)) return;
   const [{loadSharedPosts},{loadListings}] = await Promise.all([
     import('/community-data.js'),import('/listing-data.js'),
   ]);
   const [postsResult,listingsResult] = await Promise.allSettled([
-    loadSharedPosts(null,null,term),loadListings({keyword:term}),
+    loadSharedPosts(null,null,term,category),term ? loadListings({keyword:term}) : listings(),
   ]);
   if (sequence !== communitySearchSequence) return;
   communitySearchRows = {
-    term,
+    term,category,
     posts:postsResult.status === 'fulfilled' ? postsResult.value : sharedPosts,
     listings:listingsResult.status === 'fulfilled' ? listingsResult.value : listings(),
   };
@@ -602,6 +646,7 @@ function changeCommunityFilters(update) {
   update(params);
   history.pushState(null,'','/community/'+(params.size ? '?'+params : ''));
   renderCommunityFeed();
+  void refreshCommunitySearch();
 }
 
 let sponsoredPost;
@@ -1178,6 +1223,10 @@ content.addEventListener('submit', async event => {
     const all = posts();
     const original = all.find(post => post.id === id);
     const body = entry.body.trim();
+    if (mode === 'posts' && hasPublicContact(body)) {
+      event.target.querySelector('output').textContent = t('Remove contact details and use in-app messages.');
+      return;
+    }
     const files = mode === 'posts' ? [...(event.target.elements.media?.files || [])] : [];
     const subject = entry.subject?.trim();
     const replaceAttachments = mode === 'posts' && Boolean(original && entry.replaceAttachments);
@@ -1224,7 +1273,11 @@ content.addEventListener('submit', async event => {
           const names = {
             room:['neighborhood','rent','deposit','available'],
             looking:['neighborhood','moveIn','months','budget'],
-            request:['service','when','where'],
+            request:['service','date','region','language'],
+            offer:['service','hourly_price','regions','languages','days'],
+            travel:['region','period'],food:['place_name','region','price_range','english_menu','solo_dining'],
+            language:['my_language','want_language','level','region','purpose'],
+            beauty:['service_type','region','price','english_support'],
             question:[],general:[],
           };
           const details = {kind};
@@ -1234,14 +1287,16 @@ content.addEventListener('submit', async event => {
               event.target.querySelector('output').textContent = t('Complete the required fields.');
               return;
             }
-            details[name] = ['rent','deposit','months','budget'].includes(name) ? Number(value) : value;
+            details[name] = ['rent','deposit','months','budget','hourly_price','price'].includes(name) ? Number(value)
+              : ['regions','languages'].includes(name) ? value.split(',').map(item=>item.trim()).filter(Boolean) : value;
           }
+          if (kind === 'request' && entry.budget !== '') details.budget = Number(entry.budget);
           Object.assign(fields,{category:type.category,topic:type.topic,postDetails:details});
           if (details.neighborhood) {
             fields.area = details.neighborhood;
             fields.region = cityFromNeighborhood(details.neighborhood,cities);
           }
-          if (details.where) fields.region = cityFromNeighborhood(details.where,cities);
+          if (details.region) fields.region = cityFromNeighborhood(details.region,cities) || details.region;
         }
         const board = event.target.dataset.board;
         if (board === 'help' || board === 'housing') {
@@ -1283,6 +1338,10 @@ content.addEventListener('submit', async event => {
               login.href = '/login/';
               login.textContent = t('Log in');
               form.querySelector('output').replaceChildren(t('Log in to publish a shared post.')+' ',login);
+              return;
+            }
+            if (kind === 'offer' && remote?.user && !remote.user.email_confirmed_at) {
+              form.querySelector('output').textContent = t('Verify your email before offering help.');
               return;
             }
             await writeSharedPost(remote,fields,files,original,replaceAttachments);
@@ -1435,6 +1494,14 @@ content.addEventListener('click', async event => {
     }
     return;
   }
+  const housingView = event.target.closest('[data-housing-view]')?.dataset.housingView;
+  if (housingView) {
+    changeCommunityFilters(query=>{
+      if (query.get('housingView')===housingView) query.delete('housingView');
+      else query.set('housingView',housingView);
+    });
+    return;
+  }
   const categoryButton = event.target.closest('[data-community-category]');
   if (categoryButton) {
     changeCommunityFilters(query=>query.set('cat',categoryButton.dataset.communityCategory));
@@ -1442,6 +1509,12 @@ content.addEventListener('click', async event => {
   }
   const typeButton = event.target.closest('[data-post-type]');
   if (typeButton) {
+    if (typeButton.dataset.postType === 'housing') {
+      const options = content.querySelector('[data-community-type-options]');
+      options.innerHTML = communityTypeOptions(true);
+      options.querySelector('button')?.focus();
+      return;
+    }
     document.getElementById('community-type-sheet').close();
     const holder = content.querySelector('[data-community-editor]');
     holder.innerHTML = communityEditor(typeButton.dataset.postType);
@@ -1449,7 +1522,11 @@ content.addEventListener('click', async event => {
     return;
   }
   if (event.target.closest('[data-open-composer]')) {
-    document.getElementById('community-type-sheet')?.showModal();
+    const sheet = document.getElementById('community-type-sheet');
+    if (sheet) {
+      sheet.querySelector('[data-community-type-options]').innerHTML = communityTypeOptions();
+      sheet.showModal();
+    }
     return;
   }
   const closeComposer = event.target.closest('[data-close-composer]');

@@ -806,3 +806,6 @@ a.operator-stat:hover,a.operator-stat:focus-visible{border-color:var(--primary)}
   .main-layout.home-page.guest-home>header,.main-layout.home-page.guest-home>#content,.main-layout.home-page.guest-home>footer{grid-column:1}
   .main-layout.home-page.guest-home .primary-nav{left:50%;right:auto;transform:translateX(-50%)}
 }
+
+.community-stream .community-category-scroll{display:flex;flex-wrap:nowrap;overflow-x:auto;padding-block-end:.35rem}
+.community-category-scroll .chip{flex:none;white-space:nowrap}
