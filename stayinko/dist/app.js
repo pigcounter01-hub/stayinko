@@ -474,7 +474,7 @@ function postComposer(board, category) {
       ${fixedCategory ? `<input type="hidden" name="category" value="${escape(fixedCategory)}">` : `<label>${t('Category')}<select name="category">${options(postCategories.map(value => [value, t(value)]), editing?.category || quote?.category || category || 'General')}</select></label>`}
       ${topics.length ? `<label>${board === 'help' ? 'Help category' : 'Housing category'}<select name="topic" required><option value="">Choose a category</option>${options(topics.map(value=>[value,value]),editing?.topic)}</select></label>
       <label>City or region<input name="region" value="${escape(editing?.region || (board === 'housing' ? params.get('city') : ''))}" placeholder="e.g. Seoul" maxlength="80" required></label>
-      <label>Neighborhood (optional)<input name="area" value="${escape(editing?.area)}" placeholder="e.g. Sinchon" maxlength="80"></label>` : ''}
+      <label>${t('Neighborhood (optional)')}<input name="area" value="${escape(editing?.area)}" placeholder="e.g. Sinchon" maxlength="80"></label>` : ''}
       <label>${t('Title (optional)')}<input name="subject" maxlength="100" value="${escape(editing?.subject)}" placeholder="${t('Give your post a title')}"></label>
       <label>${board === 'help' ? t('Your question') : t('Post')}<textarea name="body" maxlength="4000" rows="5" placeholder="${t('Share a tip, ask a question, or tell us about your trip.')}">${escape(editing?.body)}</textarea></label>
       <div class="composer-attachments">
@@ -865,7 +865,7 @@ function newProperty() {
       <label>Property title<input name="name" required maxlength="100" value="${escape(item?.name)}"></label>
       <label>City<select name="city" required>${cityOptions(item?.city)}</select></label>
       <label>Property type<select name="type" required>${typeOptions(item?.type)}</select></label>
-      <label>Monthly rent (₩)<input type="number" name="price" min="1" max="100000000" required value="${item?.price ?? ''}"></label>
+      <label>${t('Monthly rent (₩)')}<input type="number" name="price" min="1" max="100000000" required value="${item?.price ?? ''}"></label>
       <label>Deposit (₩)<input type="number" name="deposit" min="0" max="1000000000" required value="${item?.deposit ?? ''}"></label>
       <label>Nearest station<input name="station" maxlength="80" value="${escape(item?.station)}"></label>
       <label>Minimum stay (months)<input type="number" name="minMonths" min="1" max="36" required value="${item?.min_months ?? 1}"></label>
@@ -984,7 +984,23 @@ function myPage() {
   const myRecords = posts().filter(post=>post.shared ? post.owned : !samplePosts.some(sample=>sample.id===post.id)).reverse();
   const savedPosts = posts().filter(post => post.shared ? post.bookmarked : read('stayinko-saved-posts').includes(post.id)).reverse();
   const savedListings = listings().filter(item=>favorites.includes(item.id));
-  return section(title(t('My Archive'),t('Review your records and saved places.')) +
+  const stats = [[myRecords.length,t('Posts')],[savedPosts.length + savedListings.length,t('Saved')]].filter(([count])=>count > 0);
+  return section(`<div class="my-profile-head"><span class="my-avatar" aria-hidden="true">S</span><div><h1>${t('My')}</h1><p>${t('Review your records and saved places.')}</p></div></div>`
+    + (stats.length ? `<div class="my-stats">${stats.map(([count,label])=>`<div class="my-stat"><b>${count}</b><span>${label}</span></div>`).join('')}</div>` : '')
+    + `<h2 class="my-section-title">${t('My activity')}</h2><nav class="my-menu" aria-label="${t('My activity')}">
+      <a href="#my-records">${t('My posts')}${myRecords.length ? `<span class="my-count">${myRecords.length}</span>` : ''}</a>
+      <a href="#my-saved">${t('Saved rooms & posts')}${savedPosts.length + savedListings.length ? `<span class="my-count">${savedPosts.length + savedListings.length}</span>` : ''}</a>
+      <a href="#help-references">${t('Help requests')}</a>
+      <a href="/reservations/">${t('Room inquiries & bookings')}</a>
+      <a href="/messages/">${t('Messages')}</a>
+      <a href="/alerts/">${t('Notifications')}</a></nav>`
+    + `<div class="my-supplier"><h2>${t('Earn by helping newcomers')}</h2><p>${t('Offer hospital, paperwork, or translation help. Set your price and area.')}</p><a class="button" href="/community/?cat=help&compose=offer">${t('Become a helper')}</a></div>`
+    + `<h2 class="my-section-title">${t('Settings')}</h2><nav class="my-menu" aria-label="${t('Settings')}">
+      <a href="/profile/">${t('Profile settings')}</a>
+      <a href="/host">${t('My listings')}</a>
+      <a href="/install/">${t('Install app')}</a>
+      <a href="/invite/">${t('Invite a friend')}</a>
+      <a href="/partnerships/">${t('Brand partnerships')}</a></nav>` +
     `<form class="form account-form" data-auth="logout" method="post" hidden><fieldset disabled><p>${t('Signed in as')} <strong data-session-email></strong></p><button class="button outline">${t('Log out')}</button></fieldset><output aria-live="polite"></output></form><section data-account-deletion hidden>
       <h3>${t('Account deletion')}</h3>
       <button type="button" class="button outline" disabled>${t('Request account deletion')}</button>
@@ -994,10 +1010,10 @@ function myPage() {
     section(`<div data-my-activity lang="${language}"><div data-pending-invite></div><h2>${t('My activity')}</h2><output aria-live="polite">${t('Loading activities…')}</output></div>`) +
     section(`<div id="help-references" data-help-references>${title('Help request references','Reference numbers saved on this browser.')}<div data-reference-list><p class="empty">Your reference will appear here after you submit a Help request.</p></div></div>`) + helpStatusPage() +
     section(`<div id="help-activity">${title('Demo Help history','Demo activity on this device.')}<div id="help-activity-list">${helpActivity()}</div><p id="help-activity-status" role="status"></p></div>`, 'surface') +
-    section(title(t('My records')) + (myRecords.length ? postFeed(myRecords,{manage:true}) : '<div class="empty">No records yet.</div>'), 'surface') +
-    section(title(t('Saved')) + (savedListings.length || savedPosts.length
+    section(`<div id="my-records">`+title(t('My records')) + (myRecords.length ? postFeed(myRecords,{manage:true}) : '<div class="empty">No records yet.</div>')+'</div>', 'surface') +
+    section(`<div id="my-saved">`+title(t('Saved')) + (savedListings.length || savedPosts.length
       ? savedListings.map(communityListingCard).join('') + (savedPosts.length ? postFeed(savedPosts,{badges:true}) : '')
-      : `<div class="empty">${t('No saved posts yet.')}</div>`),'surface');
+      : `<div class="empty">${t('No saved posts yet.')}</div>`)+'</div>','surface');
 }
 
 function missing() {
