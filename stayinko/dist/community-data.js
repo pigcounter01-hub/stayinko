@@ -1,0 +1,189 @@
+import {preparePhotoUpload} from './photo-upload.js';
+import {createDataClient} from './auth.js';
+import {validateMedia} from './post-media.js';
+
+const extensions = {
+  'image/jpeg':'jpg','image/png':'png','image/webp':'webp','image/gif':'gif',
+  'video/mp4':'mp4','video/webm':'webm','video/quicktime':'mov',
+};
+const filePath = /^[a-f\d-]{36}\/[a-f\d-]{36}\.(jpg|png|webp|gif|mp4|webm|mov)$/i;
+let connection;
+
+async function connect() {
+  const client = await createDataClient();
+  if (!client) return null;
+  const {data} = await client.auth.getSession();
+  return {client, user:data?.session?.user, bucket:client.storage.from('community-media')};
+}
+
+export function communityConnection() {
+  return connection ||= connect();
+}
+
+export async function loadSharedPosts(view,postId = null,keyword = '') {
+  const remote = await communityConnection();
+  if (!remote) return [];
+  if (view && !remote.user) return [];
+  if (postId !== null && !/^[a-f0-9-]{36}$/i.test(postId)) return [];
+  const direct = !view || view === 'mine';
+  let query = keyword ? remote.client.rpc('search_community_feed',{p_term:keyword}) : direct
+    ? remote.client.from('community_posts').select('*').order('created_at',{ascending:false}).order('id',{ascending:false}).limit(100)
+    : remote.client.rpc('community_member_feed',{p_view:view});
+  if (view === 'mine') query = query.eq('author_id',remote.user.id);
+  if (postId !== null) query = query.eq('id',postId);
+  const {data,error} = await query.abortSignal(AbortSignal.timeout(5500));
+  if (error) throw error;
+  const rows = data.reverse().map(row=>({
+    ...row, shared:true, viewerSignedIn:Boolean(remote.user), owned:row.author_id === remote.user?.id, createdAt:row.created_at,
+    quoteId:row.quote_id,
+    storedMedia:row.media,
+    media:row.media.filter(file => file && filePath.test(file.path) && Object.hasOwn(extensions,file.type)),
+  }));
+  if (rows.length) await enrichSharedPosts(remote,rows,view);
+  return rows;
+}
+
+async function signedMediaUrls(bucket,paths) {
+  let timer;
+  try {
+    return await Promise.race([
+      bucket.createSignedUrls(paths,600),
+      new Promise(resolve=>{timer=setTimeout(()=>resolve({data:[]}),4500);}),
+    ]);
+  } finally {
+    clearTimeout(timer);
+  }
+}
+
+export async function enrichSharedPosts(remote,rows,view) {
+  const postIds = rows.map(row=>row.id);
+  const originalIds = [...new Set(rows.map(row=>row.quoteId).filter(Boolean))];
+  const paths = [...new Set(rows.flatMap(row=>row.media.map(file=>file.path)))];
+  const [reactions,bookmarks,originals,signed,reviews] = await Promise.allSettled([
+    remote.client.rpc('community_reactions',{p_posts:postIds}).abortSignal(AbortSignal.timeout(3000)),
+    view !== 'saved' && remote.user
+      ? remote.client.from('saved_community_posts').select('post_id').in('post_id',postIds).abortSignal(AbortSignal.timeout(3000))
+      : null,
+    originalIds.length
+      ? remote.client.from('community_posts').select('id,subject,body').in('id',originalIds).abortSignal(AbortSignal.timeout(4000))
+      : null,
+    remote.user && paths.length ? signedMediaUrls(remote.bucket,paths) : null,
+    rows.some(row=>row.owned && row.media.length)
+      ? remote.client.rpc('my_community_photo_reviews',{p_posts:rows.filter(row=>row.owned).map(row=>row.id)})
+        .abortSignal(AbortSignal.timeout(3000))
+      : null,
+  ]);
+  const data = result=>result.status==='fulfilled' && !result.value?.error ? result.value?.data || [] : [];
+  const byPost = new Map(data(reactions).map(item=>[item.post_id,item]));
+  const saved = new Set(data(bookmarks).map(item=>item.post_id));
+  const byOriginal = new Map(data(originals).map(item=>[item.id,item]));
+  const urls = new Map(data(signed).map(file=>[file.path,file.signedUrl]));
+  const reviewByPath = new Map(data(reviews).map(file=>[file.path,file.status]));
+  for (const row of rows) {
+    Object.assign(row,byPost.get(row.id));
+    row.bookmarked = view === 'saved' || saved.has(row.id);
+    row.originalPost = byOriginal.get(row.quoteId);
+    for (const file of row.media) {
+      file.src = urls.get(file.path);
+      if (row.owned) file.reviewStatus = reviewByPath.get(file.path);
+    }
+  }
+}
+
+export async function setSharedBookmark(id,saved) {
+  const remote = await communityConnection();
+  if (!remote?.user) throw new Error('Log in to save posts to your account.');
+  const {error} = await remote.client.rpc('set_community_bookmark',{p_post:id,p_saved:saved});
+  if (error) throw new Error('Could not update your saved posts. Please try again.');
+}
+
+export async function writeSharedPost(remote, fields, files, existing, replaceAttachments = false) {
+  if (!remote) throw new Error('Publishing is unavailable right now. Your draft is still here.');
+  if (!remote.user) throw new Error('Log in to publish a shared post.');
+  const previous = existing?.storedMedia || existing?.media || [];
+  const media = replaceAttachments ? [] : previous;
+  validateMedia(files, media.length);
+  if (files.some(file => file.size > 25 * 1024 * 1024)) throw new Error('Videos must be 25 MB or smaller.');
+  const uploaded = [];
+  try {
+    for (const file of files) {
+      const upload = await preparePhotoUpload(file,{maxSide:1800,maxBytes:8*1024*1024});
+      const path = remote.user.id + '/' + crypto.randomUUID() + '.' + extensions[upload.type];
+      const {error} = await remote.bucket.upload(path,upload,{contentType:upload.type});
+      if (error) throw new Error('Could not upload an attachment.');
+      uploaded.push({path,type:upload.type,name:file.name.slice(0,100)});
+    }
+    const values = {category:fields.category,subject:fields.subject || '',body:fields.body};
+    if (fields.postDetails) values.post_details = fields.postDetails;
+    const table = remote.client.from('community_posts');
+    const mediaChanged = replaceAttachments || uploaded.length > 0;
+    let request;
+    if (existing) {
+      if (fields.postDetails) Object.assign(values,{topic:fields.topic,area:fields.area || '',region:fields.region || ''});
+      if (mediaChanged) values.media = [...media,...uploaded];
+      request = table.update(values).eq('id',existing.id);
+      if (mediaChanged) request = request.eq('media',JSON.stringify(previous));
+    } else {
+      Object.assign(values,{
+        topic:fields.topic || '',region:fields.region || '',area:fields.area || '',
+        recommendation:fields.recommendation || '',media:uploaded,
+      });
+      if (fields.quoteId) values.quote_id = fields.quoteId;
+      request = table.insert(values);
+    }
+    const result = await request.select('id').maybeSingle();
+    if (result.error?.code==='PT423') throw new Error('Your writing and messaging are temporarily restricted.');
+    if (result.error?.code === 'PT429') throw new Error('You’ve posted several times recently. Wait a few minutes and try again.');
+    if (result.error) throw new Error(existing ? 'Could not save your changes. Check your connection and permissions.'
+      : 'Could not publish the post. Check your connection and permissions.');
+    if (!result.data) throw new Error('This post changed or was removed. Reopen it before saving.');
+
+  } catch (error) {
+    if (uploaded.length) await remote.bucket.remove(uploaded.map(file=>file.path)).catch(()=>{});
+    throw error;
+  }
+  if (replaceAttachments) {
+    const obsolete = previous.map(file=>file?.path).filter(path=>typeof path==='string' && path.startsWith(remote.user.id+'/'));
+    if (obsolete.length) await remote.bucket.remove(obsolete).catch(()=>{});
+  }
+}
+
+export async function deleteSharedPost(post) {
+  const remote = await communityConnection();
+  if (!remote?.user || !post.owned) throw new Error('Permission denied');
+  const {error} = await remote.client.from('community_posts').delete().eq('id',post.id).select('id').single();
+  if (error) throw error;
+  const paths = post.media.map(file=>file.path).filter(path=>path.startsWith(remote.user.id+'/'));
+  if (paths.length) await remote.bucket.remove(paths).catch(()=>{});
+}
+
+export async function readReplyPage(postId, before = null, parentId = null) {
+  const {client} = await communityConnection();
+  let query = client.from('community_replies').select('id,body,created_at')
+    .eq('post_id',postId).order('created_at',{ascending:false})
+    .order('id',{ascending:false}).limit(20);
+  query = parentId ? query.eq('parent_id',parentId) : query.is('parent_id',null);
+  if (before) query = query.or(`created_at.lt.${before.created_at},and(created_at.eq.${before.created_at},id.lt.${before.id})`);
+  const {data,error} = await query.abortSignal(AbortSignal.timeout(5500));
+  if (error) throw error;
+  return data;
+}
+
+export async function addSharedReply(postId,body,parentId = null) {
+  const {client,user} = await communityConnection();
+  if (!user) throw new Error('Log in to reply.');
+  const {error} = await client.from('community_replies').insert({post_id:postId,body,parent_id:parentId});
+  if (error?.code==='PT423') throw new Error('Your writing and messaging are temporarily restricted.');
+  if (error?.code === 'PT429') throw new Error('You’ve replied several times recently. Wait a few minutes and try again.');
+  if (error) throw new Error('Your reply could not be saved. Try again.');
+}
+
+export async function setSharedLike(postId, liked) {
+  const {client,user} = await communityConnection();
+  if (!user) throw new Error('Log in to like a post.');
+  const {error} = await client.rpc('set_community_like',{p_post:postId,p_liked:liked});
+  if (error) throw new Error('Your reaction could not be saved. Try again.');
+  const {data,error:readError} = await client.rpc('community_reactions',{p_posts:[postId]});
+  if (readError) throw new Error('Reaction saved. Refresh to see the latest count.');
+  return data[0] || {liked:false,likes:0};
+}

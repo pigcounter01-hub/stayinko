@@ -1,47 +1,6 @@
 <!doctype html>
 <html lang="en">
-<head>
-  <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="description" content="Discover Korea through local travel tips, housing and community.">
-  <title>StayInKo — Travel, Stay, Connect</title>
-  <meta name="theme-color" content="#fffaf3">
-  <link rel="manifest" href="/manifest.webmanifest">
-  <link rel="apple-touch-icon" href="/assets/app-icon-192.png">
-  <link rel="stylesheet" href="/style.css">
-  <script type="module" src="/app.js"></script>
-</head>
-<body>
-  <header>
-    <div class="wrap top">
-      <a class="header-logo" href="/"><img class="header-wordmark" src="/assets/stayinko-wordmark.jpg" alt="StayInKo home" width="1280" height="714"></a>
-      <div class="header-actions">
-        <button class="header-icon" type="button" popovertarget="notifications-panel" aria-label="Notifications"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M18 8a6 6 0 0 0-12 0c0 7-3 7-3 9h18c0-2-3-2-3-9m-8 12a2 2 0 0 0 4 0"/></svg></button>
-        <button class="header-icon" type="button" popovertarget="menu-panel" aria-label="Open menu"><span class="menu-icon" aria-hidden="true"></span></button>
-      </div>
-      <section id="notifications-panel" class="header-panel" popover aria-labelledby="notifications-heading">
-        <h2 id="notifications-heading">Notifications</h2>
-        <p>No new notifications.</p>
-      </section>
-      <div id="menu-panel" class="header-panel" popover>
-        <nav class="menu-links" aria-label="Header menu">
-          <a data-nav="home" href="/"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 10.5 12 3l9 7.5V21h-6v-7H9v7H3z"></path></svg><span>Home</span></a>
-          <a data-nav="community" href="/community"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 11.5a8 8 0 0 1-8 8H4l1.5-4A8 8 0 1 1 20 11.5Z"></path></svg><span>Community</span></a>
-          <a data-nav="housing" href="/search"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 21V7l8-4 8 4v14H4Zm5 0v-6h6v6M8 10h1m6 0h1"></path></svg><span>Housing</span></a>
-          <a data-nav="messages" href="/messages"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 5h16v13H9l-5 3zM8 10h8m-8 4h5"></path></svg><span>Messages</span></a>
-          <a data-nav="profile" href="/mypage"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 12a4 4 0 1 0 0-8 4 4 0 0 0 0 8Zm-8 9a8 8 0 0 1 16 0"></path></svg><span>My Profile</span></a>
-        </nav>
-      </div>
-      <nav class="primary-nav" aria-label="Bottom navigation">
-        <a data-nav="home" href="/"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 10.5 12 3l9 7.5V21h-6v-7H9v7H3z"></path></svg><span>Home</span></a>
-        <a data-nav="community" href="/community"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 11.5a8 8 0 0 1-8 8H4l1.5-4A8 8 0 1 1 20 11.5Z"></path></svg><span>Community</span></a>
-        <a data-nav="housing" href="/search"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 21V7l8-4 8 4v14H4Zm5 0v-6h6v6M8 10h1m6 0h1"></path></svg><span>Housing</span></a>
-        <button type="button" class="bottom-alerts" popovertarget="notifications-panel" aria-label="Notifications"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M18 8a6 6 0 0 0-12 0c0 7-3 7-3 9h18c0-2-3-2-3-9m-8 12a2 2 0 0 0 4 0"/></svg><span>Alerts</span></button>
-        <a data-nav="profile" href="/mypage"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 12a4 4 0 1 0 0-8 4 4 0 0 0 0 8Zm-8 9a8 8 0 0 1 16 0"></path></svg><span>My Profile</span></a>
-      </nav>
-    </div>
-  </header>
-  <main id="content" tabindex="-1"></main>
-  <footer><div class="wrap foot"><div><a class="brand" href="/">StayInKo</a><p>Your trusted home-finding platform for international students and business travelers in Korea.</p></div><div><strong>EXPLORE</strong><a href="/search?city=Seoul">Seoul</a><a href="/search?city=Busan">Busan</a><a href="/search?city=Daejeon">Daejeon</a></div><div><strong>HOSTING</strong><a href="/host">Become a Host</a><a href="/host/properties/new">List your home</a></div><div><strong>COMPANY</strong><a href="/privacy">Privacy Policy</a><a href="/terms">Terms of Service</a></div></div><div class="wrap copyright">© 2026 StayInKo. All rights reserved.</div></footer>
-</body>
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Community · StayInKo</title><script src="/community-redirect.js" defer></script></head>
+<body><a href="/community/?cat=housing">Continue to Community</a></body>
 </html>

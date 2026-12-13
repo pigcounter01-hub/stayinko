@@ -1,11 +1,11 @@
-const maxFiles = 4;
+const maxFiles = 5;
 const supportedTypes = new Set([
   'image/jpeg', 'image/png', 'image/webp', 'image/gif',
   'video/mp4', 'video/webm', 'video/quicktime',
 ]);
 
 export function validateMedia(files, existing = 0) {
-  if (existing + files.length > maxFiles) throw new Error('Add up to four attachments per post.');
+  if (existing + files.length > maxFiles) throw new Error('Add up to five attachments per post.');
   for (const file of files) {
     if (!supportedTypes.has(file.type)) throw new Error('Choose JPG, PNG, WebP, GIF, MP4, WebM, or MOV.');
     const limit = file.type.startsWith('image/') ? 8 : 30;
