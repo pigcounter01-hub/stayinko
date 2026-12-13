@@ -252,6 +252,8 @@ const korean = {
   "No saved posts yet.":"저장한 게시글이 없습니다.",
   "My records":"내 기록",
   "Loading…":"불러오는 중…",
+  "Could not load posts. Refresh to try again.":"게시글을 불러오지 못했습니다. 새로고침 후 다시 시도해 주세요.",
+  "Try again":"다시 시도",
   "Find groups or organize a meetup.":"모임을 찾거나 직접 열어 보세요.",
   "Meetup name":"모임 이름",
   "Description":"소개",
