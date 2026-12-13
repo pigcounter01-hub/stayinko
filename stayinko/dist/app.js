@@ -9,6 +9,7 @@ let params = new URLSearchParams(location.search);
 const path = location.pathname.replace(/\/$/, '') || '/';
 
 const language = path.startsWith('/operator') ? 'ko' : interfaceLanguage();
+if (path.startsWith('/operator')) document.body.classList.add('operator-page');
 const t = text => phrase(text,language);
 mountPostTranslation(content,language,t);
 if (!path.startsWith('/operator')) mountLanguageMenu(language,{showInHeader:path === '/'});
@@ -900,18 +901,21 @@ function property() {
 }
 
 function operatorLoginPage() {
-  return section(`<div class="narrow account-panel" lang="ko">
-    ${title('관리자 로그인', 'StayInKo 운영 계정으로 로그인하세요.')}
-    <div class="card">
+  const showDemoLink = ['localhost','127.0.0.1'].includes(location.hostname);
+  return section(`<div class="operator-login" lang="ko">
+    <a class="operator-login-logo" href="/" aria-label="StayInKo home">stayinko</a>
+    <div class="card operator-login-card">
+      ${title('관리자 로그인', 'StayInKo 운영 계정으로 로그인하세요.')}
+      <p class="operator-login-notice">권한 있는 운영자만 사용할 수 있습니다.<br><span lang="en">Authorized operators only.</span></p>
       <form class="form account-form" data-auth="login" data-operator-login method="post">
         <fieldset disabled>
           <label>관리자 아이디 (이메일)<input name="email" type="email" autocomplete="username" required></label>
-          <label>비밀번호<input name="password" type="password" autocomplete="current-password" required></label>
+          <label>비밀번호<span class="password-field"><input name="password" type="password" autocomplete="current-password" required><button class="password-toggle" type="button" data-password-toggle aria-label="비밀번호 표시" aria-pressed="false">표시</button></span></label>
           <button class="button">관리자 로그인</button>
         </fieldset>
         <output aria-live="polite"></output>
       </form>
-      <div class="account-links"><a href="/login/?reset=1">비밀번호 재설정</a><a class="button outline" href="/operator/?demo=1">로그인 없이 관리자 데모 보기</a></div>
+      <div class="account-links"><a href="/login/?reset=1">비밀번호 재설정</a>${showDemoLink ? '<a class="button outline" href="/operator/?demo=1">로그인 없이 관리자 데모 보기 (개발 환경)</a>' : ''}</div>
     </div>
   </div>`);
 }
@@ -1866,6 +1870,17 @@ if (path === '/community') {
   });
 }
 if (['/', '/community'].includes(path)) window.addEventListener('hashchange', revealThread);
+document.addEventListener('click', event => {
+  const toggle = event.target.closest('[data-password-toggle]');
+  if (!toggle) return;
+  const input = toggle.closest('.password-field')?.querySelector('input[name="password"]');
+  if (!input) return;
+  const show = input.type === 'password';
+  input.type = show ? 'text' : 'password';
+  toggle.textContent = show ? '숨기기' : '표시';
+  toggle.setAttribute('aria-label', show ? '비밀번호 숨기기' : '비밀번호 표시');
+  toggle.setAttribute('aria-pressed', String(show));
+});
 
 if ('serviceWorker' in navigator) {
   navigator.serviceWorker.register('/service-worker.js').catch(error=>{
