@@ -134,7 +134,7 @@ test('a fresh isolated database supports the core flows and enforces account bou
 
     const kindsAuthor = '44444444-4444-4444-8444-444444444444';
     await db.exec('reset role');
-    await db.query('insert into auth.users(id) values($1)',[kindsAuthor]);
+    await db.query('insert into auth.users(id,email_confirmed_at) values($1,now())',[kindsAuthor]);
     await setActor(kindsAuthor);
     const kindsCases = [
       ['Questions & help',{kind:'offer',service:'tutoring',hourly_price:20000,regions:['Seoul'],languages:['English']}],
@@ -181,6 +181,16 @@ test('a fresh isolated database supports the core flows and enforces account bou
     assert.equal((await db.query("select id from public.search_community_feed('')")).rows.length,0);
     await db.exec('reset role');
     await db.query('delete from auth.users where id=$1',[kindsAuthor]);
+
+    await setActor(guest);
+    await assert.rejects(writeKind(...kindsCases[0]),{code:'PT403'});
+    for (const text of ['010-1234-5678','WhatsApp: test','https://open.kakao.com/o/test','+1 415 555 2671']) {
+      await assert.rejects(db.query("insert into public.community_posts(body) values($1)",[text]),{code:'PT422'});
+    }
+    const modernRequest = (await writeKind('Questions & help',{
+      kind:'request',service:'moving',date:'2027-01-20',region:'Seoul',language:'English',budget:30000,
+    })).rows[0].id;
+    await db.query('delete from public.community_posts where id=$1',[modernRequest]);
 
     await setActor(null);
     const help = async consent => (await db.query(

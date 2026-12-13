@@ -20,13 +20,15 @@ export function communityConnection() {
   return connection ||= connect();
 }
 
-export async function loadSharedPosts(view,postId = null,keyword = '') {
+export async function loadSharedPosts(view,postId = null,keyword = '',category = null) {
   const remote = await communityConnection();
   if (!remote) return [];
   if (view && !remote.user) return [];
   if (postId !== null && !/^[a-f0-9-]{36}$/i.test(postId)) return [];
   const direct = !view || view === 'mine';
-  let query = keyword ? remote.client.rpc('search_community_feed',{p_term:keyword}) : direct
+  let query = keyword || category ? remote.client.rpc('search_community_feed',{
+    p_term:keyword,...(category ? {p_category:category} : {}),
+  }) : direct
     ? remote.client.from('community_posts').select('*').order('created_at',{ascending:false}).order('id',{ascending:false}).limit(100)
     : remote.client.rpc('community_member_feed',{p_view:view});
   if (view === 'mine') query = query.eq('author_id',remote.user.id);
@@ -132,6 +134,8 @@ export async function writeSharedPost(remote, fields, files, existing, replaceAt
       request = table.insert(values);
     }
     const result = await request.select('id').maybeSingle();
+    if (result.error?.code==='PT403') throw new Error('Verify your email before offering help.');
+    if (result.error?.code==='PT422') throw new Error('Remove contact details and use in-app messages.');
     if (result.error?.code==='PT423') throw new Error('Your writing and messaging are temporarily restricted.');
     if (result.error?.code === 'PT429') throw new Error('You’ve posted several times recently. Wait a few minutes and try again.');
     if (result.error) throw new Error(existing ? 'Could not save your changes. Check your connection and permissions.'
