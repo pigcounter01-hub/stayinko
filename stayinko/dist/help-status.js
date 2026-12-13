@@ -17,6 +17,16 @@ export async function mountHelpStatus(container,language) {
   const client = await createDataClient({requireHelp:true});
   if (!client) throw new Error('Help is unavailable.');
   const [latestReference] = references();
+  const badge = container.closest('details')?.querySelector('[data-latest-help-state]');
+  const labels = {requested:'Received',accepted:'In progress',completed:'Completed'};
+  const lookup = reference => client.rpc('help_request_status',{p_reference:reference})
+    .abortSignal(AbortSignal.timeout(5000));
+  if (badge && latestReference) {
+    badge.textContent = t('Checking…');
+    lookup(latestReference).then(({data,error})=>{
+      badge.textContent = t(!error && Object.hasOwn(labels,data) ? labels[data] : 'Check status');
+    },()=>{badge.textContent = t('Check status');});
+  }
   if (latestReference) {
     const useLatest = document.createElement('button');
     useLatest.type = 'button';
@@ -41,7 +51,7 @@ export async function mountHelpStatus(container,language) {
     button.disabled = true;
     output.textContent = t('Checking…');
     try {
-      const {data, error} = await client.rpc('help_request_status', {p_reference:reference});
+      const {data, error} = await lookup(reference);
       if (error) throw error;
       output.textContent = t(Object.hasOwn(captions,data) ? captions[data] : 'No request matches this reference.');
     } catch {

@@ -1,5 +1,31 @@
 const storageKey = 'stayinko-interface-language';
 const korean = {
+  "Demo Help history":"도움 요청 데모 기록",
+  "No records yet.":"아직 작성한 글이 없습니다.",
+  "In progress":"진행 중",
+  "Received":"접수 완료",
+  "Select the reference above to copy it.":"위의 접수 번호를 선택해 복사하세요.",
+  "Reference copied.":"접수 번호를 복사했습니다.",
+  "Copy reference":"접수 번호 복사",
+  "Your reference will appear here after you submit a Help request.":"도움을 요청하면 접수 번호가 여기에 표시됩니다.",
+  "Could not load your profile.":"프로필을 불러오지 못했습니다.",
+  "Lives in":"거주 도시",
+  "Your profile":"내 프로필",
+  "Privacy and blocked members":"개인정보 및 차단 목록",
+  "Settings":"설정",
+  "Host a stay":"숙소 등록하기",
+  "Offer help":"도움 제공하기",
+  "Share what you know with someone getting settled.":"새로운 곳에 적응하는 사람에게 경험을 나눠주세요.",
+  "Become a helper":"도우미 되기",
+  "More activity":"다른 활동",
+  "Housing messages":"방 문의 메시지",
+  "Housing reservations":"방 예약",
+  "Help request status":"도움 요청 상태",
+  "Edit profile":"프로필 수정",
+  "Email verified":"이메일 인증 완료",
+  "Times helped":"도와준 횟수",
+  "Rating":"평점",
+  "My posts":"내 글",
   "Open post":"게시물 열기",
   "Explore":"둘러보기",
   "About StayInKo":"StayInKo 소개",
@@ -524,9 +550,7 @@ export function formatMeetupTime(timestamp,language) {
   }).format(new Date(timestamp))+' KST';
 }
 
-export function mountLanguageMenu(language,{showInHeader=false} = {}) {
-  const menu = document.querySelector('#menu-panel');
-  if (!menu) return;
+export function mountLanguagePicker(container,language) {
   const label = document.createElement('label');
   label.className = 'language-picker';
   label.textContent = language==='ko' ? '화면 언어' : 'Interface language';
@@ -545,7 +569,13 @@ export function mountLanguageMenu(language,{showInHeader=false} = {}) {
   };
   select.addEventListener('change',()=>changeLanguage(select.value));
   label.append(select);
-  menu.append(label);
+  container.append(label);
+  return changeLanguage;
+}
+export function mountLanguageMenu(language,{showInHeader=false} = {}) {
+  const menu = document.querySelector('#menu-panel');
+  if (!menu) return;
+  const changeLanguage = mountLanguagePicker(menu,language);
   const actions = showInHeader && document.querySelector('.header-actions');
   if (actions) {
     const toggle = document.createElement('button');

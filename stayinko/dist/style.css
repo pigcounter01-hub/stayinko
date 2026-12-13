@@ -884,3 +884,25 @@ a.operator-stat:hover,a.operator-stat:focus-visible{border-color:var(--primary)}
 .community-photo-card .post-byline .post-avatar img{width:100%;height:100%;border-radius:50%;object-fit:cover}
 .hero-photo-credit{margin:.6rem 0 0;font-size:.72rem;color:var(--muted)}
 .hero-photo-credit a{text-decoration:underline}
+
+.my-dashboard{max-width:42rem;margin-inline:auto;display:grid;gap:1rem}
+.my-dashboard [hidden]{display:none}
+.my-panel{min-width:0;padding:clamp(.9rem,4vw,1.45rem)}
+.my-panel h1,.my-panel h2{margin:0 0 .75rem}
+.my-profile{display:grid;grid-template-columns:3.5rem minmax(0,1fr);align-items:start;gap:.8rem;margin-block:1rem}
+.my-profile h2,.my-profile p{margin:0;overflow-wrap:anywhere}
+.my-profile a{display:inline-block;margin-inline-start:.35rem;text-decoration:underline}
+.my-avatar{display:grid;place-items:center;width:3.5rem;aspect-ratio:1;overflow:hidden;border-radius:50%;background:var(--sand);font-weight:700}
+.my-avatar img{width:100%;height:100%;object-fit:cover}
+.my-profile .verified-stay{border-radius:.5rem;padding:.1rem .45rem;font-size:.8rem}
+.my-stats{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));margin-top:1rem;border-block-start:1px solid var(--line);padding-top:.8rem;gap:.4rem;text-align:center;font-size:.8rem;color:var(--muted)}
+.my-stats strong{display:block;font-size:1.2rem;color:var(--ink)}
+.my-activity-links>*{border-block-start:1px solid var(--line)}
+.my-activity-link,.my-activity-links summary,.my-panel [data-account-deletion] summary{padding:.65rem .1rem;min-height:44px;font-weight:600}
+.my-activity-link{display:flex;justify-content:space-between;align-items:center;gap:.65rem}
+.my-activity-links summary,.my-panel [data-account-deletion] summary{cursor:pointer}
+[data-latest-help-state]:not(:empty){display:inline-block;margin-inline-start:.3rem;padding:.1rem .45rem;background:var(--surface-warm);border-radius:.5rem;font-size:.78rem;color:var(--ink)}
+.my-provider{background:var(--surface-warm)}
+.my-provider p{margin-block:0 .8rem}
+.my-panel .language-picker{max-width:16rem;margin-bottom:.65rem}
+.my-panel #help-status{max-width:none;padding:0}

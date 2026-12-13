@@ -1,7 +1,7 @@
 import {mountRoomPhotoEditor} from './room-photo-editor.js';
 import {cityFromNeighborhood,communityCategories,communityPostKind,communityPostUrl,hasPublicContact,normalizeCommunityCategory,postTypes} from './community-layout.js';
 import {mountPostTranslation} from './post-translation.js';
-import {interfaceLanguage,mountLanguageMenu,phrase} from './language.js';
+import {interfaceLanguage,mountLanguageMenu,mountLanguagePicker,phrase} from './language.js';
 import {mountPwaInstall} from './pwa-install.js';
 
 const content = document.querySelector('#content');
@@ -994,20 +994,66 @@ function myPage() {
   const myRecords = posts().filter(post=>post.shared ? post.owned : !samplePosts.some(sample=>sample.id===post.id)).reverse();
   const savedPosts = posts().filter(post => post.shared ? post.bookmarked : read('stayinko-saved-posts').includes(post.id)).reverse();
   const savedListings = listings().filter(item=>favorites.includes(item.id));
-  return section(title(t('My Archive'),t('Review your records and saved places.')) +
-    `<form class="form account-form" data-auth="logout" method="post" hidden><fieldset disabled><p>${t('Signed in as')} <strong data-session-email></strong></p><button class="button outline">${t('Log out')}</button></fieldset><output aria-live="polite"></output></form><section data-account-deletion hidden>
-      <h3>${t('Account deletion')}</h3>
-      <button type="button" class="button outline" disabled>${t('Request account deletion')}</button>
-      <output aria-live="polite"></output>
-    </section><div class="buttons">${link('/login',t('Log in'),'outline')}${link('/signup',t('Create account'),'outline')}${link('/profile/',t('Profile settings'),'outline')}${link('/install/',t('Install app'),'outline')}${link('/invite/',t('Invite a friend'),'outline')}${link('/partnerships/',t('Brand partnerships'),'outline')}${link('/host',t('My listings'),'outline')}${link('/messages/',t('Messages'),'outline')}${link('/reservations/',t('Reservations'),'outline')}${link('/alerts/',t('Notifications'),'outline')}</div>`) +
-    section(`<div data-my-premium hidden><h2>${t('Premium access')}</h2><p></p></div>`) +
-    section(`<div data-my-activity lang="${language}"><div data-pending-invite></div><h2>${t('My activity')}</h2><output aria-live="polite">${t('Loading activities…')}</output></div>`) +
-    section(`<div id="help-references" data-help-references>${title('Help request references','Reference numbers saved on this browser.')}<div data-reference-list><p class="empty">Your reference will appear here after you submit a Help request.</p></div></div>`) + helpStatusPage() +
-    section(`<div id="help-activity">${title('Demo Help history','Demo activity on this device.')}<div id="help-activity-list">${helpActivity()}</div><p id="help-activity-status" role="status"></p></div>`, 'surface') +
-    section(title(t('My records')) + (myRecords.length ? postFeed(myRecords,{manage:true}) : '<div class="empty">No records yet.</div>'), 'surface') +
-    section(title(t('Saved')) + (savedListings.length || savedPosts.length
-      ? savedListings.map(communityListingCard).join('') + (savedPosts.length ? postFeed(savedPosts,{badges:true}) : '')
-      : `<div class="empty">${t('No saved posts yet.')}</div>`),'surface');
+  const activity = (href,label) => `<a class="my-activity-link" href="${href}"><span>${t(label)}</span><span aria-hidden="true">›</span></a>`;
+  const savedCount = savedListings.length + savedPosts.length;
+  return section(`<div class="my-dashboard" lang="${language}">
+    <section class="card my-panel" aria-labelledby="my-heading">
+      <h1 id="my-heading">${t('My')}</h1>
+      <div class="my-profile" data-my-profile hidden>
+        <span class="my-avatar" data-my-avatar aria-hidden="true"></span>
+        <div><h2 data-my-name></h2><p data-my-details hidden></p>
+          <span class="verified-stay" data-my-verified hidden>✓ ${t('Email verified')}</span>
+          <a href="/profile/">${t('Edit profile')}</a></div>
+      </div>
+      <div class="buttons" data-my-guest hidden>${link('/login/',t('Log in'))}${link('/signup/',t('Create account'),'outline')}</div>
+      <output data-my-profile-status aria-live="polite"></output>
+      <div class="my-stats">
+        <a href="#my-posts"><strong>${myRecords.length}</strong>${t('My posts')}</a>
+        <a href="#my-saved"><strong>${savedCount}</strong>${t('Saved')}</a>
+        <span><strong>—</strong>${t('Rating')}</span>
+        <span><strong>—</strong>${t('Times helped')}</span>
+      </div>
+    </section>
+    <section class="card my-panel" aria-labelledby="my-activity-heading">
+      <h2 id="my-activity-heading">${t('My activity')}</h2>
+      <div class="my-activity-links">
+        <details id="my-posts"><summary>${t('My posts')}</summary>${myRecords.length ? postFeed(myRecords,{manage:true}) : `<p class="empty">${t('No records yet.')}</p>`}</details>
+        <details id="my-saved"><summary>${t('Saved')}</summary>${savedCount
+          ? savedListings.map(communityListingCard).join('') + (savedPosts.length ? postFeed(savedPosts,{badges:true}) : '')
+          : `<p class="empty">${t('No saved posts yet.')}</p>`}</details>
+        <details id="help-references"><summary>${t('Help request status')} <span data-latest-help-state aria-live="polite"></span></summary>
+          <div data-help-references><div data-reference-list><p class="empty">${t('Your reference will appear here after you submit a Help request.')}</p></div></div>
+          ${helpStatusPage()}
+          ${read(helpRequestKey).length ? `<section id="help-activity"><h3>${t('Demo Help history')}</h3><div id="help-activity-list">${helpActivity()}</div><p id="help-activity-status" role="status"></p></section>` : ''}
+        </details>
+        ${activity('/reservations/','Housing reservations')}
+        ${activity('/messages/','Housing messages')}
+        ${activity('/direct-messages/','Messages')}
+        ${activity('/alerts/','Notifications')}
+        <details><summary>${t('More activity')}</summary><div data-my-activity><div data-pending-invite></div>${activity('/invite/','Invite a friend')}<output aria-live="polite">${t('Loading activities…')}</output></div></details>
+      </div>
+    </section>
+    <section class="card my-panel my-provider" aria-labelledby="my-provider-heading">
+      <h2 id="my-provider-heading">${t('Become a helper')}</h2>
+      <p>${t('Share what you know with someone getting settled.')}</p>
+      <div class="buttons">${link('/community/?cat=help-offered&compose=1',t('Offer help'))}${link('/host/',t('Host a stay'),'outline')}</div>
+    </section>
+    <section class="card my-panel" aria-labelledby="my-settings-heading">
+      <h2 id="my-settings-heading">${t('Settings')}</h2>
+      <div data-my-language></div>
+      <div class="my-activity-links">
+        ${activity('/profile/','Privacy and blocked members')}
+        ${activity('/privacy/','Privacy Policy')}
+        ${activity('/terms/','Terms of Service')}
+        ${activity('/install/','Install app')}
+        ${activity('/partnerships/','Brand partnerships')}
+      </div>
+      <div data-my-premium hidden><h3>${t('Premium access')}</h3><p></p></div>
+      <form class="form account-form" data-auth="logout" method="post" hidden><fieldset disabled><p>${t('Signed in as')} <strong data-session-email></strong></p><button class="button outline">${t('Log out')}</button></fieldset><output aria-live="polite"></output></form>
+      <details data-account-deletion hidden><summary>${t('Account deletion')}</summary><button type="button" class="button outline" disabled>${t('Request account deletion')}</button><output aria-live="polite"></output></details>
+    </section>
+  </div>`);
+
 }
 
 function missing() {
@@ -1247,9 +1293,25 @@ const activity = content.querySelector('[data-my-activity]');
 if (activity) import('/my-activity.js').then(module=>module.mountMyActivity(activity,language)).catch(()=>{
   activity.querySelector('output').textContent = t('Activities could not load. Refresh to try again.');
 });
+const myDashboard = content.querySelector('.my-dashboard');
+if (myDashboard) {
+  mountLanguagePicker(myDashboard.querySelector('[data-my-language]'),language);
+  const revealSection = () => {
+    const details = myDashboard.querySelectorAll('details[id]');
+    for (const item of details) if ('#'+item.id === location.hash || (item.id === 'help-references' && ['#help-activity','#help-status'].includes(location.hash))) item.open = true;
+  };
+  for (const item of myDashboard.querySelectorAll('.my-stats a')) {
+    item.addEventListener('click',()=>{document.getElementById(item.hash.slice(1)).open = true;});
+  }
+  revealSection();
+  window.addEventListener('hashchange',revealSection);
+  import('/my-profile-summary.js').then(module=>module.mountMyProfileSummary(myDashboard,language)).catch(()=>{
+    myDashboard.querySelector('[data-my-profile-status]').textContent = t('Could not load your profile.');
+  });
+}
 const references = content.querySelector('[data-help-references]');
 if (references) import('/help-receipts.js').then(module => {
-  module.mountReferences(references);
+  module.mountReferences(references,language);
   if (location.hash === '#help-references') references.scrollIntoView();
 });
 

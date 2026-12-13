@@ -1,3 +1,5 @@
+import {phrase} from './language.js';
+
 const key = 'stayinko-help-receipts';
 export const referencePattern = /^[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}$/i;
 
@@ -20,7 +22,8 @@ export function saveReference(reference) {
   }
 }
 
-export function referenceCard(reference) {
+export function referenceCard(reference,language = 'en') {
+  const t = text => phrase(text,language);
   const card = document.createElement('div');
   card.className = 'card help-receipt';
   const code = document.createElement('code');
@@ -28,23 +31,23 @@ export function referenceCard(reference) {
   const copy = document.createElement('button');
   copy.type = 'button';
   copy.className = 'button outline';
-  copy.textContent = 'Copy reference';
+  copy.textContent = t('Copy reference');
   const notice = document.createElement('span');
   notice.setAttribute('role', 'status');
   copy.addEventListener('click', async () => {
     try {
       await navigator.clipboard.writeText(reference);
-      notice.textContent = 'Reference copied.';
+      notice.textContent = t('Reference copied.');
     } catch {
-      notice.textContent = 'Select the reference above to copy it.';
+      notice.textContent = t('Select the reference above to copy it.');
     }
   });
   card.append(code, copy, notice);
   return card;
 }
 
-export function mountReferences(container) {
+export function mountReferences(container,language) {
   const saved = references();
   if (!saved.length) return;
-  container.querySelector('[data-reference-list]').replaceChildren(...saved.map(referenceCard));
+  container.querySelector('[data-reference-list]').replaceChildren(...saved.map(reference=>referenceCard(reference,language)));
 }
