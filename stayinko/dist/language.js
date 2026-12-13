@@ -1,5 +1,23 @@
 const storageKey = 'stayinko-interface-language';
 const korean = {
+  "Two-room":"투룸",
+  "Goshiwon":"고시원",
+  "Only photos allowed in Community posts.":"커뮤니티 글에 첨부할 수 없는 미디어입니다.",
+  "Add at least one photo to offer help.":"도움 제공 글에는 사진을 한 장 이상 추가하세요.",
+  "Add a profile photo before posting a language exchange.":"언어 교환 글을 올리려면 프로필 사진을 등록하세요.",
+  "For clinic reviews, share your own experience. Avoid medical advice or guarantees.":"클리닉은 본인이 겪은 경험만 공유하세요. 의료 조언이나 효과 보장은 피해주세요.",
+  "Add a profile photo before posting. Meet in a public place the first time.":"글을 올리기 전에 프로필 사진을 등록하세요. 첫 만남은 공개된 장소에서 하세요.",
+  "Share your route and costs. For group trips, share exact meeting details privately.":"여행 동선과 비용을 알려주세요. 동행을 모집할 때 정확한 만남 장소는 메시지로 공유하세요.",
+  "How to book (optional)":"예약 방법 (선택)",
+  "Preferred days":"희망 요일",
+  "Available hours":"가능 시간",
+  "Gender (optional)":"성별 (선택)",
+  "Occupation (optional)":"직업 (선택)",
+  "Maximum deposit (KRW)":"최대 보증금 (원)",
+  "Preferred time":"희망 시간",
+  "Post language":"게시글 언어",
+  "Neighborhood (optional)":"동네 (선택)",
+  "Up to 10 JPG, PNG, or WebP photos, 8 MB each.":"JPG, PNG 또는 WebP 사진을 최대 10장까지, 장당 8MB까지 올릴 수 있어요.",
   "Currency":"통화",
   "Indicative USD rate":"USD 참고 환율",
   "USD estimate unavailable. Prices are shown in KRW.":"USD 환산을 불러오지 못해 원화로 표시합니다.",
@@ -546,10 +564,10 @@ export function resolveLanguage(stored,preferred='') {
   return /^ko(?:-|$)/i.test(preferred) ? 'ko' : 'en';
 }
 
-export function interfaceLanguage() {
+export function interfaceLanguage({defaultEnglish=false}={}) {
   let stored;
   try { stored = window.localStorage.getItem(storageKey); } catch { /* fall back to browser language */ }
-  return resolveLanguage(stored,navigator.language);
+  return resolveLanguage(stored,defaultEnglish ? 'en' : navigator.language);
 }
 
 export function phrase(english,language) {

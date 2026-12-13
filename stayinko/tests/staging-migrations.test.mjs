@@ -135,18 +135,28 @@ test('a fresh isolated database supports the core flows and enforces account bou
     const kindsAuthor = '44444444-4444-4444-8444-444444444444';
     await db.exec('reset role');
     await db.query('insert into auth.users(id,email_confirmed_at) values($1,now())',[kindsAuthor]);
+    const kindPhoto = kindsAuthor+'/11111111-1111-4111-8111-111111111111';
+    await db.query("insert into storage.objects(bucket_id,name) values('profile-photos',$1)",[kindPhoto]);
     await setActor(kindsAuthor);
+    await db.query("insert into public.member_profiles(nickname,photo_path) values('KindAuthor',$1)",[kindPhoto]);
     const kindsCases = [
       ['Questions & help',{kind:'offer',service:'tutoring',hourly_price:20000,regions:['Seoul'],languages:['English']}],
       ['Destinations',{kind:'travel',region:'Busan'}],
       ['Food',{kind:'food',place_name:'Station cafe',region:'Seoul'}],
-      ['General',{kind:'language',my_language:'Korean',want_language:'English'}],
+      ['General',{kind:'language',my_language:'Korean',want_language:'English',purpose:'conversation'}],
       ['General',{kind:'beauty',service_type:'nail',region:'Gwangju'}],
     ];
-    const writeKind = (category,details) => db.query(
-      "insert into public.community_posts(category,body,post_details) values($1,'Kind verification fixture',$2) returning id,sponsored",
-      [category,JSON.stringify(details)],
+    const writeKind = (category,details,media=details.kind==='offer' ? [{path:kindPhoto+'.jpg',type:'image/jpeg'}] : []) => db.query(
+      "insert into public.community_posts(category,body,post_details,media) values($1,'Kind verification fixture',$2,$3) returning id,sponsored",
+      [category,JSON.stringify(details),JSON.stringify(media)],
     );
+    await assert.rejects(writeKind(...kindsCases[0],[]),{code:'PT425'});
+    const foodPhotos = Array.from({length:10},(_,index)=>({path:kindsAuthor+'/'+index+'.jpg',type:'image/jpeg'}));
+    const {rows:[foodWithPhotos]} = await writeKind(...kindsCases[2],foodPhotos);
+    await db.query('delete from public.community_posts where id=$1',[foodWithPhotos.id]);
+    await assert.rejects(writeKind(...kindsCases[2],[...foodPhotos,{path:kindsAuthor+'/extra.jpg',type:'image/jpeg'}]),{code:'23514'});
+
+    await assert.rejects(db.query("insert into public.community_posts(subject,body) values('WhatsApp: test','Fixture')"),{code:'PT422'});
     const kindIds = new Map();
     for (const [category,details] of kindsCases) {
       for (const field of Object.keys(details).filter(key=>key!=='kind')) {
@@ -184,6 +194,7 @@ test('a fresh isolated database supports the core flows and enforces account bou
 
     await setActor(guest);
     await assert.rejects(writeKind(...kindsCases[0]),{code:'PT403'});
+    await assert.rejects(writeKind(...kindsCases[3]),{code:'PT424'});
     for (const text of ['010-1234-5678','WhatsApp: test','https://open.kakao.com/o/test','+1 415 555 2671']) {
       await assert.rejects(db.query("insert into public.community_posts(body) values($1)",[text]),{code:'PT422'});
     }

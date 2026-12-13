@@ -8,7 +8,7 @@ const content = document.querySelector('#content');
 let params = new URLSearchParams(location.search);
 const path = location.pathname.replace(/\/$/, '') || '/';
 
-const language = path.startsWith('/operator') ? 'ko' : interfaceLanguage();
+const language = path.startsWith('/operator') ? 'ko' : interfaceLanguage({defaultEnglish:path==='/community'});
 const t = text => phrase(text,language);
 mountPostTranslation(content,language,t);
 if (!path.startsWith('/operator')) mountLanguageMenu(language,{showInHeader:path === '/'});
@@ -239,6 +239,18 @@ function postFeed(items, {manage = false, cards = false, badges = false, photoGr
       metadata.push(money(details.rent),details.deposit !== undefined ? t('Deposit')+' '+money(details.deposit) : '',
         details.available,details.moveIn,details.months ? details.months+' month(s)' : '',money(details.budget),
         services.find(([, ,id])=>id===details.service)?.[0],typeof details.when === 'string' ? details.when.replace('T',' ') : '',details.where);
+    }
+    if (badges && path==='/community' && post.post_details?.kind) {
+      const d = post.post_details;
+      const won = amount => typeof amount==='number' ? '₩'+amount.toLocaleString(language) : '';
+      const yesNoFact = (label,value) => value ? t(label)+' · '+t(value==='yes' ? 'Yes' : 'No') : '';
+      metadata.push(d.post_language,d.place_name,d.price_range,d.period,d.date,d.time,d.language,
+        d.hourly_price ? t('Hourly price (KRW)')+' '+won(d.hourly_price) : '',
+        d.deposit_limit!==undefined ? t('Maximum deposit (KRW)')+' '+won(d.deposit_limit) : '',
+        d.regions?.join(', '),d.languages?.join(', '),d.days,d.hours,
+        d.my_language && d.want_language ? d.my_language+' ↔ '+d.want_language : '',
+        yesNoFact('English menu',d.english_menu),yesNoFact('Solo dining',d.solo_dining),
+        yesNoFact('Service in English',d.english_support),won(d.price));
     }
     if (badges && post.post_details?.kind==='room') {
       const statuses = {available:'Available',reserved:'Reserved',taken:'Taken'};
@@ -503,7 +515,7 @@ function communityPage() {
     </form>
     <a class="arrival-shortcut" href="/arrival-guide/"><span class="guide-icon">${guideIcon('compass')}</span><strong>${t('Your first week in Korea')}</strong><span aria-hidden="true">↗</span></a>
     <nav class="post-filters community-category-scroll" aria-label="${t('Post categories')}">${Object.entries(communityCategories).map(([key,label])=>
-      `<button type="button" class="chip" data-community-category="${key}" aria-pressed="false">${t(label)}</button>`).join('')}</nav>
+      `<button type="button" class="chip" data-community-category="${key}"${['housing','help-wanted','help-offered'].includes(key) ? ' data-primary-category' : ''} aria-pressed="false">${t(label)}</button>`).join('')}</nav>
     <form class="filters community-housing-filters" data-community-housing>
       <select name="city" aria-label="${t('City')}"><option value="">${t('All cities')}</option>${cityOptions()}</select>
       <select data-housing-only name="propertyType" aria-label="${t('Property type')}"><option value="">${t('All types')}</option>${typeOptions()}</select>
@@ -535,7 +547,7 @@ function communityTypeOptions(housing = false) {
   return choices.map(([kind,label])=>`<button type="button" class="button outline" data-post-type="${kind}">${t(label)}</button>`).join('');
 }
 
-const roomTypes = {studio:'Independent Space',coliving:'Coliving',women_only:'Female Only',officeTel:'Officetel',other:'Other'};
+const roomTypes = {studio:'Independent Space',coliving:'Coliving',women_only:'Female Only',officeTel:'Officetel',two_room:'Two-room',goshiwon:'Goshiwon',other:'Other'};
 
 function mountActiveRoomEditor() {
   const form = content.querySelector('#post-editor [data-post-kind="room"]');
@@ -551,7 +563,6 @@ function communityEditor(kind = null) {
   const details = editing?.post_details || {};
   const field = (name,label,attributes='',inputType='text',value=details[name],required=true) =>
     `<label>${t(label)}<input name="${name}" type="${inputType}" value="${escape(Array.isArray(value) ? value.join(', ') : value)}" ${attributes} ${required ? 'required' : ''}></label>`;
-  const region = () => field('region','Region','maxlength="80"', 'text', details.region || details.where);
   const select = (name,label,choices) => `<label>${t(label)}<select name="${name}" required>
     <option value="">${t('Choose an option')}</option>${options(choices.map(([value,title])=>[value,t(title)]),(name === 'status' ? details.status || 'available' : details[name]))}</select></label>`;
   const yesNo = (name,label) => select(name,label,[['yes','Yes'],['no','No']]);
@@ -560,11 +571,15 @@ function communityEditor(kind = null) {
   const neighborhood = () => field('neighborhood','Neighborhood','maxlength="80"');
   const amount = (name,label,min) => field(name,label,`min="${min}" max="100000000" step="1" inputmode="numeric"`,'number');
   const titleField = () => field('subject','Title','maxlength="100"','text',editing?.subject);
-  const media = `<label class="chip attachment-picker">${t('Photos')}<input type="file" name="media" multiple accept="image/jpeg,image/png,image/webp,image/gif" aria-describedby="community-photo-limit"></label>
-       <p id="community-photo-limit">${t('Up to 5 attachments. Photos up to 8 MB and videos up to 25 MB each.')}</p>
+  const media = `<label class="chip attachment-picker">${t('Photos')}<input type="file" name="media" multiple accept="image/jpeg,image/png,image/webp" aria-describedby="community-photo-limit"></label>
+       <p id="community-photo-limit">${t('Up to 10 JPG, PNG, or WebP photos, 8 MB each.')}</p>
        <p>${t('New photos are reviewed before other members can see them.')}</p>
        ${editing?.media?.length ? `<label><span><input type="checkbox" name="replaceAttachments"> ${t('Remove existing attachments')}</span></label>` : ''}
        <p data-media-selection aria-live="polite"></p>`;
+  const city = `<label>${t('City')}<select name="communityCity" required>
+    <option value="">${t('Choose an option')}</option>${options(cities.map(value=>[value,t(value)]),
+      cityFromNeighborhood(editing?.region || details.region || details.where || details.neighborhood,cities))}</select></label>`;
+  const area = field('communityArea','Neighborhood (optional)','maxlength="80"','text',editing?.area,false);
   const fields = {
     room:()=>neighborhood()+amount('rent','Monthly rent (KRW)',1)+amount('deposit','Deposit',0)
       +roomFlag('utilities','Maintenance fee included')+field('available','Available from','','date')
@@ -579,25 +594,31 @@ function communityEditor(kind = null) {
         <p>${t('Add up to 10 photos per room post.')} ${t('The first photo is the cover.')}</p>
         <p>${t('New photos are reviewed before other members can see them.')}</p>
         <ol class="room-photo-list" data-room-photo-list></ol><p role="status"></p>`,
-    looking:()=>neighborhood()+field('moveIn','Move-in date','','date')+field('months','Stay (months)','min="1" max="120" step="1"','number')+amount('budget','Monthly budget (KRW)',1),
+    looking:()=>neighborhood()+field('moveIn','Move-in date','','date')+field('months','Stay (months)','min="1" max="120" step="1"','number')+amount('budget','Monthly budget (KRW)',1)+amount('deposit_limit','Maximum deposit (KRW)',0)
+      +field('occupation','Occupation (optional)','maxlength="80"','text',details.occupation,false)
+      +field('gender','Gender (optional)','maxlength="50"','text',details.gender,false),
     request:()=>select('service','Service',[...serviceOptions,['moving','Moving'],['other','Other']])
-      +field('date','Preferred date','','date',details.date || details.when?.slice(0,10))+region()
+      +field('date','Preferred date','','date',details.date || details.when?.slice(0,10))+field('time','Preferred time','','time',details.time || details.when?.slice(11))
       +field('language','Preferred language','maxlength="80"')
       +field('budget','Budget (optional)','min="0" max="100000000" step="1"','number',details.budget,false),
-    offer:()=>select('service','Service',[...serviceOptions,['tutoring','Tutoring'],['other','Other']])
+    offer:()=>select('service','Service',[...serviceOptions,['tutoring','Tutoring'],['moving','Moving'],['other','Other']])
       +amount('hourly_price','Hourly price (KRW)',1)+field('regions','Available regions (comma separated)','maxlength="180"')
-      +field('languages','Available languages (comma separated)','maxlength="180"')+field('days','Available days','maxlength="120"'),
-    travel:()=>region()+field('period','Trip dates or duration','maxlength="100"')+media,
-    food:()=>field('place_name','Place name','maxlength="100"')+region()
+      +field('languages','Available languages (comma separated)','maxlength="180"')+field('days','Available days','maxlength="120"')+field('hours','Available hours','maxlength="100"'),
+    travel:()=>field('period','Trip dates or duration','maxlength="100"')
+      +`<p>${t('Share your route and costs. For group trips, share exact meeting details privately.')}</p>`,
+    food:()=>field('place_name','Place name','maxlength="100"')
       +field('price_range','Price range','maxlength="80"')+yesNo('english_menu','English menu')+yesNo('solo_dining','Solo dining'),
     language:()=>field('my_language','My language','maxlength="80"')+field('want_language','Language to learn','maxlength="80"')
       +select('level','Level',[['beginner','Beginner'],['intermediate','Intermediate'],['advanced','Advanced']])
       +field('region','Region or online','maxlength="80"')
-      +select('purpose','Learning goal',[['conversation','Conversation'],['exam','Exam'],['business','Business']]),
+      +select('purpose','Learning goal',[['conversation','Conversation'],['exam','Exam'],['business','Business']])
+      +field('days','Preferred days','maxlength="120"','text',details.days,false)
+      +`<p>${t('Add a profile photo before posting. Meet in a public place the first time.')}</p>`,
     beauty:()=>select('service_type','Service type',[['hair','Hair'],['nail','Nails'],['skin','Skincare'],['clinic','Clinic']])
-      +region()+amount('price','Price (KRW)',0)+yesNo('english_support','Service in English'),
-    question:titleField,
-    general:titleField,
+      +amount('price','Price (KRW)',0)+yesNo('english_support','Service in English')
+      +field('booking','How to book (optional)','maxlength="150"','text',details.booking,false)
+      +`<p>${t('For clinic reviews, share your own experience. Avoid medical advice or guarantees.')}</p>`,
+    question:()=>'',general:()=>'',
   };
   const bodyLabel = {room:'Description',looking:'Description',request:'Request details',offer:'Introduce yourself',travel:'Post',food:'Post',language:'Post',beauty:'Post',question:'Your question',general:'Post'};
   return `<dialog class="post-editor" id="post-editor" aria-labelledby="post-editor-title">
@@ -606,7 +627,10 @@ function communityEditor(kind = null) {
       ${quote ? quotedPost(quote) : ''}
       ${kind === 'room' ? `<p>${t('A simple post for other members. For verification and reservations,')} <a class="quiet-link" href="/host/properties/new/">${t('list your home as a host')}</a>.</p>` : ''}
       ${kind === 'request' ? `<p>${t('This post is public and other members can answer. For a private booking with an operator,')} <a class="quiet-link" href="/concierge/#help-request">${t('book local help')}</a>.</p>` : ''}
+      ${titleField()}${city}${!['room','looking'].includes(kind) ? area : ''}
+      ${kind==='request' ? '' : field('communityLanguage','Post language','maxlength="80"','text',details.post_language || details.language || details.my_language || (language==='ko' ? '한국어' : 'English'))}
       ${fields[kind]()}
+      ${!['room','looking'].includes(kind) ? media : ''}
       <label>${t(bodyLabel[kind])}<textarea name="body" maxlength="4000" rows="5"${quote ? '' : ' required'}>${escape(editing?.body)}</textarea></label>
       <button class="button">${t(editing ? 'Save changes' : 'Publish post')}</button>
       <output aria-live="polite"></output>
@@ -1394,7 +1418,7 @@ content.addEventListener('submit', async event => {
     const all = posts();
     const original = all.find(post => post.id === id);
     const body = entry.body.trim();
-    if (mode === 'posts' && hasPublicContact(body)) {
+    if (mode === 'posts' && [body,entry.subject,entry.communityArea,...(event.target.closest('.community-stream') ? Object.values(entry).filter(value=>typeof value==='string') : [])].some(value=>value && hasPublicContact(value))) {
       event.target.querySelector('output').textContent = t('Remove contact details and use in-app messages.');
       return;
     }
@@ -1445,12 +1469,12 @@ content.addEventListener('submit', async event => {
           const type = postTypes[kind];
           const names = {
             room:['neighborhood','rent','deposit','available','min_months','room_type','status'],
-            looking:['neighborhood','moveIn','months','budget'],
-            request:['service','date','region','language'],
-            offer:['service','hourly_price','regions','languages','days'],
-            travel:['region','period'],food:['place_name','region','price_range','english_menu','solo_dining'],
+            looking:['neighborhood','moveIn','months','budget','deposit_limit'],
+            request:['service','date','time','language'],
+            offer:['service','hourly_price','regions','languages','days','hours'],
+            travel:['period'],food:['place_name','price_range','english_menu','solo_dining'],
             language:['my_language','want_language','level','region','purpose'],
-            beauty:['service_type','region','price','english_support'],
+            beauty:['service_type','price','english_support'],
             question:[],general:[],
           };
           const details = {kind};
@@ -1460,20 +1484,24 @@ content.addEventListener('submit', async event => {
               event.target.querySelector('output').textContent = t('Complete the required fields.');
               return;
             }
-            details[name] = ['rent','deposit','months','budget','hourly_price','price','min_months'].includes(name) ? Number(value)
+            details[name] = ['rent','deposit','months','budget','hourly_price','price','min_months','deposit_limit'].includes(name) ? Number(value)
               : ['regions','languages'].includes(name) ? value.split(',').map(item=>item.trim()).filter(Boolean) : value;
           }
           if (kind === 'room') {
             for (const key of ['utilities','furnished','women_only','pets','smoking']) details[key] = entry[key]==='on';
             for (const key of ['station','university']) if (entry[key]?.trim()) details[key] = entry[key].trim();
           }
-          if (kind === 'request' && entry.budget !== '') details.budget = Number(entry.budget);
-          Object.assign(fields,{category:type.category,topic:type.topic,postDetails:details});
-          if (details.neighborhood) {
-            fields.area = details.neighborhood;
-            fields.region = cityFromNeighborhood(details.neighborhood,cities);
+          for (const [postKind,keys] of Object.entries({looking:['occupation','gender'],language:['days'],beauty:['booking']})) {
+            if (kind===postKind) for (const key of keys) if (entry[key]?.trim()) details[key] = entry[key].trim();
           }
-          if (details.region) fields.region = cityFromNeighborhood(details.region,cities) || details.region;
+          if (['request','travel','food','beauty'].includes(kind)) details.region = entry.communityCity;
+          if (kind==='request') {
+            if (entry.budget !== '') details.budget = Number(entry.budget);
+          }
+          if (entry.communityLanguage?.trim()) details.post_language = entry.communityLanguage.trim();
+          Object.assign(fields,{category:type.category,topic:type.topic,postDetails:details,
+            region:entry.communityCity,area:details.neighborhood || entry.communityArea?.trim() || ''});
+
         }
         const board = event.target.dataset.board;
         if (board === 'help' || board === 'housing') {
@@ -1543,7 +1571,7 @@ content.addEventListener('submit', async event => {
           if (files.length) {
             mediaModule = await import('/post-media.js');
             try {
-              mediaModule.validateMedia(files, existing.length);
+              mediaModule.validateMedia(files,existing.length, kind ? {maxFiles:10,photosOnly:true} : undefined);
             } catch (error) {
               event.target.querySelector('output').textContent = error.message;
               return;

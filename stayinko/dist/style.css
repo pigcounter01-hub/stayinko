@@ -908,3 +908,8 @@ a.operator-stat:hover,a.operator-stat:focus-visible{border-color:var(--primary)}
 .my-panel #help-status{max-width:none;padding:0}
 .my-activity-tail{display:flex;align-items:center;gap:.5rem}
 .my-activity-tail strong,.my-activity-links summary strong{background:var(--primary);color:var(--surface);border-radius:.5rem;padding:.08rem .45rem;font-size:.8rem}
+.community-category-scroll [data-primary-category]:not([aria-pressed="true"]){
+  background:var(--surface-warm);
+  border-color:var(--sand);
+  font-weight:700;
+}

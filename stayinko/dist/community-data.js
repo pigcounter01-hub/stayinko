@@ -129,7 +129,11 @@ export async function writeSharedPost(remote, fields, files, existing, replaceAt
     }
     validateMedia(files,indices.length,{maxFiles:10,photosOnly:true});
   } else {
-    validateMedia(files,media.length);
+    const kind = fields.postDetails?.kind;
+    validateMedia(files,media.length,kind ? {maxFiles:10,photosOnly:true} : undefined);
+    if (kind==='offer' && ![...media,...files].some(file=>file.type.startsWith('image/'))) {
+      throw new Error('Add at least one photo to offer help.');
+    }
   }
   if (files.some(file => file.size > 25 * 1024 * 1024)) throw new Error('Videos must be 25 MB or smaller.');
   const uploaded = [];
@@ -166,6 +170,9 @@ export async function writeSharedPost(remote, fields, files, existing, replaceAt
     }
     const result = await request.select('id').maybeSingle();
     if (result.error?.code==='PT403') throw new Error('Verify your email before offering help.');
+    if (result.error?.code==='PT424') throw new Error('Add a profile photo before posting a language exchange.');
+    if (result.error?.code==='PT425') throw new Error('Add at least one photo to offer help.');
+    if (result.error?.message==='Only photos allowed in Community posts.') throw new Error(result.error.message);
     if (result.error?.code==='PT422') throw new Error(result.error.message === 'Room posts accept JPG, PNG, or WebP photos.'
       ? result.error.message : 'Remove contact details and use in-app messages.');
     if (result.error?.code==='PT423') throw new Error('Your writing and messaging are temporarily restricted.');
