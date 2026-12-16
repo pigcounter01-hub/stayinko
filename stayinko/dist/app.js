@@ -1140,6 +1140,27 @@ const loadHousing = async () => {
     listingFailure = true;
   }
 };
+async function updateHomeAuthLinks() {
+  if (path !== '/') return;
+  const login = document.querySelector('[data-home-login]');
+  const signup = document.querySelector('[data-home-signup]');
+  if (!login || !signup) return;
+  login.textContent = t('Log in');
+  signup.textContent = t('Sign up');
+  try {
+    const {createDataClient} = await import('/auth.js');
+    const client = await createDataClient();
+    if (!client) return;
+    const {data,error} = await client.auth.getSession();
+    if (error || !data?.session) return;
+    login.href = '/my/';
+    login.textContent = t('My');
+    signup.hidden = true;
+  } catch {
+    // Keep the guest links when the optional session check cannot load.
+  }
+}
+void updateHomeAuthLinks();
 await Promise.all([loadCommunity(),loadHousing()]);
 render();
 const installPage = content.querySelector('[data-pwa-install]');
