@@ -924,3 +924,13 @@ a.operator-stat:hover,a.operator-stat:focus-visible{border-color:var(--primary)}
 .skeleton-card{aspect-ratio:4/5;background:var(--surface-warm);border:1px solid var(--border)}
 @keyframes skeleton-pulse{50%{opacity:.3}}
 @media (prefers-reduced-motion:reduce){.skeleton-line,.skeleton-card{animation:none}}
+
+.community-board-list{display:grid;gap:.55rem}
+.board-row{border:1px solid var(--line);border-radius:.75rem;background:var(--surface)}
+.board-row > a{display:flex;align-items:center;gap:.8rem;padding:.75rem;color:var(--ink);text-decoration:none}
+.board-row > a:hover h2,.board-row > a:focus-visible h2{text-decoration:underline}
+.board-row > a > div{min-width:0}
+.board-row img{width:4.5rem;aspect-ratio:1;object-fit:cover;border-radius:.5rem}
+.board-row h2{margin:.15rem 0;font-size:1rem;overflow-wrap:anywhere}
+.board-row p{margin:0}
+.board-row-meta{color:var(--muted);font-size:.82rem;overflow-wrap:anywhere}
