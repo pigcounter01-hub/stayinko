@@ -249,7 +249,10 @@ function postFeed(items, {manage = false, cards = false, badges = false, photoGr
     }
     const showCategory = !homeCard || (post.category && post.category!=='General');
     const categoryLabel = communityCategories[group];
-    const badgesHtml = badges ? `<div class="post-meta"><strong class="chip">${t(categoryLabel)}${badge === categoryLabel ? '' : ' · '+escape(t(badge))}</strong>${post.sponsored ? `<span class="chip">${t('Sponsored')}</span>` : ''}</div>` : '';
+    const roomReviewLabel = post.post_details?.kind==='room'
+      ? {approved:'Evidence checked',pending:'Evidence review pending',rejected:'Evidence review rejected'}[post.review_status]
+      : '';
+    const badgesHtml = badges ? `<div class="post-meta"><strong class="chip">${t(categoryLabel)}${badge === categoryLabel ? '' : ' · '+escape(t(badge))}</strong>${post.sponsored ? `<span class="chip">${t('Sponsored')}</span>` : ''}${roomReviewLabel && (post.review_status==='approved' || post.owned) ? `<span class="chip">${t(roomReviewLabel)}</span>` : ''}</div>` : '';
     return `<article class="post-card${homeCard ? ' home-post-card' : ''}${photoCard ? ' community-photo-card' : ''}">
       ${photoCard ? `<a class="community-cover" href="${postUrl}" aria-label="${escape(post.subject || t('Open post'))}">${postMedia([cover])}${badgesHtml}${sample ? `<span class="community-sample-label">${t('Sample post')}</span>` : ''}</a>` : ''}
       ${photoCard ? '' : `<span class="post-avatar ${sample ? 'sample-avatar' : ''}" aria-hidden="true">${escape(author[0])}</span>`}
@@ -279,6 +282,8 @@ function postFeed(items, {manage = false, cards = false, badges = false, photoGr
       ${path !== '/' && !photoCard ? postMedia(visibleMedia) : ''}
       ${post.owned && post.media.some(file=>file.reviewStatus === 'pending') ? `<p>${t('Photos awaiting review are visible only to you and moderators.')}</p>` : ''}
       ${post.owned && post.media.some(file=>file.reviewStatus === 'rejected') ? `<p>${t('Rejected photos remain private.')}</p>` : ''}
+      ${post.owned && post.post_details?.kind==='room' && post.review_status==='pending' ? `<p>${t('This room post is private until an operator checks your evidence.')}</p>` : ''}
+      ${post.owned && post.roomReview?.review_note ? `<p>${t('Operator note')}: ${escape(post.roomReview.review_note)}</p>` : ''}
       ${post.shared && !post.viewerSignedIn && post.media.length ? `<p>${t("Log in to view attachments.")}</p>` : ''}
       ${recommendation ? `<p><a class="quiet-link" href="${escape(recommendation)}" target="_blank" rel="noopener noreferrer">${t('Recommended link')}</a></p>` : ''}
       ${post.quoteId || post.is_repost ? quotedPost(post.originalPost || originals.get(post.quoteId)) : ''}
@@ -590,7 +595,11 @@ function communityEditor(kind = null) {
       +`<label class="chip attachment-picker">${t('Photos')}<input type="file" multiple data-room-photo-picker accept="image/jpeg,image/png,image/webp"></label>
         <p>${t('Add up to 10 photos per room post.')} ${t('The first photo is the cover.')}</p>
         <p>${t('New photos are reviewed before other members can see them.')}</p>
-        <ol class="room-photo-list" data-room-photo-list></ol><p role="status"></p>`,
+        <ol class="room-photo-list" data-room-photo-list></ol><p role="status"></p>`
+      +select('roomEvidenceType','Evidence type',[['lease','Lease contract'],['business','Business registration'],['other','Other proof of authority']])
+      +`<label class="chip attachment-picker">${t(editing && editing.review_status==='approved' ? 'Replace evidence (optional)' : 'Evidence document (required)')}<input type="file" name="roomEvidence" accept="application/pdf,image/jpeg,image/png"${editing && editing.review_status==='approved' ? '' : ' required'}></label>
+        <p>${t('Attach a lease contract, business registration, or other proof that you may list this room. Only operators can see it. PDF, JPG, or PNG up to 8 MB.')}</p>
+        <label><span><input type="checkbox" name="roomEvidenceConsent" required> ${t('I agree that I am responsible if this listing is false or misleading.')}</span></label>`,
     looking:()=>neighborhood()+field('moveIn','Move-in date','','date')+field('months','Stay (months)','min="1" max="120" step="1"','number')+amount('budget','Monthly budget (KRW)',1),
     request:()=>titleField()+select('service','Service',[...serviceOptions,['moving','Moving'],['other','Other']])
       +field('region','Region or online','maxlength="80"','text',details.region || details.where || editing?.region)
@@ -616,7 +625,7 @@ function communityEditor(kind = null) {
     <div class="composer-heading"><h2 id="post-editor-title">${t(editing ? 'Edit post' : quote ? 'Quote a post' : type.label)}</h2><button type="button" class="chip" data-close-composer>${t('Close')}</button></div>
     <form class="form" data-mode="posts" data-post-kind="${kind}" data-id="${escape(editing?.id)}" data-quote-id="${escape(quote?.id)}">
       ${quote ? quotedPost(quote) : ''}
-      ${kind === 'room' ? `<p>${t('A simple post for other members. For verification and reservations,')} <a class="quiet-link" href="/host/properties/new/">${t('list your home as a host')}</a>.</p>` : ''}
+      ${kind === 'room' ? `<p>${t('Your room post stays private until an operator checks your evidence. It becomes public after approval.')}</p>` : ''}
       ${kind === 'request' ? `<p>${t('This post is public and other members can answer. For a private booking with an operator,')} <a class="quiet-link" href="/concierge/#help-request">${t('book local help')}</a>.</p>` : ''}
       ${fields[kind]()}
       <label>${t(bodyLabel[kind])}<textarea name="body" maxlength="4000" rows="5"${quote ? '' : ' required'}>${escape(editing?.body)}</textarea></label>
@@ -651,7 +660,7 @@ function communityBoardRow(post) {
       ${cover ? `<img src="${escape(cover.src)}" alt="" loading="lazy" referrerpolicy="no-referrer">` : ''}
       <div>
         <p class="board-row-meta">${escape(t(communityCategories[group]))} · ${escape(t(badge))}
-          ${post.sponsored ? ' · '+escape(t('Sponsored')) : ''}</p>
+          ${post.sponsored ? ' · '+escape(t('Sponsored')) : ''}${details.kind==='room' && post.review_status==='approved' ? ' · '+escape(t('Evidence checked')) : ''}${details.kind==='room' && post.owned && post.review_status==='pending' ? ' · '+escape(t('Evidence review pending')) : ''}</p>
         <h2>${escape(summary)}</h2>
         <p class="board-row-meta">${escape([place,dateLabel].filter(Boolean).join(' · '))}</p>
         ${won ? `<p class="price">${escape(rateLabel)} · ${escape(won)}</p>` : ''}
@@ -1397,6 +1406,16 @@ content.addEventListener('submit', async event => {
           if (kind === 'room') {
             for (const key of ['utilities','furnished','women_only','pets','smoking']) details[key] = entry[key]==='on';
             for (const key of ['station','university']) if (entry[key]?.trim()) details[key] = entry[key].trim();
+            const evidenceFile = event.target.elements.roomEvidence?.files?.[0];
+            const evidenceRequired = !original || original.review_status !== 'approved';
+            if (entry.roomEvidenceConsent !== 'on' || (evidenceRequired && !evidenceFile)) {
+              event.target.querySelector('output').textContent =
+                t('Attach a lease or business document (PDF, JPG, or PNG, up to 8 MB) and agree to the listing terms.');
+              return;
+            }
+            if (evidenceFile) fields.roomEvidence = {
+              file:evidenceFile,type:entry.roomEvidenceType || 'other',consent:true,
+            };
           }
           Object.assign(fields,{category:type.category,topic:type.topic,postDetails:details});
           if (details.neighborhood) {
