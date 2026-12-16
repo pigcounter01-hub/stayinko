@@ -214,6 +214,19 @@ export async function writeSharedPost(remote, fields, files, existing, replaceAt
   }
 }
 
+export async function setRoomPostClosed(id, closed) {
+  const remote = await communityConnection();
+  if (!remote?.user) throw new Error('Log in to manage your room post.');
+  const {data:post,error:readError} = await remote.client.from('community_posts')
+    .select('post_details').eq('id',id).eq('author_id',remote.user.id).single();
+  if (readError || post?.post_details?.kind !== 'room') throw new Error('Permission denied');
+  const details = {...post.post_details,status:closed ? 'taken' : 'available'};
+  const {error} = await remote.client.from('community_posts')
+    .update({post_details:details}).eq('id',id).eq('author_id',remote.user.id)
+    .select('id').single();
+  if (error) throw error;
+}
+
 export async function deleteSharedPost(post) {
   const remote = await communityConnection();
   if (!remote?.user || !post.owned) throw new Error('Permission denied');

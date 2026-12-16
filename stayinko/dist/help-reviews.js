@@ -163,3 +163,68 @@ export async function mountMemberTrust(container,memberId) {
     container.append(item);
   }
 }
+
+export async function mountMyReviews(container) {
+  const client = await createDataClient();
+  const status = container.querySelector('output');
+  if (!client) {
+    if (status) status.textContent = t('Reviews are unavailable right now.');
+    return;
+  }
+  const {data:{session}} = await client.auth.getSession();
+  if (!session) {
+    if (status) status.textContent = t('Log in to see reviews about you.');
+    return;
+  }
+  const memberId = session.user.id;
+  const [{data:trust,error:trustError},{data:reviews,error:reviewsError}] = await Promise.all([
+    client.rpc('member_trust',{p_members:[memberId]}),
+    client.from('help_reviews').select('id,post_id,rating,body,created_at')
+      .eq('reviewee_id',memberId)
+      .order('created_at',{ascending:false}).limit(20),
+  ]);
+  if (trustError || reviewsError) {
+    if (status) status.textContent = t('Reviews are unavailable right now.');
+    return;
+  }
+  const info = trust?.[0];
+  const summary = document.createElement('p');
+  summary.className = 'member-trust';
+  const parts = [];
+  if (info?.email_verified) parts.push('✓ '+t('Email verified'));
+  if (info?.review_count > 0) {
+    parts.push('★ '+Number(info.average_rating).toFixed(1)+' ('+info.review_count+')');
+  }
+  summary.textContent = parts.join(' · ');
+  const list = document.createElement('div');
+  if (!reviews?.length) {
+    const empty = document.createElement('p');
+    empty.className = 'empty';
+    empty.textContent = t('No reviews yet.');
+    list.append(empty);
+  }
+  for (const review of reviews || []) {
+    const item = document.createElement('article');
+    item.className = 'card help-review';
+    const score = document.createElement('strong');
+    score.textContent = stars(review.rating);
+    score.setAttribute('aria-label',review.rating+' / 5');
+    item.append(score);
+    if (review.body) {
+      const body = document.createElement('p');
+      body.textContent = review.body;
+      item.append(body);
+    }
+    const meta = document.createElement('small');
+    meta.textContent = new Intl.DateTimeFormat(language,{dateStyle:'medium'})
+      .format(new Date(review.created_at));
+    const link = document.createElement('a');
+    link.className = 'quiet-link';
+    link.href = '/community/?post='+encodeURIComponent(review.post_id);
+    link.textContent = t('View help post');
+    item.append(meta,link);
+    list.append(item);
+  }
+  if (status) status.remove();
+  container.append(summary,list);
+}

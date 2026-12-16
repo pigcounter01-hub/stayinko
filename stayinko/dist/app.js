@@ -273,6 +273,7 @@ function postFeed(items, {manage = false, cards = false, badges = false, photoGr
         ${canEdit || (homeCard && canReport) ? `<details class="post-more">
           <summary aria-label="${t('More post options')}" title="${t('More post options')}"><span aria-hidden="true">···</span></summary>
           <div class="post-more-menu">
+            ${canEdit && post.shared && post.post_details?.kind==='room' ? `<button type="button" data-post-action="${post.post_details.status==='taken' ? 'reopen-room' : 'close-room'}" data-id="${id}">${t(post.post_details.status==='taken' ? 'Reopen post' : 'Close post')}</button>` : ''}
             ${canEdit ? `<button type="button" data-post-action="delete" data-id="${id}">${t('Delete')}</button>` :
             `<button type="button" data-report-kind="post" data-report-id="${id}">${t('Report post')}</button>`}
           </div>
@@ -998,11 +999,18 @@ function myPage() {
   const myRecords = posts().filter(post=>post.shared ? post.owned : !samplePosts.some(sample=>sample.id===post.id)).reverse();
   const savedPosts = posts().filter(post => post.shared ? post.bookmarked : read('stayinko-saved-posts').includes(post.id)).reverse();
   const savedListings = listings().filter(item=>favorites.includes(item.id));
+  const roomPosts = myRecords.filter(post=>['room','looking'].includes(post.post_details?.kind));
+  const helpPosts = myRecords.filter(post=>['request','offer'].includes(post.post_details?.kind));
+  const otherPosts = myRecords.filter(post=>!roomPosts.includes(post) && !helpPosts.includes(post));
+  const myGroup = (id,label,items,empty) => `<div id="${id}">`+title(t(label))
+    + (items.length ? postFeed(items,{manage:true,badges:true}) : `<div class="empty">${t(empty)}</div>`)+'</div>';
   const stats = [[myRecords.length,t('Posts')],[savedPosts.length + savedListings.length,t('Saved')]].filter(([count])=>count > 0);
   return section(`<div class="my-profile-head"><span class="my-avatar" aria-hidden="true">S</span><div><h1>${t('My')}</h1><p>${t('Review your records and saved places.')}</p></div></div>`
     + (stats.length ? `<div class="my-stats">${stats.map(([count,label])=>`<div class="my-stat"><b>${count}</b><span>${label}</span></div>`).join('')}</div>` : '')
     + `<h2 class="my-section-title">${t('My activity')}</h2><nav class="my-menu" aria-label="${t('My activity')}">
-      <a href="#my-records">${t('My posts')}${myRecords.length ? `<span class="my-count">${myRecords.length}</span>` : ''}</a>
+      <a href="#my-rooms">${t('My room posts')}${roomPosts.length ? `<span class="my-count">${roomPosts.length}</span>` : ''}</a>
+      <a href="#my-help">${t('My help posts')}${helpPosts.length ? `<span class="my-count">${helpPosts.length}</span>` : ''}</a>
+      <a href="#my-reviews">${t('Reviews about me')}</a>
       <a href="#my-saved">${t('Saved rooms & posts')}${savedPosts.length + savedListings.length ? `<span class="my-count">${savedPosts.length + savedListings.length}</span>` : ''}</a>
       <a href="/messages/">${t('Messages')}</a>
       <a href="/alerts/">${t('Notifications')}</a></nav>`
@@ -1018,7 +1026,12 @@ function myPage() {
       <button type="button" class="button outline" disabled>${t('Request account deletion')}</button>
       <output aria-live="polite"></output>
     </section><div class="buttons">${link('/login',t('Log in'),'outline')}${link('/signup',t('Create account'),'outline')}${link('/profile/',t('Profile settings'),'outline')}${link('/install/',t('Install app'),'outline')}${link('/invite/',t('Invite a friend'),'outline')}${link('/host',t('My listings'),'outline')}${link('/messages/',t('Messages'),'outline')}${link('/alerts/',t('Notifications'),'outline')}</div>`) +
-    section(`<div id="my-records">`+title(t('My records')) + (myRecords.length ? postFeed(myRecords,{manage:true}) : '<div class="empty">No records yet.</div>')+'</div>', 'surface') +
+    section(`<div id="my-records">`
+      + myGroup('my-rooms','My room posts',roomPosts,'No room posts yet.')
+      + myGroup('my-help','My help posts',helpPosts,'No help posts yet.')
+      + (otherPosts.length ? myGroup('my-community','My community posts',otherPosts,'No community posts yet.') : '')
+      + `<div id="my-reviews" data-my-reviews>`+title(t('Reviews about me'))+'<output aria-live="polite">'+t('Loading…')+'</output></div>'
+      + '</div>', 'surface') +
     section(`<div id="my-saved">`+title(t('Saved')) + (savedListings.length || savedPosts.length
       ? savedListings.map(communityListingCard).join('') + (savedPosts.length ? postFeed(savedPosts,{badges:true}) : '')
       : `<div class="empty">${t('No saved posts yet.')}</div>`)+'</div>','surface');
@@ -1200,6 +1213,10 @@ if (invite || pendingInvite) import('/friend-invites.js').then(module=>{
 const statusPage = content.querySelector('[data-help-status]');
 if (statusPage) import('/help-status.js').then(module => module.mountHelpStatus(statusPage,language)).catch(() => {
   statusPage.querySelector('output').textContent = t('Status lookup is temporarily unavailable.');
+});
+const myReviews = content.querySelector('[data-my-reviews]');
+if (myReviews) import('/help-reviews.js').then(module => module.mountMyReviews(myReviews)).catch(() => {
+  myReviews.querySelector('output').textContent = t('Reviews are unavailable right now.');
 });
 const memberProfile = content.querySelector('[data-member-profile]');
 if (memberProfile) import('/member-profile.js').then(module => module.mountMemberProfile(memberProfile)).catch(() => {
@@ -1728,6 +1745,20 @@ content.addEventListener('click', async event => {
       const active = saved.includes(id);
       save('stayinko-saved-posts', active ? saved.filter(item => item !== id) : [...saved, id]);
       postControl.setAttribute('aria-pressed', String(!active));
+    } else if (postAction === 'close-room' || postAction === 'reopen-room') {
+      const closing = postAction === 'close-room';
+      if (!window.confirm(t(closing
+        ? 'Close this room post? It will disappear from the list and search.'
+        : 'Reopen this room post? It will appear in the list again.'))) return;
+      postControl.disabled = true;
+      try {
+        const {setRoomPostClosed} = await import('/community-data.js');
+        await setRoomPostClosed(id,closing);
+        location.assign(path);
+      } catch {
+        postControl.disabled = false;
+        window.alert(t('Could not update this post. Please try again.'));
+      }
     } else if (window.confirm(t('Delete this post and its comments?'))) {
       const shared = posts().find(post=>post.shared && post.id===id);
       if (shared) {
