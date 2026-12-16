@@ -549,6 +549,7 @@ function mountActiveRoomEditor() {
 }
 
 const simpleBoardKinds = new Set(['travel','food','language']);
+const helpKinds = new Set(['request','offer']);
 
 function communityEditor(kind = null) {
   const editing = params.has('edit') && posts().find(post=>post.id === params.get('edit') && (!post.shared || post.owned) && !samplePosts.some(item=>item.id===post.id));
@@ -591,13 +592,17 @@ function communityEditor(kind = null) {
         <p>${t('New photos are reviewed before other members can see them.')}</p>
         <ol class="room-photo-list" data-room-photo-list></ol><p role="status"></p>`,
     looking:()=>neighborhood()+field('moveIn','Move-in date','','date')+field('months','Stay (months)','min="1" max="120" step="1"','number')+amount('budget','Monthly budget (KRW)',1),
-    request:()=>select('service','Service',[...serviceOptions,['moving','Moving'],['other','Other']])
-      +field('date','Preferred date','','date',details.date || details.when?.slice(0,10))+region()
-      +field('language','Preferred language','maxlength="80"')
+    request:()=>titleField()+select('service','Service',[...serviceOptions,['moving','Moving'],['other','Other']])
+      +field('region','Region or online','maxlength="80"','text',details.region || details.where || editing?.region)
+      +field('date','Preferred date (optional)','','date',details.date || details.when?.slice(0,10),false)
+      +field('language','Preferred language (optional)','maxlength="80"','text',details.language,false)
       +field('budget','Budget (optional)','min="0" max="100000000" step="1"','number',details.budget,false),
-    offer:()=>select('service','Service',[...serviceOptions,['tutoring','Tutoring'],['other','Other']])
-      +amount('hourly_price','Hourly price (KRW)',1)+field('regions','Available regions (comma separated)','maxlength="180"')
-      +field('languages','Available languages (comma separated)','maxlength="180"')+field('days','Available days','maxlength="120"'),
+    offer:()=>titleField()+select('service','Service',[...serviceOptions,['tutoring','Tutoring'],['other','Other']])
+      +field('region','Region or online','maxlength="180"','text',
+        details.region || (Array.isArray(details.regions) ? details.regions.join(', ') : '') || editing?.region)
+      +field('hourly_price','Hourly price (KRW, optional)','min="1" max="100000000" step="1" inputmode="numeric"','number',details.hourly_price,false)
+      +field('languages','Available languages (optional)','maxlength="180"','text',details.languages,false)
+      +field('days','Available days (optional)','maxlength="120"','text',details.days,false),
     travel:simpleFields,
     food:simpleFields,
     language:simpleFields,
@@ -606,7 +611,7 @@ function communityEditor(kind = null) {
     question:titleField,
     general:titleField,
   };
-  const bodyLabel = {room:'Description',looking:'Description',request:'Request details',offer:'Introduce yourself',travel:'Post',food:'Post',language:'Post',beauty:'Post',question:'Your question',general:'Post'};
+  const bodyLabel = {room:'Description',looking:'Description',request:'One-line description',offer:'One-line description',travel:'Post',food:'Post',language:'Post',beauty:'Post',question:'Your question',general:'Post'};
   return `<dialog class="post-editor" id="post-editor" aria-labelledby="post-editor-title">
     <div class="composer-heading"><h2 id="post-editor-title">${t(editing ? 'Edit post' : quote ? 'Quote a post' : type.label)}</h2><button type="button" class="chip" data-close-composer>${t('Close')}</button></div>
     <form class="form" data-mode="posts" data-post-kind="${kind}" data-id="${escape(editing?.id)}" data-quote-id="${escape(quote?.id)}">
@@ -1303,13 +1308,51 @@ content.addEventListener('submit', async event => {
           const names = {
             room:['neighborhood','rent','deposit','available','min_months','room_type','status'],
             looking:['neighborhood','moveIn','months','budget'],
-            request:['service','date','region','language'],
-            offer:['service','hourly_price','regions','languages','days'],
+            request:[],offer:[],
             travel:[],food:[],language:[],
             beauty:['service_type','region','price','english_support'],
             question:[],general:[],
           };
-          const details = simpleBoardKinds.has(kind) ? {...original?.post_details,kind} : {kind};
+          const details = simpleBoardKinds.has(kind) || helpKinds.has(kind)
+            ? {...original?.post_details,kind} : {kind};
+          if (helpKinds.has(kind)) {
+            const region = entry.region?.trim();
+            if (!subject || !body || !entry.service?.trim() || !region) {
+              event.target.querySelector('output').textContent = t('Complete the required fields.');
+              return;
+            }
+            details.service = entry.service.trim();
+            details.region = region;
+            delete details.where;
+            fields.region = cityFromNeighborhood(region,cities) || region;
+            fields.area = original?.area || '';
+            const optionalText = name => {
+              const value = entry[name]?.trim();
+              if (value) details[name] = value;
+              else delete details[name];
+            };
+            if (kind === 'request') {
+              const date = entry.date?.trim();
+              if (date) {
+                details.date = date;
+                if (!original?.post_details?.when?.startsWith(date)) delete details.when;
+              } else {
+                delete details.date;
+                delete details.when;
+              }
+              optionalText('language');
+              if (entry.budget?.trim()) details.budget = Number(entry.budget);
+              else delete details.budget;
+            } else {
+              details.regions = region.split(',').map(item=>item.trim()).filter(Boolean);
+              if (entry.hourly_price?.trim()) details.hourly_price = Number(entry.hourly_price);
+              else delete details.hourly_price;
+              const languages = entry.languages?.split(',').map(item=>item.trim()).filter(Boolean);
+              if (languages?.length) details.languages = languages;
+              else delete details.languages;
+              optionalText('days');
+            }
+          }
           if (simpleBoardKinds.has(kind)) {
             if (!subject || !body) {
               event.target.querySelector('output').textContent = t('Complete the required fields.');
@@ -1334,7 +1377,6 @@ content.addEventListener('submit', async event => {
             for (const key of ['utilities','furnished','women_only','pets','smoking']) details[key] = entry[key]==='on';
             for (const key of ['station','university']) if (entry[key]?.trim()) details[key] = entry[key].trim();
           }
-          if (kind === 'request' && entry.budget !== '') details.budget = Number(entry.budget);
           Object.assign(fields,{category:type.category,topic:type.topic,postDetails:details});
           if (details.neighborhood) {
             fields.area = details.neighborhood;
