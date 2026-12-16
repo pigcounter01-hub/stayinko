@@ -63,7 +63,7 @@ export async function enrichSharedPosts(remote,rows,view) {
   const originalIds = [...new Set(rows.map(row=>row.quoteId).filter(Boolean))];
   const paths = [...new Set(rows.flatMap(row=>row.media.map(file=>file.path)))];
   const authors = [...new Set(rows.map(row=>row.author_id).filter(Boolean))];
-  const [reactions,bookmarks,originals,signed,reviews,profiles,roomReviews] = await Promise.allSettled([
+  const [reactions,bookmarks,originals,signed,reviews,profiles,roomReviews,trust] = await Promise.allSettled([
     remote.client.rpc('community_reactions',{p_posts:postIds}).abortSignal(AbortSignal.timeout(3000)),
     view !== 'saved' && remote.user
       ? remote.client.from('saved_community_posts').select('post_id').in('post_id',postIds).abortSignal(AbortSignal.timeout(3000))
@@ -85,6 +85,10 @@ export async function enrichSharedPosts(remote,rows,view) {
           {p_posts:rows.filter(row=>row.owned && row.post_details?.kind==='room').map(row=>row.id)})
         .abortSignal(AbortSignal.timeout(3000))
       : null,
+    authors.length
+      ? remote.client.rpc('member_trust',{p_members:authors.slice(0,100)})
+        .abortSignal(AbortSignal.timeout(3000))
+      : null,
   ]);
   const data = result=>result.status==='fulfilled' && !result.value?.error ? result.value?.data || [] : [];
   const byPost = new Map(data(reactions).map(item=>[item.post_id,item]));
@@ -94,9 +98,11 @@ export async function enrichSharedPosts(remote,rows,view) {
   const reviewByPath = new Map(data(reviews).map(file=>[file.path,file.status]));
   const profilesById = new Map(data(profiles).map(profile=>[profile.member_id,profile]));
   const roomReviewById = new Map(data(roomReviews).map(review=>[review.id,review]));
+  const trustById = new Map(data(trust).map(item=>[item.member_id,item]));
   for (const row of rows) {
     row.publicProfile = profilesById.get(row.author_id);
     row.roomReview = roomReviewById.get(row.id);
+    row.authorTrust = trustById.get(row.author_id);
     Object.assign(row,byPost.get(row.id));
     row.bookmarked = view === 'saved' || saved.has(row.id);
     row.originalPost = byOriginal.get(row.quoteId);

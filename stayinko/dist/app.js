@@ -259,7 +259,7 @@ function postFeed(items, {manage = false, cards = false, badges = false, photoGr
       <div class="post-content">
       ${photoCard ? '' : badgesHtml}
       ${photoCard && post.subject ? `<h3><a href="${postUrl}">${escape(post.subject)}</a></h3>` : ''}
-      <div class="post-byline">${photoCard ? `<span class="post-avatar ${sample ? 'sample-avatar' : ''}" aria-hidden="true">${escape(author[0])}</span>` : ''}<strong>${escape(author)}${authorCity ? ' · '+escape(authorCity) : ''}</strong>${homeCard ? postTime : ''}
+      <div class="post-byline">${photoCard ? `<span class="post-avatar ${sample ? 'sample-avatar' : ''}" aria-hidden="true">${escape(author[0])}</span>` : ''}<strong>${escape(author)}${authorCity ? ' · '+escape(authorCity) : ''}</strong>${post.authorTrust?.email_verified ? `<span class="chip trust-badge" title="${t('Email verified')}">✓ ${t('Email verified')}</span>` : ''}${post.authorTrust?.review_count > 0 ? `<span class="chip trust-badge">★ ${Number(post.authorTrust.average_rating).toFixed(1)} (${post.authorTrust.review_count})</span>` : ''}${homeCard ? postTime : ''}
         ${badges && post.edited_at ? `<small>${t('edited')}</small>` : ''}
         ${canEdit ? `<a class="quiet-link" href="${discussion}?cat=${group}&amp;edit=${encodeURIComponent(post.id)}#post-editor">${t('Edit post')}</a>` : ''}
         ${canEdit || (homeCard && canReport) ? `<details class="post-more">
@@ -297,6 +297,7 @@ function postFeed(items, {manage = false, cards = false, badges = false, photoGr
       ${!homeCard && canReport ? `<button class="button outline" type="button" data-report-kind="post" data-report-id="${id}">${t('Report post')}</button>` : ''}
       ${badges && group==='housing' && params.get('post')===post.id ? `<p class="card">${t('Never send a deposit before seeing the room and signing a contract.')}</p>` : ''}
       ${badges && group==='help-wanted'  && params.get('post')===post.id ? `<p class="card"><a class="quiet-link" href="/concierge/#help-request">${t('Need a guaranteed helper? Book local help →')}</a></p>` : ''}
+      ${badges && post.shared && ['request','offer'].includes(post.post_details?.kind) && params.get('post')===post.id ? `<div data-help-reviews="${id}"></div>` : ''}
       <p data-reaction-status role="status"></p>
       ${manage && post.shared ? `<details class="post-comments" id="thread-${id}" data-shared-replies="${id}">
         <summary>${t('Read replies')}</summary><div data-reply-list></div>
@@ -741,6 +742,10 @@ function renderCommunityFeed() {
       `${t('Be the first to post')} <button type="button" class="button outline" data-open-composer>${t('Create a post')}</button>`}</div>`;
   const media = [...feed.querySelectorAll('[data-media-id]')];
   if (media.length) import('/post-media.js').then(module=>module.showMedia(media));
+  const reviewBoxes = [...feed.querySelectorAll('[data-help-reviews]')];
+  if (reviewBoxes.length) import('/help-reviews.js').then(module=>{
+    for (const box of reviewBoxes) void module.mountHelpReviews(box);
+  }).catch(()=>{});
 }
 
 async function refreshCommunitySearch() {

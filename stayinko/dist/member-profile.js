@@ -1,5 +1,6 @@
 import {preparePhotoUpload} from './photo-upload.js';
 import {createDataClient} from './auth.js';
+import {mountMemberTrust} from './help-reviews.js';
 
 const interests = ['Food','Travel','Housing','Local help','Language','Culture','Outdoors','Community'];
 const nicknamePattern = /^[a-zA-Z0-9_]{3,24}$/;
@@ -217,6 +218,7 @@ export async function mountMemberProfile(container) {
     }
     status.textContent = '';
     await showPhoto(reader,bucket,data.photo_path);
+    await mountMemberTrust(reader,data.member_id);
     await addFollowControl(reader,client,data,status);
     return;
   }
@@ -230,6 +232,7 @@ export async function mountMemberProfile(container) {
     status.replaceChildren(login);
     return;
   }
+  void mountMemberTrust(reader,session.user.id);
   const {data:profile,error:loadError} = await client.from('member_profiles')
     .select('nickname,bio,country,city,language,visibility,interests,photo_path')
     .eq('member_id',session.user.id).maybeSingle();
