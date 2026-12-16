@@ -1282,3 +1282,90 @@ test('a fresh isolated database supports the core flows and enforces account bou
     await db.close();
   }
 });
+
+// 운영 DB는 저장소 마이그레이션을 전부 적용한 상태가 아니다.
+// community_member_visible, listing_review_documents, operator_activity_log,
+// housing-documents 버킷이 없는 최소 환경에서도 027000이 적용돼야 한다.
+test('room post evidence review applies without the earlier optional objects',async ()=>{
+  const db = new PGlite();
+  const operator = '11111111-1111-4111-8111-111111111111';
+  const author = '22222222-2222-4222-8222-222222222222';
+  const outsider = '33333333-3333-4333-8333-333333333333';
+  try {
+    await db.exec(`
+      create role anon;
+      create role authenticated;
+      create schema auth;
+      create schema storage;
+      create schema stayinko_private;
+      create table auth.users(id uuid primary key);
+      create function auth.uid() returns uuid language sql stable
+      as 'select nullif(current_setting(''request.jwt.claim.sub'',true),'''')::uuid';
+      grant usage on schema auth to authenticated,anon;
+      create table storage.buckets(id text primary key,name text,public boolean,file_size_limit bigint,allowed_mime_types text[]);
+      create table storage.objects(id uuid primary key default gen_random_uuid(),bucket_id text,name text,metadata jsonb);
+      create function storage.foldername(path text) returns text[] language sql immutable
+      as $stub$ select (string_to_array(path,'/'))[1:cardinality(string_to_array(path,'/'))-1] $stub$;
+      create table stayinko_private.help_operators(user_id uuid primary key);
+      create table public.community_posts(
+        id uuid primary key default gen_random_uuid(),
+        author_id uuid not null default auth.uid(),
+        subject text,body text,post_details jsonb not null default '{}',
+        moderation_hidden boolean not null default false);
+      alter table public.community_posts enable row level security;
+      create policy "Members can read community posts" on public.community_posts
+        for select to anon,authenticated using (not moderation_hidden);
+      create policy "Members insert own posts" on public.community_posts
+        for insert to authenticated with check (author_id=auth.uid());
+      grant select,insert,update on public.community_posts to anon,authenticated;
+      alter table storage.objects enable row level security;
+      grant usage on schema storage to authenticated;
+      grant select,insert on storage.objects to authenticated;
+    `);
+    await db.query('insert into auth.users(id) values($1),($2),($3)',[operator,author,outsider]);
+    await db.query('insert into stayinko_private.help_operators(user_id) values($1)',[operator]);
+    const migration = await readFile(
+      new URL('20261213027000_room_post_evidence_review.sql',migrations),'utf8');
+    await db.exec(migration);
+    // 두 번 적용해도 깨지지 않아야 한다(멱등).
+    await db.exec(migration);
+    const bucket = await db.query(
+      "select public from storage.buckets where id='housing-documents'");
+    assert.deepEqual(bucket.rows,[{public:false}]);
+
+    async function setActor(id) {
+      await db.exec(id ? 'set role authenticated' : 'set role anon');
+      await db.query("select set_config('request.jwt.claim.sub',$1,false)",[id || '']);
+    }
+    await setActor(author);
+    const room = (await db.query(
+      `insert into public.community_posts(subject,body,post_details)
+       values('Room','Body','{"kind":"room","neighborhood":"Sinchon","rent":500000,"deposit":0,"available":"2027-01-20"}')
+       returning id,review_status`)).rows[0];
+    assert.equal(room.review_status,'pending');
+    await setActor(outsider);
+    assert.equal((await db.query('select id from public.community_posts where id=$1',[room.id])).rows.length,0);
+    await setActor(null);
+    assert.equal((await db.query('select id from public.community_posts where id=$1',[room.id])).rows.length,0);
+    await setActor(operator);
+    assert.equal((await db.query('select id from public.community_posts where id=$1',[room.id])).rows.length,1);
+
+    const evidence = author+'/lease.pdf';
+    await setActor(author);
+    await db.query("insert into storage.objects(bucket_id,name) values('housing-documents',$1)",[evidence]);
+    await db.query('select public.submit_room_post_review($1,$2,$3,true)',[room.id,evidence,'lease']);
+    await setActor(outsider);
+    assert.equal((await db.query('select name from storage.objects where name=$1',[evidence])).rows.length,0);
+    await setActor(operator);
+    assert.equal((await db.query('select name from storage.objects where name=$1',[evidence])).rows.length,1);
+    const revision = (await db.query(
+      'select revision from public.operator_room_post_reviews() where id=$1',[room.id])).rows[0].revision;
+    assert.equal((await db.query(
+      'select public.operator_decide_room_post_review($1,$2,$3,true) ok',
+      [room.id,evidence,revision])).rows[0].ok,true);
+    await setActor(outsider);
+    assert.equal((await db.query('select id from public.community_posts where id=$1',[room.id])).rows.length,1);
+  } finally {
+    await db.close();
+  }
+});
