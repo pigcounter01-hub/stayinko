@@ -63,7 +63,7 @@ export async function enrichSharedPosts(remote,rows,view) {
   const originalIds = [...new Set(rows.map(row=>row.quoteId).filter(Boolean))];
   const paths = [...new Set(rows.flatMap(row=>row.media.map(file=>file.path)))];
   const authors = [...new Set(rows.map(row=>row.author_id).filter(Boolean))];
-  const [reactions,bookmarks,originals,signed,reviews,profiles] = await Promise.allSettled([
+  const [reactions,bookmarks,originals,signed,reviews,profiles,roomReviews] = await Promise.allSettled([
     remote.client.rpc('community_reactions',{p_posts:postIds}).abortSignal(AbortSignal.timeout(3000)),
     view !== 'saved' && remote.user
       ? remote.client.from('saved_community_posts').select('post_id').in('post_id',postIds).abortSignal(AbortSignal.timeout(3000))
@@ -80,6 +80,11 @@ export async function enrichSharedPosts(remote,rows,view) {
       ? remote.client.from('member_profiles').select('member_id,nickname,city').in('member_id',authors)
         .abortSignal(AbortSignal.timeout(3000))
       : null,
+    remote.user && rows.some(row=>row.owned && row.post_details?.kind==='room')
+      ? remote.client.rpc('my_room_post_review_statuses',
+          {p_posts:rows.filter(row=>row.owned && row.post_details?.kind==='room').map(row=>row.id)})
+        .abortSignal(AbortSignal.timeout(3000))
+      : null,
   ]);
   const data = result=>result.status==='fulfilled' && !result.value?.error ? result.value?.data || [] : [];
   const byPost = new Map(data(reactions).map(item=>[item.post_id,item]));
@@ -88,8 +93,10 @@ export async function enrichSharedPosts(remote,rows,view) {
   const urls = new Map(data(signed).map(file=>[file.path,file.signedUrl]));
   const reviewByPath = new Map(data(reviews).map(file=>[file.path,file.status]));
   const profilesById = new Map(data(profiles).map(profile=>[profile.member_id,profile]));
+  const roomReviewById = new Map(data(roomReviews).map(review=>[review.id,review]));
   for (const row of rows) {
     row.publicProfile = profilesById.get(row.author_id);
+    row.roomReview = roomReviewById.get(row.id);
     Object.assign(row,byPost.get(row.id));
     row.bookmarked = view === 'saved' || saved.has(row.id);
     row.originalPost = byOriginal.get(row.quoteId);
@@ -123,7 +130,15 @@ export async function writeSharedPost(remote, fields, files, existing, replaceAt
     validateMedia(files,media.length);
   }
   if (files.some(file => file.size > 25 * 1024 * 1024)) throw new Error('Videos must be 25 MB or smaller.');
+  const evidence = fields.roomEvidence || null;
+  const evidenceExtensions = {'application/pdf':'pdf','image/jpeg':'jpg','image/png':'png'};
+  if (evidence && (!evidence.consent || !Object.hasOwn(evidenceExtensions,evidence.file?.type)
+      || evidence.file.size > 8 * 1024 * 1024)) {
+    throw new Error('Attach a lease or business document (PDF, JPG, or PNG, up to 8 MB) and agree to the listing terms.');
+  }
   const uploaded = [];
+  let evidencePath = null;
+  let postSaved = false;
   try {
     for (const file of files) {
       const upload = await preparePhotoUpload(file,{maxSide:1800,maxBytes:8*1024*1024});
@@ -164,9 +179,26 @@ export async function writeSharedPost(remote, fields, files, existing, replaceAt
     if (result.error) throw new Error(existing ? 'Could not save your changes. Check your connection and permissions.'
       : 'Could not publish the post. Check your connection and permissions.');
     if (!result.data) throw new Error('This post changed or was removed. Reopen it before saving.');
-
+    postSaved = true;
+    if (evidence) {
+      evidencePath = remote.user.id + '/' + crypto.randomUUID() + '.' + evidenceExtensions[evidence.file.type];
+      const documents = remote.client.storage.from('housing-documents');
+      const {error:uploadError} = await documents.upload(evidencePath,evidence.file,
+        {contentType:evidence.file.type});
+      if (uploadError) {
+        throw new Error('Your room post is saved privately, but the evidence upload failed. Edit the post to attach it again.');
+      }
+      const {error:reviewError} = await remote.client.rpc('submit_room_post_review',{
+        p_post:result.data.id,p_path:evidencePath,
+        p_evidence_type:evidence.type,p_consent:true,
+      });
+      if (reviewError) {
+        await documents.remove([evidencePath]).catch(()=>{});
+        throw new Error('Your room post is saved privately, but the evidence could not be submitted. Edit the post to attach it again.');
+      }
+    }
   } catch (error) {
-    if (uploaded.length) await remote.bucket.remove(uploaded.map(file=>file.path)).catch(()=>{});
+    if (!postSaved && uploaded.length) await remote.bucket.remove(uploaded.map(file=>file.path)).catch(()=>{});
     throw error;
   }
   if (replaceAttachments || attachmentPlan) {

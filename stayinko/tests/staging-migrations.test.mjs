@@ -245,18 +245,98 @@ test('a fresh isolated database supports the core flows and enforces account bou
     await assert.rejects(createRoom([{path:roomAuthor+'/video.mp4',type:'video/mp4'}]),{code:'PT422'});
     const {rows:[room]} = await createRoom(roomPhotos);
     assert.equal(room.edited_at,null);
+    // 기획 v2: 방 글은 증빙 확인 전 비공개다.
+    const roomStatus = async () => (await db.query(
+      'select status,review_note from public.my_room_post_review_statuses($1)',[[room.id]],
+    )).rows[0];
+    assert.deepEqual(await roomStatus(),{status:'evidence_needed',review_note:null});
+    await setActor(null);
+    assert.deepEqual((await db.query("select id from public.search_community_feed('Photo order fixture','housing')")).rows,[]);
+    await setActor(outsider);
+    assert.equal((await db.query('select id from public.community_posts where id=$1',[room.id])).rows.length,0);
+    await assert.rejects(db.query('select * from public.operator_room_post_reviews()'),{code:'42501'});
+    const roomEvidence = roomAuthor+'/lease.pdf';
+    await assert.rejects(
+      db.query('select public.submit_room_post_review($1,$2,$3,true)',[room.id,roomEvidence,'lease']),
+      {code:'42501'},
+    );
+    await setActor(roomAuthor);
+    await assert.rejects(
+      db.query('select public.submit_room_post_review($1,$2,$3,false)',[room.id,roomEvidence,'lease']),
+      {code:'PT422'},
+    );
+    await assert.rejects(
+      db.query('select public.submit_room_post_review($1,$2,$3,true)',[room.id,roomEvidence,'lease']),
+      {code:'22023'},
+    );
+    await db.exec('reset role');
+    await db.query("insert into storage.objects(bucket_id,name) values('housing-documents',$1)",[roomEvidence]);
+    await setActor(roomAuthor);
+    await db.query('select public.submit_room_post_review($1,$2,$3,true)',[room.id,roomEvidence,'lease']);
+    assert.deepEqual(await roomStatus(),{status:'pending',review_note:null});
+    await setActor(outsider);
+    assert.equal((await db.query('select name from storage.objects where name=$1',[roomEvidence])).rows.length,0);
+    await assert.rejects(
+      db.query('select public.operator_decide_room_post_review($1,$2,$3,true)',[room.id,roomEvidence,'x']),
+      {code:'42501'},
+    );
+    await setActor(host);
+    assert.equal((await db.query('select name from storage.objects where name=$1',[roomEvidence])).rows.length,1);
+    const roomRevision = async () => (await db.query(
+      'select revision from public.operator_room_post_reviews() where id=$1',[room.id],
+    )).rows[0]?.revision;
+    await assert.rejects(
+      db.query('select public.operator_decide_room_post_review($1,$2,$3,false,$4)',
+        [room.id,roomEvidence,await roomRevision(),'no']),
+      {code:'22023'},
+    );
+    assert.equal((await db.query(
+      'select public.operator_decide_room_post_review($1,$2,$3,false,$4) ok',
+      [room.id,roomEvidence,await roomRevision(),'Please attach a clearer lease document.'],
+    )).rows[0].ok,true);
+    await setActor(roomAuthor);
+    assert.deepEqual(await roomStatus(),
+      {status:'rejected',review_note:'Please attach a clearer lease document.'});
+    await setActor(null);
+    assert.deepEqual((await db.query("select id from public.search_community_feed('Photo order fixture','housing')")).rows,[]);
+    await setActor(roomAuthor);
+    await db.query('select public.submit_room_post_review($1,$2,$3,true)',[room.id,roomEvidence,'lease']);
+    await setActor(host);
+    assert.equal((await db.query(
+      'select public.operator_decide_room_post_review($1,$2,$3,true) ok',
+      [room.id,roomEvidence,await roomRevision()],
+    )).rows[0].ok,true);
+    assert.deepEqual((await db.query(
+      "select outcome from public.operator_activity_log('room_post_review') where reference_id=$1",
+      [room.id],
+    )).rows.map(row=>row.outcome).sort(),['approved','rejected']);
+    await setActor(roomAuthor);
+    assert.deepEqual(await roomStatus(),{status:'approved',review_note:null});
     const reversed = roomPhotos.slice().reverse();
-    const editRoom = status => db.query(
+    const editRoom = (status,overrides={}) => db.query(
       'update public.community_posts set post_details=$1,media=$2 where id=$3 returning edited_at,media',
-      [JSON.stringify({...roomDetails,status}),JSON.stringify(reversed),room.id],
+      [JSON.stringify({...roomDetails,status,...overrides}),JSON.stringify(reversed),room.id],
     );
     const {rows:[reserved]} = await editRoom('reserved');
     assert(reserved.edited_at);
     assert.deepEqual(reserved.media,reversed);
     await setActor(null);
     assert.deepEqual((await db.query("select id from public.search_community_feed('Photo order fixture','housing')")).rows,[{id:room.id}]);
+    // 월세가 바뀌면 다시 확인 대기 상태가 되고 공개 목록에서 빠진다.
     await setActor(roomAuthor);
-    await editRoom('taken');
+    await editRoom('reserved',{rent:550000});
+    assert.equal((await roomStatus()).status,'pending');
+    await setActor(null);
+    assert.deepEqual((await db.query("select id from public.search_community_feed('Photo order fixture','housing')")).rows,[]);
+    await setActor(roomAuthor);
+    await db.query('select public.submit_room_post_review($1,$2,$3,true)',[room.id,roomEvidence,'lease']);
+    await setActor(host);
+    assert.equal((await db.query(
+      'select public.operator_decide_room_post_review($1,$2,$3,true) ok',
+      [room.id,roomEvidence,await roomRevision()],
+    )).rows[0].ok,true);
+    await setActor(roomAuthor);
+    await editRoom('taken',{rent:550000});
     assert.deepEqual((await db.query("select id from public.search_community_feed('Photo order fixture')")).rows,[]);
     assert.equal((await db.query('select id from public.community_posts where id=$1',[room.id])).rows.length,1);
     await db.query('delete from public.community_posts where id=$1',[room.id]);

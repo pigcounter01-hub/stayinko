@@ -28,7 +28,7 @@ export async function mountOperator(container) {
 
   const selectedQueue = new URLSearchParams(location.search).get('queue');
   const housing = selectedQueue === 'housing';
-  const dashboard = !['help','housing','deletions','members','partnerships','activity','reports','reviews','photos','errors'].includes(selectedQueue);
+  const dashboard = !['help','housing','deletions','members','partnerships','activity','reports','reviews','room-reviews','photos','errors'].includes(selectedQueue);
   const deletions = selectedQueue === 'deletions';
   const members = selectedQueue === 'members';
   const partnerships = selectedQueue === 'partnerships';
@@ -49,6 +49,7 @@ export async function mountOperator(container) {
     ['신고 관리','/operator/?queue=reports',reports,'⚑'],
     ['커뮤니티 사진 심사','/operator/?queue=photos',selectedQueue==='photos','▧'],
     ['숙소 심사','/operator/?queue=reviews',reviews,'⌂'],
+    ['방 글 증빙 심사','/operator/?queue=room-reviews',selectedQueue==='room-reviews','▣'],
     ['Help 요청','/operator/?queue=help',selectedQueue==='help','?'],
     ['주거 문의','/operator/?queue=housing',housing,'▤'],
     ['회원 관리','/operator/?queue=members',members,'♙'],
@@ -183,6 +184,12 @@ export async function mountOperator(container) {
     results.remove();
     const {mountListingReview} = await import('./listing-review.js');
     return mountListingReview(container,client,status);
+  }
+  if (selectedQueue === 'room-reviews') {
+    controls.remove();
+    results.remove();
+    const {mountRoomPostReview} = await import('./room-post-review.js');
+    return mountRoomPostReview(container,client,status);
   }
   if (reports) {
     controls.remove();
