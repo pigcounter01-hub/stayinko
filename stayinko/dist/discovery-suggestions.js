@@ -12,7 +12,7 @@ export async function mountDiscoverySuggestions(container,language) {
   const heading = document.createElement('h2');
   heading.textContent = t('Suggested for you');
   container.append(heading);
-  if (!data.members.length && !data.meetups.length) {
+  if (!data.members.length) {
     const notice = document.createElement('p');
     notice.textContent = t('Add a city and interests to see more relevant suggestions.');
     const profile = document.createElement('a');
@@ -20,7 +20,7 @@ export async function mountDiscoverySuggestions(container,language) {
     profile.textContent = t('Profile settings');
     container.append(notice,profile);
   }
-  for (const [label,rows] of [[t('Members'),data.members],[t('Meetups'),data.meetups]]) {
+  for (const [label,rows] of [[t('Members'),data.members]]) {
     if (!rows.length) continue;
     const title = document.createElement('h3');
     title.textContent = label;
@@ -28,8 +28,8 @@ export async function mountDiscoverySuggestions(container,language) {
     for (const row of rows) {
       const item = document.createElement('li');
       const link = document.createElement('a');
-      link.href = row.nickname ? '/profile/?member='+encodeURIComponent(row.nickname) : '/meetups/?id='+encodeURIComponent(row.id);
-      link.textContent = row.nickname || row.title;
+      link.href = '/profile/?member='+encodeURIComponent(row.nickname);
+      link.textContent = row.nickname;
       const topics = row.topics || (row.match_topic ? [row.match_topic] : []);
       const reasons = [];
       if (row.same_city) reasons.push(t('Same city'));

@@ -22,6 +22,14 @@ const sectionByPath = {
   '/profile':'profile', '/partnerships':'profile', '/invite':'profile', '/install':'profile', '/meetups':'home', '/challenges':'home', '/help/status':'community',
 };
 const currentSection = sectionByPath[path];
+// 기획 v2 첫 버전 제외 범위(모임·챌린지·브랜드 제휴·예약)는 진입점을 숨긴다.
+// 정적 레이아웃이 경로별 index.html에 복제돼 있어 공통 스크립트에서 한 번에 숨긴다.
+for (const item of document.querySelectorAll('a[href^="/meetups"],a[href^="/challenges"],a[href^="/partnerships"],a[href^="/reservations"]')) {
+  if (!content.contains(item)) item.hidden = true;
+}
+for (const item of document.querySelectorAll('a[href^="/concierge"]')) {
+  if (!content.contains(item)) item.href = '/community/?cat=help-wanted';
+}
 for (const item of document.querySelectorAll('[data-nav]')) {
   if (item.dataset.nav !== currentSection) continue;
   item.setAttribute('aria-current', item.getAttribute('href').replace(/\/$/,'') === path.replace(/\/$/,'') ? 'page' : 'location');
@@ -296,7 +304,6 @@ function postFeed(items, {manage = false, cards = false, badges = false, photoGr
       </div>
       ${!homeCard && canReport ? `<button class="button outline" type="button" data-report-kind="post" data-report-id="${id}">${t('Report post')}</button>` : ''}
       ${badges && group==='housing' && params.get('post')===post.id ? `<p class="card">${t('Never send a deposit before seeing the room and signing a contract.')}</p>` : ''}
-      ${badges && group==='help-wanted'  && params.get('post')===post.id ? `<p class="card"><a class="quiet-link" href="/concierge/#help-request">${t('Need a guaranteed helper? Book local help →')}</a></p>` : ''}
       ${badges && post.shared && ['request','offer'].includes(post.post_details?.kind) && params.get('post')===post.id ? `<div data-help-reviews="${id}"></div>` : ''}
       <p data-reaction-status role="status"></p>
       ${manage && post.shared ? `<details class="post-comments" id="thread-${id}" data-shared-replies="${id}">
@@ -356,7 +363,7 @@ function discover() {
   const sort = params.get('sort') === 'oldest' ? 'oldest' : 'newest';
   const homes = listings().filter(item =>
     (!city || item.city === city) && matchesKeyword(term, item.name, item.city, item.description, item.university, item.station));
-  return section(title(t('Search StayInKo'),t('Find posts, members, challenges and housing.')) + discoveryForm(keyword,{category,city,sort,interest:params.get('interest')})) +
+  return section(title(t('Search StayInKo'),t('Find posts, members and housing.')) + discoveryForm(keyword,{category,city,sort,interest:params.get('interest')})) +
     (!params.has('keyword') ? section(`<div data-discovery-suggestions lang="${language}" hidden></div>`) : '') +
     section(`<div data-explore-search lang="${language}"><p data-explore-status role="status">${t('Searching…')}</p><div data-search-housing hidden>${homes.map(item=>
       `<li><p class="post-meta"><strong class="chip">${t('Housing')} · ${t('Verified stay')}</strong></p><a href="/community/?cat=housing&amp;listing=${encodeURIComponent(item.id)}#listing-${encodeURIComponent(item.id)}">${escape(item.name)}</a><p>${escape(item.city)} · ₩${Number(item.price).toLocaleString()}/month</p></li>`).join('')}</div></div>`,'surface');
@@ -401,7 +408,7 @@ function arrivalGuide() {
   </div>
   <div class="arrival-list">${cards.map(([id,name,description,action])=>`<article class="card arrival-card">
     <span class="guide-icon">${guideIcon(id)}</span><div><h2>${name}</h2><p>${description}</p>
-    ${link('/concierge/?service='+id+'#help-request',action,'outline')}</div>
+    ${link('/community/?cat=help-wanted',action,'outline')}</div>
   </article>`).join('')}</div>`);
 }
 
@@ -627,7 +634,7 @@ function communityEditor(kind = null) {
     <form class="form" data-mode="posts" data-post-kind="${kind}" data-id="${escape(editing?.id)}" data-quote-id="${escape(quote?.id)}">
       ${quote ? quotedPost(quote) : ''}
       ${kind === 'room' ? `<p>${t('Your room post stays private until an operator checks your evidence. It becomes public after approval.')}</p>` : ''}
-      ${kind === 'request' ? `<p>${t('This post is public and other members can answer. For a private booking with an operator,')} <a class="quiet-link" href="/concierge/#help-request">${t('book local help')}</a>.</p>` : ''}
+      ${kind === 'request' ? `<p>${t('This post is public and other members can answer.')}</p>` : ''}
       ${fields[kind]()}
       <label>${t(bodyLabel[kind])}<textarea name="body" maxlength="4000" rows="5"${quote ? '' : ' required'}>${escape(editing?.body)}</textarea></label>
       <button class="button">${t(editing ? 'Save changes' : 'Publish post')}</button>
@@ -715,7 +722,7 @@ function renderCommunityFeed() {
   for (const post of foundPosts) {
     const [group,label] = communityPostKind(post);
     const details = post.post_details || {};
-    if (!linkedPost && samplePosts.some(sample=>sample.id===post.id)) continue;
+    if (!linkedPost && (post.sponsored || samplePosts.some(sample=>sample.id===post.id))) continue;
     if (linkedListing || (linkedPost ? post.id !== linkedPost : category !== 'all' && group !== category)) continue;
     const roomKind = details.kind || (post.topic==='Looking for a room' ? 'looking' : post.topic==='Offering a room' ? 'room' : '');
     if (!linkedPost && details.status==='taken') continue;
@@ -783,7 +790,7 @@ function homeFeedMode() {
 
 function homePage() {
   if (params.has('post') || params.has('category') || homeFeedMode()) return feedPage();
-  const latest = sharedPosts.filter(post=>post.post_details?.status!=='taken')
+  const latest = sharedPosts.filter(post=>!post.sponsored && post.post_details?.status!=='taken')
     .sort((first,second)=>second.createdAt.localeCompare(first.createdAt));
   return section(`<div class="community-layout community-timeline" lang="${language}">
     <h1>${t('Latest posts')}</h1>
@@ -800,7 +807,7 @@ function feedPage() {
   const linkedPost = path === '/' ? params.get('post') : null;
   const all = linkedPost ? sharedPosts.filter(post=>post.id === linkedPost) : mode ? sharedPosts : posts().filter(post=>!samplePosts.some(sample=>sample.id===post.id));
   const category = params.get('category');
-  const filtered = all.filter(post => !category || (post.category || 'General') === category).reverse();
+  const filtered = all.filter(post => !post.sponsored && (!category || (post.category || 'General') === category)).reverse();
   const filters = [['', t('All posts')], ...postCategories.map(value => [value, t(value)])];
   const filterLink = value => {
     const query = new URLSearchParams();
@@ -821,7 +828,7 @@ function feedPage() {
       ${following ? `<p>${t("Log in and follow a member to see their posts here.")}</p>` : ''}
       <nav class="post-filters" aria-label="${t('Post categories')}">${filters.map(([value,label]) =>
         `<a class="chip" ${(category || '') === value ? 'aria-current="page"' : ''} href="${escape(filterLink(value))}">${escape(label)}</a>`) .join('')}</nav>
-    <div class="home-feed-tools"><h3>${category ? escape(t(category)) : t('Latest records')}</h3><a class="quiet-link" href="/community/">${t('Search posts')}</a> <a class="quiet-link" href="/challenges/">${t('Challenges')}</a> <a class="quiet-link" href="/meetups/">${t('Meetups')}</a></div>
+    <div class="home-feed-tools"><h3>${category ? escape(t(category)) : t('Latest records')}</h3><a class="quiet-link" href="/community/">${t('Search posts')}</a></div>
     <div class="community-feed">${filtered.length ? postFeed(filtered,{manage:true,cards:true}) : `<div class="empty">${linkedPost ? t('This post is unavailable or has been removed.') : mode === 'interests' ? t('No matching posts. Log in and choose interests in your profile, or browse Latest.') : t('No posts in this category yet.')}</div>`}</div>
   </div>`);
 }
@@ -851,7 +858,7 @@ function host() {
   </article>`).join('');
   const legacy = read('stayinko-listings');
   const legacyNotice = legacy.length ? `<p>${legacy.length} older listing(s) are saved in this browser. Publish a new listing to share it.</p>` : '';
-  return section(title('Host Dashboard','Manage the listings you publish.') + link('/host/properties/new/','List your home') + link('/reservations/','Reservations','outline') + legacyNotice +
+  return section(title('Host Dashboard','Manage the listings you publish.') + link('/host/properties/new/','List your home') + legacyNotice +
     (cards ? `<div class="grid">${cards}</div>` : '<p class="empty">You have no listings yet.</p>') +
     (read('stayinko-stay-inquiries').length ? inquiryTracker() : ''));
 }
@@ -899,7 +906,6 @@ function property() {
     <p>${escape(item.description)}</p><div class="buttons">
     <button class="button outline" type="button" data-report-kind="listing" data-report-id="${escape(item.id)}">${t('Report listing')}</button>
     <button class="button" data-favorite="${escape(item.id)}">${read('stayinko-favorites').includes(item.id) ? t('Remove saved stay') : t('Save this stay')}</button>
-    ${link('/reservations/?listing='+encodeURIComponent(item.id),t('Request reservation'),'outline')}
     ${link('/messages/?listing='+encodeURIComponent(item.id),t('Message host'),'outline')}
     </div></div>`);
 }
@@ -998,8 +1004,6 @@ function myPage() {
     + `<h2 class="my-section-title">${t('My activity')}</h2><nav class="my-menu" aria-label="${t('My activity')}">
       <a href="#my-records">${t('My posts')}${myRecords.length ? `<span class="my-count">${myRecords.length}</span>` : ''}</a>
       <a href="#my-saved">${t('Saved rooms & posts')}${savedPosts.length + savedListings.length ? `<span class="my-count">${savedPosts.length + savedListings.length}</span>` : ''}</a>
-      <a href="#help-references">${t('Help requests')}</a>
-      <a href="/reservations/">${t('Room inquiries & bookings')}</a>
       <a href="/messages/">${t('Messages')}</a>
       <a href="/alerts/">${t('Notifications')}</a></nav>`
     + `<div class="my-supplier"><h2>${t('Earn by helping newcomers')}</h2><p>${t('Offer hospital, paperwork, or translation help. Set your price and area.')}</p><a class="button" href="/community/?cat=help&compose=offer">${t('Become a helper')}</a></div>`
@@ -1008,20 +1012,21 @@ function myPage() {
       <a href="/host">${t('My listings')}</a>
       <a href="/install/">${t('Install app')}</a>
       <a href="/invite/">${t('Invite a friend')}</a>
-      <a href="/partnerships/">${t('Brand partnerships')}</a></nav>` +
+</nav>` +
     `<form class="form account-form" data-auth="logout" method="post" hidden><fieldset disabled><p>${t('Signed in as')} <strong data-session-email></strong></p><button class="button outline">${t('Log out')}</button></fieldset><output aria-live="polite"></output></form><section data-account-deletion hidden>
       <h3>${t('Account deletion')}</h3>
       <button type="button" class="button outline" disabled>${t('Request account deletion')}</button>
       <output aria-live="polite"></output>
-    </section><div class="buttons">${link('/login',t('Log in'),'outline')}${link('/signup',t('Create account'),'outline')}${link('/profile/',t('Profile settings'),'outline')}${link('/install/',t('Install app'),'outline')}${link('/invite/',t('Invite a friend'),'outline')}${link('/partnerships/',t('Brand partnerships'),'outline')}${link('/host',t('My listings'),'outline')}${link('/messages/',t('Messages'),'outline')}${link('/reservations/',t('Reservations'),'outline')}${link('/alerts/',t('Notifications'),'outline')}</div>`) +
-    section(`<div data-my-premium hidden><h2>${t('Premium access')}</h2><p></p></div>`) +
-    section(`<div data-my-activity lang="${language}"><div data-pending-invite></div><h2>${t('My activity')}</h2><output aria-live="polite">${t('Loading activities…')}</output></div>`) +
-    section(`<div id="help-references" data-help-references>${title('Help request references','Reference numbers saved on this browser.')}<div data-reference-list><p class="empty">Your reference will appear here after you submit a Help request.</p></div></div>`) + helpStatusPage() +
-    section(`<div id="help-activity">${title('Demo Help history','Demo activity on this device.')}<div id="help-activity-list">${helpActivity()}</div><p id="help-activity-status" role="status"></p></div>`, 'surface') +
+    </section><div class="buttons">${link('/login',t('Log in'),'outline')}${link('/signup',t('Create account'),'outline')}${link('/profile/',t('Profile settings'),'outline')}${link('/install/',t('Install app'),'outline')}${link('/invite/',t('Invite a friend'),'outline')}${link('/host',t('My listings'),'outline')}${link('/messages/',t('Messages'),'outline')}${link('/alerts/',t('Notifications'),'outline')}</div>`) +
     section(`<div id="my-records">`+title(t('My records')) + (myRecords.length ? postFeed(myRecords,{manage:true}) : '<div class="empty">No records yet.</div>')+'</div>', 'surface') +
     section(`<div id="my-saved">`+title(t('Saved')) + (savedListings.length || savedPosts.length
       ? savedListings.map(communityListingCard).join('') + (savedPosts.length ? postFeed(savedPosts,{badges:true}) : '')
       : `<div class="empty">${t('No saved posts yet.')}</div>`)+'</div>','surface');
+}
+
+function comingSoon() {
+  return section(title(t('Coming soon'),t('This feature is not available yet. Browse rooms, help and community posts instead.'))
+    + '<div class="buttons">' + link('/community/',t('Community')) + link('/',t('Home'),'outline') + '</div>');
 }
 
 function missing() {
@@ -1051,15 +1056,7 @@ const routes = {
       <button class="button" type="submit">Save profile</button>
     </form>
   </div>`),
-  '/partnerships': () => section(`<div class="narrow" data-partnerships>
-    ${title(t('Brand partnerships'),t('Propose a collaboration. We use your account email to follow up.'))}
-    <output aria-live="polite"></output>
-    <form class="form" hidden>
-      <label>${t('Brand name')}<input name="brand" minlength="2" maxlength="80" required></label>
-      <label>${t('Collaboration proposal')}<textarea name="proposal" rows="5" minlength="20" maxlength="2000" required></textarea></label>
-      <button class="button">${t('Submit proposal')}</button>
-    </form><ul data-proposals></ul>
-  </div>`),
+  '/partnerships': comingSoon,
   '/invite': () => section(`<div class="narrow" data-friend-invite lang="${language}">
     ${title(t('Invite a friend'))}
     <button class="button outline" type="button" hidden>${t('Get my invite link')}</button>
@@ -1075,24 +1072,11 @@ const routes = {
       <p>On Android or desktop, open your browser menu and choose Install app or Add to Home screen if available.</p>
     </details>
   </div>`),
-  '/meetups': () => section(`<div class="narrow" data-meetups lang="${language}">
-    ${title(t('Meetups'),t('Find groups or organize a meetup.'))}
-    <output aria-live="polite">${t('Loading…')}</output>
-    <form class="form card" hidden>
-      <label>${t('Meetup name')}<input name="title" maxlength="100" required></label>
-      <label>${t('City')}<input name="city" maxlength="60" required></label>
-      <label>${t('Description')}<textarea name="description" maxlength="1000" required></textarea></label>
-      <label>${t('Meetup topic')}<select name="topic"><option value="">${t('Choose a topic (optional)')}</option>${options(['Food','Travel','Housing','Local help','Language','Culture','Outdoors','Community'].map(value=>[value,t(value)]))}</select></label>
-      <label>${t('Membership')}<select name="admission"><option value="open">${t('Open to join')}</option><option value="approval">${t('Organizer approval required')}</option></select></label>
-      <button class="button">${t('Create meetup')}</button>
-    </form>
-    <div data-meetup-list></div>
-  </div>`),
-  '/challenges': () => section(`<div class="narrow" data-challenges lang="${language}">${title(t('Challenges'),t('Build a daily habit during your stay.'))}<output aria-live="polite">${t('Loading…')}</output></div>`),
-  '/': homePage, '/arrival-guide':arrivalGuide, '/alerts':()=>section(`<div class="narrow" data-member-alerts>${title('Notifications','Messages, community activity and meetup updates.')}<output aria-live="polite">Loading…</output></div>`), '/my':myPage, '/discover': discover, '/messages': () => section(`<div class="narrow" data-listing-messages>${title('Messages','Private conversations about housing listings.')}<p><a href="/direct-messages/">Member messages</a></p><output aria-live="polite">Loading…</output></div>`), '/concierge': concierge, '/community': communityPage,
-  '/host': host, '/host/properties/new': newProperty, '/property': property,
+  '/meetups': comingSoon,
+  '/challenges': comingSoon,
+  '/': homePage, '/arrival-guide':arrivalGuide, '/alerts':()=>section(`<div class="narrow" data-member-alerts>${title('Notifications','Messages and community activity.')}<output aria-live="polite">Loading…</output></div>`), '/my':myPage, '/discover': discover, '/messages': () => section(`<div class="narrow" data-listing-messages>${title('Messages','Private conversations about housing listings.')}<p><a href="/direct-messages/">Member messages</a></p><output aria-live="polite">Loading…</output></div>`), '/concierge': comingSoon, '/community': communityPage,
+  '/host': host, '/host/properties/new': newProperty, '/property': property, '/reservations': comingSoon,
   '/mypage': myPage, '/login': () => account(false), '/signup': () => account(true),
-  '/reservations': () => section(`<div class="narrow" data-reservations>${title('Reservations','Request a stay or manage a request. No payment is collected here.')}<output aria-live="polite">Loading…</output></div>`),
 
   '/operator/login':operatorLoginPage,
   '/operator': () => params.get('demo')==='1' ? section(`<div class="operator-shell operator-console" lang="ko">
@@ -1193,7 +1177,6 @@ if ((alertPage || alertPreview) && !(path === '/operator' && params.get('demo')=
 }).catch(() => {
   if (alertPage) alertPage.querySelector('output').textContent = 'Notifications are temporarily unavailable.';
 });
-const reservations = content.querySelector('[data-reservations]');
 if (reservations) import('/listing-reservations.js').then(module => module.mountReservations(reservations,params)).catch(() => {
   reservations.querySelector('output').textContent = 'Reservations could not load. Refresh to try again.';
 });
@@ -1212,20 +1195,6 @@ if (invite || pendingInvite) import('/friend-invites.js').then(module=>{
   if (invite) return module.mountFriendInvite(invite,language);
 }).catch(()=>{
   if (invite) invite.querySelector('output').textContent = t('Invitations are temporarily unavailable.');
-});
-const premium = content.querySelector('[data-my-premium]');
-if (premium) import('/premium-access.js').then(module=>module.mountPremiumAccess(premium,language)).catch(()=>{
-  premium.querySelector('p').textContent = t('Could not load premium access.');
-  premium.hidden = false;
-});
-const activity = content.querySelector('[data-my-activity]');
-if (activity) import('/my-activity.js').then(module=>module.mountMyActivity(activity,language)).catch(()=>{
-  activity.querySelector('output').textContent = t('Activities could not load. Refresh to try again.');
-});
-const references = content.querySelector('[data-help-references]');
-if (references) import('/help-receipts.js').then(module => {
-  module.mountReferences(references);
-  if (location.hash === '#help-references') references.scrollIntoView();
 });
 
 const statusPage = content.querySelector('[data-help-status]');
@@ -1260,7 +1229,7 @@ const operator = content.querySelector('[data-help-operator]');
 if (operator) import('/help-operator.js').then(module => module.mountOperator(operator)).catch(() => {
   operator.querySelector('output').textContent = '운영 서버에 연결하지 못했습니다.';
 });
-if (path === '/concierge') {
+if (path === '/concierge' && content.querySelector('[data-help-production]')) {
   const production = content.querySelector('[data-help-production]');
   if (production) import('/help-intake.js').then(module => module.mountIntake(production, content.querySelector('[data-help-demo]'), params.get('service'))).catch(() => { production.textContent = 'The Help request form is temporarily unavailable.'; });
 }
