@@ -108,3 +108,8 @@
 - 방·도움·커뮤니티, 메시지 문의, 저장, 알림, 신고, 운영자 화면은 유지했다. 매물 상세에서는 예약 요청만 숨기고 호스트 메시지 문의는 남겼다.
 - 정적 레이아웃이 경로별 index.html에 복제돼 있어, 공통 스크립트(app.js)에서 제외 경로 링크를 숨기고 concierge 링크는 Community 도움 게시판으로 돌린다.
 - 소스 검사 테스트(tests/hidden-scope.test.mjs)와 수정한 JS 문법 검사를 통과했다. 모바일 375px·390px에서 홈·Community·My 메뉴와 준비 중 화면, 실제 계정으로 숨김 후 핵심 흐름 확인은 남아 있다.
+
+## Cloudflare Pages 이전 준비
+
+- ChatGPT Sites에서 Cloudflare Pages로 호스팅을 옮기기 위해, Sites가 제공하던 공개 인증 설정을 `dist/auth-config.json`에 기록하고(공개용 publishableKey만 포함, 비밀 키 없음), `dist/_headers`로 해당 파일에 `Cache-Control: no-store`를 지정했다.
+- 남은 확인: Cloudflare Pages 프로젝트 연결(루트 `stayinko`, 출력 `dist`) 후 새 도메인에서 홈·로그인·글쓰기 흐름 확인, Supabase 인증 설정에 새 도메인 리디렉션 주소 추가, 배포 후 auth-config.json이 캐시 없이 제공되는지 확인.
