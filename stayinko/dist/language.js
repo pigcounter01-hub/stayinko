@@ -1,5 +1,17 @@
 const storageKey = 'stayinko-interface-language';
 const korean = {
+  "Email verified":"이메일 인증 완료",
+  "Help reviews":"도움 후기",
+  "No reviews yet.":"아직 후기가 없습니다.",
+  "Reviews are unavailable right now.":"지금은 후기를 불러올 수 없습니다.",
+  "Leave a review":"후기 남기기",
+  "Who helped you?":"누가 도와주셨나요?",
+  "Rating":"평점",
+  "Review (optional)":"후기 (선택)",
+  "Submit review":"후기 등록",
+  "You already reviewed this help post.":"이미 이 도움 글에 후기를 남겼습니다.",
+  "Could not submit your review. Reply on the help post first, then try again.":"후기를 등록하지 못했습니다. 먼저 도움 글에 댓글을 남긴 뒤 다시 시도해 주세요.",
+  "Thanks for your review.":"후기를 남겨 주셔서 감사합니다.",
   "Evidence type":"증빙 종류",
   "Lease contract":"임대계약서",
   "Business registration":"사업자등록",

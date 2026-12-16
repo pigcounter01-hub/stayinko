@@ -934,3 +934,7 @@ a.operator-stat:hover,a.operator-stat:focus-visible{border-color:var(--primary)}
 .board-row h2{margin:.15rem 0;font-size:1rem;overflow-wrap:anywhere}
 .board-row p{margin:0}
 .board-row-meta{color:var(--muted);font-size:.82rem;overflow-wrap:anywhere}
+.trust-badge{padding:.15rem .5rem;font-size:.68rem}
+.member-trust{font-weight:600}
+.help-review{margin:.5rem 0}
+.help-review small{display:block;color:var(--muted)}

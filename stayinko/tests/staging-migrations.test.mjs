@@ -1369,3 +1369,108 @@ test('room post evidence review applies without the earlier optional objects',as
     await db.close();
   }
 });
+
+// 운영 DB처럼 member_profiles 등이 없는 최소 환경에서도 028000이 적용되고,
+// 인증 배지는 auth.users 기준으로만 판단되며 후기 규칙이 강제돼야 한다.
+test('email badge and help reviews enforce trust boundaries',async ()=>{
+  const db = new PGlite();
+  const helper = '11111111-1111-4111-8111-111111111111';
+  const requester = '22222222-2222-4222-8222-222222222222';
+  const outsider = '33333333-3333-4333-8333-333333333333';
+  try {
+    await db.exec(`
+      create role anon;
+      create role authenticated;
+      create schema auth;
+      create table auth.users(id uuid primary key,email_confirmed_at timestamptz);
+      create function auth.uid() returns uuid language sql stable
+      as 'select nullif(current_setting(''request.jwt.claim.sub'',true),'''')::uuid';
+      grant usage on schema auth to authenticated,anon;
+      create table public.community_posts(
+        id uuid primary key default gen_random_uuid(),
+        author_id uuid not null default auth.uid(),
+        subject text,body text,post_details jsonb not null default '{}',
+        moderation_hidden boolean not null default false);
+      alter table public.community_posts enable row level security;
+      create policy "Members can read community posts" on public.community_posts
+        for select to anon,authenticated using (not moderation_hidden);
+      create policy "Members insert own posts" on public.community_posts
+        for insert to authenticated with check (author_id=auth.uid());
+      grant select,insert,update on public.community_posts to anon,authenticated;
+    `);
+    await db.query(
+      'insert into auth.users(id,email_confirmed_at) values($1,now()),($2,null),($3,now())',
+      [helper,requester,outsider]);
+    const migration = await readFile(
+      new URL('20261213028000_email_badge_help_reviews.sql',migrations),'utf8');
+    await db.exec(migration);
+    await db.exec(migration);
+
+    async function setActor(id) {
+      await db.exec(id ? 'set role authenticated' : 'set role anon');
+      await db.query("select set_config('request.jwt.claim.sub',$1,false)",[id || '']);
+    }
+    // 배지는 서버 데이터 기준: 인증한 helper만 true, requester는 false.
+    await setActor(null);
+    const trust = await db.query(
+      'select member_id,email_verified,review_count from public.member_trust($1) order by member_id',
+      [[helper,requester,outsider]]);
+    assert.deepEqual(trust.rows.map(row=>[row.member_id,row.email_verified,row.review_count]),[
+      [helper,true,0],[requester,false,0],[outsider,true,0],
+    ]);
+
+    await setActor(helper);
+    const offer = (await db.query(
+      `insert into public.community_posts(subject,body,post_details)
+       values('Help offered','Body','{"kind":"offer","service":"translate","region":"Seoul"}')
+       returning id`)).rows[0].id;
+    // 교류 없는 후기와 자기 후기는 거부된다.
+    await setActor(outsider);
+    await assert.rejects(
+      db.query('select public.submit_help_review($1,$2,5,$3)',[offer,helper,'Great']),
+      {code:'42501'});
+    await setActor(helper);
+    await assert.rejects(
+      db.query('select public.submit_help_review($1,$2,5,$3)',[offer,helper,'Self']),
+      {code:'22023'});
+    // 댓글로 교류한 뒤에는 후기를 남길 수 있고, 중복은 거부된다.
+    await setActor(requester);
+    await db.query(
+      "insert into public.community_replies(post_id,body) values($1,'Please help')",[offer]);
+    const candidates = await db.query(
+      'select member_id from public.help_review_candidates($1)',[offer]);
+    assert.deepEqual(candidates.rows.map(row=>row.member_id),[helper]);
+    await db.query('select public.submit_help_review($1,$2,5,$3)',[offer,helper,'Kind and clear']);
+    await assert.rejects(
+      db.query('select public.submit_help_review($1,$2,4,$3)',[offer,helper,'Again']),
+      {code:'23505'});
+    // 타인 명의 직접 삽입은 권한이 없어 거부된다.
+    await assert.rejects(
+      db.query(
+        `insert into public.help_reviews(post_id,reviewer_id,reviewee_id,rating)
+         values($1,$2,$3,5)`,[offer,outsider,helper]));
+
+    // request 글은 작성자가 댓글 단 회원에게만 후기를 남긴다.
+    const request = (await db.query(
+      `insert into public.community_posts(subject,body,post_details)
+       values('Help wanted','Body','{"kind":"request","service":"hospital","region":"Seoul"}')
+       returning id`)).rows[0].id;
+    await setActor(helper);
+    await db.query(
+      "insert into public.community_replies(post_id,body) values($1,'I can help')",[request]);
+    await setActor(requester);
+    await assert.rejects(
+      db.query('select public.submit_help_review($1,$2,5,$3)',[request,outsider,'No reply']),
+      {code:'42501'});
+    await db.query('select public.submit_help_review($1,$2,4,$3)',[request,helper,'Helpful']);
+
+    await setActor(null);
+    const summary = await db.query(
+      'select review_count,average_rating from public.member_trust($1)',[[helper]]);
+    assert.equal(summary.rows[0].review_count,2);
+    assert.equal(Number(summary.rows[0].average_rating),4.5);
+    assert.equal((await db.query('select id from public.help_reviews')).rows.length,2);
+  } finally {
+    await db.close();
+  }
+});
