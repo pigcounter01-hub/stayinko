@@ -1,5 +1,7 @@
 const storageKey = 'stayinko-interface-language';
 const korean = {
+  "No public posts yet.":"아직 공개 게시글이 없습니다.",
+  "Latest posts":"최신 글",
   "My":"마이",
   "Posts":"게시글",
   "Saved":"저장",

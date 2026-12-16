@@ -498,14 +498,17 @@ function postComposer(board, category) {
 
 function communityPage() {
   return section(`<div class="community-layout community-timeline community-stream" lang="${language}">
-    <h1 class="community-photo-heading">${t('New to Korea? Start here.')}</h1>
+    <h1 class="community-photo-heading">${t('Community')}</h1>
     <form class="search" data-community-search>
       <label><span aria-hidden="true">⌕</span><input name="keyword" type="search" maxlength="100" aria-label="${t('Search posts, rooms, help…')}" placeholder="${t('Search posts, rooms, help…')}" value="${escape(params.get('keyword'))}"></label>
       <button class="button">${t('Search')}</button>
     </form>
-    <a class="arrival-shortcut" href="/arrival-guide/"><span class="guide-icon">${guideIcon('compass')}</span><strong>${t('Your first week in Korea')}</strong><span aria-hidden="true">↗</span></a>
-    <nav class="post-filters community-category-scroll" aria-label="${t('Post categories')}">${Object.entries(communityCategories).map(([key,label])=>
-      `<button type="button" class="chip" data-community-category="${key}" aria-pressed="false">${t(label)}</button>`).join('')}</nav>
+    <nav class="post-filters community-category-scroll" aria-label="${t('Post categories')}">${Object.entries(communityCategories)
+      .filter(([key])=>key!=='help-offered')
+      .map(([key,label])=>`<button type="button" class="chip" data-community-category="${key}" aria-pressed="false">${t(key==='help-wanted' ? 'Help' : label)}</button>`).join('')}</nav>
+    <div class="chips" data-help-toggle hidden>
+      ${['help-wanted','help-offered'].map(key=>`<button type="button" class="chip" data-help-view="${key}" aria-pressed="false">${t(communityCategories[key])}</button>`).join('')}
+    </div>
     <form class="filters community-housing-filters" data-community-housing>
       <select name="city" aria-label="${t('City')}"><option value="">${t('All cities')}</option>${cityOptions()}</select>
       <select data-housing-only name="propertyType" aria-label="${t('Property type')}"><option value="">${t('All types')}</option>${typeOptions()}</select>
@@ -516,8 +519,7 @@ function communityPage() {
       ${[['room','Rooms available'],['looking','Looking for a room']].map(([value,label])=>
         `<button type="button" class="chip" data-housing-view="${value}" aria-pressed="false">${t(label)}</button>`).join('')}
     </div>
-    <div class="help-pilot-section" data-community-help hidden><h2>${t('Book local help')}</h2><p>${t('Private booking with a StayInKo operator. To ask other members instead, use Ask the community in the post menu.')}</p>${serviceCards()}</div>
-    <div class="community-feed community-photo-grid" data-community-feed></div>
+    <div class="community-feed" data-community-feed></div>
     <button type="button" class="button compose-trigger community-fab" data-open-composer aria-label="${t('Create a post')}">+</button>
     <dialog id="community-type-sheet" class="post-editor" aria-labelledby="community-type-title">
       <div class="composer-heading"><h2 id="community-type-title">${t('Choose a post type')}</h2><button type="button" class="chip" data-close-composer>${t('Close')}</button></div>
@@ -527,13 +529,15 @@ function communityPage() {
   </div>`);
 }
 
-const composerKinds = {housing:'housing','help-wanted':'request','help-offered':'offer',travel:'travel',
+const composerKinds = {housing:'housing','help-wanted':'help',travel:'travel',
   food:'food',language:'language',beauty:'beauty',qa:'question'};
 
-function communityTypeOptions(housing = false) {
-  const choices = housing
+function communityTypeOptions(board) {
+  const choices = board === 'housing'
     ? [['room','Rooms available'],['looking','Looking for a room']]
-    : Object.entries(composerKinds).map(([category,kind])=>[kind,communityCategories[category]]);
+    : board === 'help'
+      ? [['request','Help Wanted'],['offer','Help Offered']]
+      : Object.entries(composerKinds).map(([category,kind])=>[kind,kind==='help' ? 'Help' : communityCategories[category]]);
   return choices.map(([kind,label])=>`<button type="button" class="button outline" data-post-type="${kind}">${t(label)}</button>`).join('');
 }
 
@@ -624,6 +628,32 @@ function communityListingCard(item) {
   </article>`;
 }
 
+function communityBoardRow(post) {
+  const [group,badge] = communityPostKind(post);
+  const details = post.post_details || {};
+  const place = [post.region,post.area].filter(Boolean).join(' · ');
+  const rate = details.rent ?? details.hourly_price ?? details.budget;
+  const won = Number.isFinite(rate) ? '₩'+rate.toLocaleString(language) : '';
+  const rateLabel = details.rent ? t('Monthly rent (KRW)') : details.hourly_price ? t('Hourly price (KRW)') : t('Budget');
+  const summary = post.subject?.trim() || [...(post.body || '').trim()].slice(0,100).join('') || t('Open post');
+  const date = post.createdAt && new Date(post.createdAt);
+  const dateLabel = date && Number.isFinite(date.valueOf())
+    ? new Intl.DateTimeFormat(language,{dateStyle:'medium'}).format(date) : '';
+  const cover = post.media?.find(file=>file.type?.startsWith('image/') && file.src);
+  return `<article class="board-row">
+    <a href="${escape(communityPostUrl(post))}">
+      ${cover ? `<img src="${escape(cover.src)}" alt="" loading="lazy" referrerpolicy="no-referrer">` : ''}
+      <div>
+        <p class="board-row-meta">${escape(t(communityCategories[group]))} · ${escape(t(badge))}
+          ${post.sponsored ? ' · '+escape(t('Sponsored')) : ''}</p>
+        <h2>${escape(summary)}</h2>
+        <p class="board-row-meta">${escape([place,dateLabel].filter(Boolean).join(' · '))}</p>
+        ${won ? `<p class="price">${escape(rateLabel)} · ${escape(won)}</p>` : ''}
+      </div>
+    </a>
+  </article>`;
+}
+
 function renderCommunityFeed() {
   const feed = content.querySelector('[data-community-feed]');
   if (!feed) return;
@@ -631,7 +661,7 @@ function renderCommunityFeed() {
   const term = (params.get('keyword') || '').trim().toLowerCase();
   const linkedPost = params.get('post') || params.get('edit') || params.get('quote');
   const linkedListing = params.get('listing');
-  feed.classList.toggle('community-photo-grid',!linkedPost && !linkedListing);
+  feed.classList.toggle('community-board-list',!linkedPost && !linkedListing);
   const panel = content.querySelector('[data-community-housing]');
   const housingView = params.get('housingView');
   const housingToggle = content.querySelector('[data-housing-toggle]');
@@ -640,9 +670,14 @@ function renderCommunityFeed() {
     button.setAttribute('aria-pressed',String(button.dataset.housingView===housingView));
   }
   for (const control of panel.querySelectorAll('[data-housing-only]')) control.hidden = category !== 'housing';
-  content.querySelector('[data-community-help]').hidden = category !== 'help-wanted';
+  const helpToggle = content.querySelector('[data-help-toggle]');
+  const isHelp = ['help-wanted','help-offered'].includes(category);
+  helpToggle.hidden = !isHelp;
+  for (const button of helpToggle.querySelectorAll('[data-help-view]')) {
+    button.setAttribute('aria-pressed',String(button.dataset.helpView===category));
+  }
   for (const button of content.querySelectorAll('[data-community-category]')) {
-    button.setAttribute('aria-pressed',String(button.dataset.communityCategory === category));
+    button.setAttribute('aria-pressed',String(button.dataset.communityCategory === (isHelp ? 'help-wanted' : category)));
   }
   for (const name of ['city','propertyType']) panel.elements[name].value = params.get(name) || '';
   for (const name of ['nodeposit','female','university','short']) {
@@ -664,6 +699,7 @@ function renderCommunityFeed() {
   for (const post of foundPosts) {
     const [group,label] = communityPostKind(post);
     const details = post.post_details || {};
+    if (!linkedPost && samplePosts.some(sample=>sample.id===post.id)) continue;
     if (linkedListing || (linkedPost ? post.id !== linkedPost : category !== 'all' && group !== category)) continue;
     const roomKind = details.kind || (post.topic==='Looking for a room' ? 'looking' : post.topic==='Offering a room' ? 'room' : '');
     if (!linkedPost && details.status==='taken') continue;
@@ -671,20 +707,18 @@ function renderCommunityFeed() {
     if (!linkedPost && (!matchesCity(post.region,post.area,details.region,details.where,...(details.regions || [])) || !matchesKeyword(term,group,label,post.category,post.topic,post.subject,post.body,post.region,post.area,...Object.values(details))
         || !housingMatches({city:cityFromNeighborhood(post.region || post.area,cities) || post.region,type:details.women_only ? 'women_only' : details.room_type || post.propertyType || details.propertyType,
           noDeposit:details.deposit === 0,university:details.university || post.university,shortStay:post.shortStay || details.min_months===1}))) continue;
-    const photo = linkedPost ? false : (post.shared ? post.media.filter(file=>file.src) : post.media || [])
-      .some(file=>file.type.startsWith('image/'));
-    const photoSampleOrder = ['sample-study-room','sample-language-night','sample-seoul-salon','sample-night-market'].indexOf(post.id);
-    cards.push({date:post.createdAt || '',photo,sampleOrder:photoSampleOrder < 0 ? 10 : photoSampleOrder,html:postFeed([post],{manage:true,badges:true,photoGrid:!linkedPost})});
+    const html = linkedPost ? postFeed([post],{manage:true,badges:true}) : communityBoardRow(post);
+    cards.push({date:post.createdAt || '',html});
   }
   if (!linkedPost && ['all','housing'].includes(category) && (category!=='housing' || housingView!=='looking')) {
     const foundListings = !linkedListing && term && communitySearchRows?.term === term ? communitySearchRows.listings : listings();
     for (const item of foundListings) {
       if (linkedListing ? item.id !== linkedListing : !matchesCity(item.city) || !housingMatches(item) ||
           !matchesKeyword(term,'housing room available',item.name,item.city,item.description,item.university,item.station)) continue;
-      cards.push({date:item.created_at || '',photo:Boolean(item.photos?.length),sampleOrder:10,html:communityListingCard(item)});
+      cards.push({date:item.created_at || '',html:communityListingCard(item)});
     }
   }
-  const sorted = cards.reverse().sort((a,b)=>Number(b.photo)-Number(a.photo) || b.date.localeCompare(a.date) || a.sampleOrder-b.sampleOrder);
+  const sorted = cards.sort((a,b)=>b.date.localeCompare(a.date));
   for (const element of feed.querySelectorAll('[data-media-id][src]')) URL.revokeObjectURL(element.src);
   feed.innerHTML = sorted.length ? sorted.map(item=>item.html).join('') :
     `<div class="empty" role="status">${linkedPost || linkedListing ? t('This post is unavailable or has been removed.') :
@@ -722,67 +756,22 @@ function changeCommunityFilters(update) {
   void refreshCommunitySearch();
 }
 
-let sponsoredPost;
-let homeMeetup;
-
 function homeFeedMode() {
   const mode = params.get('feed');
   return path === '/' && ['following','interests'].includes(mode) ? mode : null;
 }
 
-let homeShowsFeed = params.has('post');
-
-function homeLanding() {
-  const steps = [
-    "Tell us when you arrive and where you'll study or work",
-    'We match you with a verified room — no deposit scams',
-    'A local helps you settle in: ARC, bank, phone, hospital',
-  ];
-  const helpLabels = ['Hospital visit','Airport pickup','Paperwork & ARC','Translation'];
-  const explore = [['housing','Housing'],['help','Help'],['food','Food']];
-  return section(`<div class="home-landing" lang="${language}">
-    <section class="home-landing-hero" aria-labelledby="home-landing-title">
-      <img class="home-landing-hero-photo" src="/assets/home-korea-hero.webp" alt="" fetchpriority="high" width="1122" height="1402">
-      <h1 id="home-landing-title">${t('New to Korea? Start here.')}</h1>
-    </section>
-    <section class="home-landing-featured" aria-labelledby="home-landing-explore">
-      <div class="home-landing-actions">
-        ${link('/community/?cat=housing',t('Find a room'))}
-        ${link('/community/?cat=help',t('Get local help'),'outline')}
-      </div>
-      <h2 id="home-landing-explore">${t('Explore')}</h2>
-      <div class="home-landing-explore-grid">
-        ${explore.map(([category,label])=>`<a class="card" href="/community/?cat=${category}">
-          <span class="home-explore-photo home-explore-photo-${category}" aria-hidden="true"></span><span>${t(label)}</span>
-        </a>`).join('')}
-      </div>
-    </section>
-    <section class="home-landing-intro card" aria-label="${t('About StayInKo')}">
-      <p class="eyebrow">${t('FOR INTERNATIONAL STUDENTS & NEWCOMERS')}</p>
-      <p class="home-landing-copy">${t('Find a verified room, get help with paperwork, hospital visits, and daily life — from people who actually live here.')}</p>
-      <p class="home-landing-trust">${t('Verified stays · No deposit scams · Help in English')}</p>
-    </section>
-    <section aria-labelledby="home-landing-steps">
-      <h2 id="home-landing-steps">${t('How it works')}</h2>
-      <ol class="home-landing-steps">${steps.map(step=>`<li class="card">${t(step)}</li>`).join('')}</ol>
-    </section>
-    <section aria-labelledby="home-landing-services">
-      <h2 id="home-landing-services">${t('Book local help')}</h2>
-      <div class="home-landing-services">${services.map(([, ,id,price],index)=>`
-        <a class="card" href="/concierge/?service=${id}#help-request">
-          <span class="guide-icon">${guideIcon(id)}</span>
-          <h3>${escape(t(helpLabels[index]))}</h3><span class="help-demo-price">₩${price/1000}k/hr</span>
-        </a>`).join('')}</div>
-    </section>
-    <a class="card home-landing-community" href="/community/">
-      <h2>${t('Ask people who already live here')}</h2>
-      <p>${t('Rooms, neighborhoods, part-time jobs, daily life — real answers in the Community.')}</p>
-    </a>
-  </div>`);
-}
-
 function homePage() {
-  return homeShowsFeed ? feedPage() : homeLanding();
+  if (params.has('post') || params.has('category') || homeFeedMode()) return feedPage();
+  const latest = sharedPosts.filter(post=>post.post_details?.status!=='taken')
+    .sort((first,second)=>second.createdAt.localeCompare(first.createdAt));
+  return section(`<div class="community-layout community-timeline" lang="${language}">
+    <h1>${t('Latest posts')}</h1>
+    <div class="community-feed community-board-list">${latest.length ? latest.map(communityBoardRow).join('') :
+      `<div class="empty" role="status">${communityLoadFailure
+        ? `${t('Could not load posts. Refresh to try again.')} <button type="button" class="button outline" data-retry-load>${t('Try again')}</button>`
+        : `${t('No public posts yet.')} <a class="quiet-link" href="/community/">${t('Community')}</a>`}</div>`}</div>
+  </div>`);
 }
 
 function feedPage() {
@@ -813,13 +802,6 @@ function feedPage() {
       <nav class="post-filters" aria-label="${t('Post categories')}">${filters.map(([value,label]) =>
         `<a class="chip" ${(category || '') === value ? 'aria-current="page"' : ''} href="${escape(filterLink(value))}">${escape(label)}</a>`) .join('')}</nav>
     <div class="home-feed-tools"><h3>${category ? escape(t(category)) : t('Latest records')}</h3><a class="quiet-link" href="/community/">${t('Search posts')}</a> <a class="quiet-link" href="/challenges/">${t('Challenges')}</a> <a class="quiet-link" href="/meetups/">${t('Meetups')}</a></div>
-    ${path === '/' && !linkedPost && homeMeetup ? `<a class="home-meetup card" href="/meetups/?id=${encodeURIComponent(homeMeetup.id)}">
-      <span><small>${t('Meetup')}</small><strong>${escape(homeMeetup.title)}</strong><span>${escape(homeMeetup.city)}</span></span>
-      <span aria-hidden="true">↗</span></a>` : ''}
-    ${path === '/'  && !category && !mode && !linkedPost && sponsoredPost ? `<article class="card sponsored-post">
-      <div class="post-meta"><strong>${t('Sponsored')}</strong><span>${escape(sponsoredPost.brand)}</span></div>
-      <h3>${escape(sponsoredPost.headline)}</h3><p class="post-body">${escape(sponsoredPost.body)}</p>
-    </article>` : ''}
     <div class="community-feed">${filtered.length ? postFeed(filtered,{manage:true,cards:true}) : `<div class="empty">${linkedPost ? t('This post is unavailable or has been removed.') : mode === 'interests' ? t('No matching posts. Log in and choose interests in your profile, or browse Latest.') : t('No posts in this category yet.')}</div>`}</div>
   </div>`);
 }
@@ -1152,69 +1134,8 @@ const loadHousing = async () => {
     listingFailure = true;
   }
 };
-async function loadSponsor() {
-  if (path !== '/' || params.has('post') || params.has('category') || homeFeedMode()) return;
-  try {
-    const {createDataClient} = await import('/auth.js');
-    const client = await createDataClient();
-    if (!client) return;
-    const {data,error} = await client.rpc('latest_sponsored_post').abortSignal(AbortSignal.timeout(2000));
-    if (!error) sponsoredPost = data[0];
-  } catch {
-    // Sponsored content is optional when the data service is unavailable.
-  }
-}
-async function loadHomeOptions() {
-  if (path !== '/') return;
-  const login = document.querySelector('[data-home-login]');
-  const signup = document.querySelector('[data-home-signup]');
-  if (login) login.textContent = t('Log in');
-  if (signup) signup.textContent = t('Sign up');
-  const introduction = document.querySelector('[data-home-intro]');
-  if (introduction) introduction.textContent = t('Find somewhere to stay, ask for local help, and meet people along the way.');
-  for (const link of document.querySelectorAll('[data-home-label]')) link.textContent = t(link.dataset.homeLabel);
-  try {
-    const {createDataClient} = await import('/auth.js');
-    const client = await createDataClient();
-    if (!client) return;
-    const {data,error} = await client.auth.getSession();
-    if (error || !data?.session) return;
-    homeShowsFeed = true;
-    document.body.classList.remove('guest-home');
-    if (login && signup) {
-      login.href = '/my/';
-      login.textContent = t('My');
-      signup.hidden = true;
-    }
-  } catch {
-    // The feed remains available when optional home data cannot load.
-  }
-}
-if (path === '/') {
-  if (!homeShowsFeed) {
-    document.body.classList.add('guest-home');
-    render();
-  }
-  await loadHomeOptions();
-  if (homeShowsFeed) {
-    const loadFeaturedMeetup = async () => {
-      try {
-        const {createDataClient} = await import('/auth.js');
-        const client = await createDataClient();
-        if (!client) return;
-        const {data,error} = await client.from('meetups').select('id,title,city').order('created_at',{ascending:false})
-          .limit(1).abortSignal(AbortSignal.timeout(2000));
-        if (!error) homeMeetup = data?.[0];
-      } catch {
-        // The meetup card is optional.
-      }
-    };
-    await Promise.all([loadCommunity(),loadSponsor(),loadFeaturedMeetup()]);
-  }
-} else {
-  await Promise.all([loadCommunity(),loadHousing()]);
-}
-if (path !== '/' || homeShowsFeed) render();
+await Promise.all([loadCommunity(),loadHousing()]);
+render();
 const installPage = content.querySelector('[data-pwa-install]');
 if (installPage) mountPwaInstall(installPage);
 const suggestions = content.querySelector('[data-discovery-suggestions]');
@@ -1615,6 +1536,11 @@ content.addEventListener('click', async event => {
     });
     return;
   }
+  const helpView = event.target.closest('[data-help-view]')?.dataset.helpView;
+  if (helpView) {
+    changeCommunityFilters(query=>query.set('cat',helpView));
+    return;
+  }
   const categoryButton = event.target.closest('[data-community-category]');
   if (categoryButton) {
     changeCommunityFilters(query=>query.set('cat',categoryButton.dataset.communityCategory));
@@ -1622,9 +1548,9 @@ content.addEventListener('click', async event => {
   }
   const typeButton = event.target.closest('[data-post-type]');
   if (typeButton) {
-    if (typeButton.dataset.postType === 'housing') {
+    if (['housing','help'].includes(typeButton.dataset.postType)) {
       const options = content.querySelector('[data-community-type-options]');
-      options.innerHTML = communityTypeOptions(true);
+      options.innerHTML = communityTypeOptions(typeButton.dataset.postType);
       options.querySelector('button')?.focus();
       return;
     }
