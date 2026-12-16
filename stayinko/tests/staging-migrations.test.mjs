@@ -147,12 +147,25 @@ test('a fresh isolated database supports the core flows and enforces account bou
       "insert into public.community_posts(category,body,post_details) values($1,'Kind verification fixture',$2) returning id,sponsored",
       [category,JSON.stringify(details)],
     );
+    const simpleAuthor = '44444444-4444-4444-8444-444444444445';
+    await db.exec('reset role');
+    await db.query('insert into auth.users(id) values($1)',[simpleAuthor]);
+    await setActor(simpleAuthor);
+    for (const [category,{kind}] of kindsCases.filter(([,details])=>['travel','food','language'].includes(details.kind))) {
+      const {rows:[simple]} = await writeKind(category,{kind});
+      await db.query('delete from public.community_posts where id=$1',[simple.id]);
+      await assert.rejects(writeKind(category,{kind,region:'   '}),{code:'23514'});
+      await assert.rejects(writeKind(category,{kind,region:42}),{code:'23514'});
+    }
+    await setActor(kindsAuthor);
     const kindIds = new Map();
     for (const [category,details] of kindsCases) {
-      for (const field of Object.keys(details).filter(key=>key!=='kind')) {
-        const missing = {...details};
-        delete missing[field];
-        await assert.rejects(writeKind(category,missing),{code:'23514'});
+      if (!['travel','food','language'].includes(details.kind)) {
+        for (const field of Object.keys(details).filter(key=>key!=='kind')) {
+          const missing = {...details};
+          delete missing[field];
+          await assert.rejects(writeKind(category,missing),{code:'23514'});
+        }
       }
       const {rows:[row]} = await writeKind(category,details);
       assert.equal(row.sponsored,false);
