@@ -109,7 +109,10 @@
 - 정적 레이아웃이 경로별 index.html에 복제돼 있어, 공통 스크립트(app.js)에서 제외 경로 링크를 숨기고 concierge 링크는 Community 도움 게시판으로 돌린다.
 - 소스 검사 테스트(tests/hidden-scope.test.mjs)와 수정한 JS 문법 검사를 통과했다. 모바일 375px·390px에서 홈·Community·My 메뉴와 준비 중 화면, 실제 계정으로 숨김 후 핵심 흐름 확인은 남아 있다.
 
-## Cloudflare Pages 이전 준비
+## 기획 v2 · My 화면 완성
 
-- ChatGPT Sites에서 Cloudflare Pages로 호스팅을 옮기기 위해, Sites가 제공하던 공개 인증 설정을 `dist/auth-config.json`에 기록하고(공개용 publishableKey만 포함, 비밀 키 없음), `dist/_headers`로 해당 파일에 `Cache-Control: no-store`를 지정했다.
-- 남은 확인: Cloudflare Pages 프로젝트 연결(루트 `stayinko`, 출력 `dist`) 후 새 도메인에서 홈·로그인·글쓰기 흐름 확인, Supabase 인증 설정에 새 도메인 리디렉션 주소 추가, 배포 후 auth-config.json이 캐시 없이 제공되는지 확인.
+- My 화면을 내 방 글(room·looking), 내 도움 글(request·offer), 내 커뮤니티 글, 나에 대한 후기, 저장한 글 섹션으로 나눴다. 내 글 목록은 배지를 켜서 방 글 증빙 확인 상태와 입주 가능·완료 상태가 My에서도 보인다.
+- 내 방 글은 My의 글 메뉴에서 마감(목록·검색에서 숨김)과 다시 열기를 할 수 있다. 상태는 기존 `post_details.status`를 쓰므로 DB 변경은 없고, 작성자 본인만 바꿀 수 있다.
+- 나에 대한 후기 섹션은 `member_trust` 요약(이메일 인증, 평균 평점·후기 수)과 받은 후기 목록을 보여준다. 비로그인 상태에서는 로그인 안내만 보인다.
+- 이미 있던 메시지·알림·프로필·언어 설정·계정 삭제 요청 진입점은 그대로 유지했다.
+- 소스 검사 테스트(tests/my-page.test.mjs)와 수정한 JS 문법 검사를 통과했다. 실제 계정으로 방 글 마감·다시 열기, 받은 후기 표시, 모바일 375px·390px My 화면 확인은 남아 있다.
