@@ -158,9 +158,35 @@ test('a fresh isolated database supports the core flows and enforces account bou
       await assert.rejects(writeKind(category,{kind,region:42}),{code:'23514'});
     }
     await setActor(kindsAuthor);
+    for (const details of [
+      {kind:'request',service:'translate',region:'Online'},
+      {kind:'offer',service:'tutoring',region:'Seoul'},
+    ]) {
+      const {rows:[simpleHelp]} = await writeKind('Questions & help',details);
+      await db.query('delete from public.community_posts where id=$1',[simpleHelp.id]);
+    }
+    for (const details of [
+      {kind:'request',region:'Seoul'},
+      {kind:'request',service:'translate'},
+      {kind:'request',service:'translate',region:'   '},
+      {kind:'request',service:'translate',region:'Seoul',date:'20-01-2027'},
+      {kind:'request',service:'translate',region:'Seoul',language:'  '},
+      {kind:'request',service:'translate',region:'Seoul',language:42},
+      {kind:'request',service:'translate',region:'Seoul',budget:-1},
+      {kind:'request',service:'translate',region:'Seoul',budget:'30000'},
+      {kind:'offer',region:'Seoul'},
+      {kind:'offer',service:'tutoring'},
+      {kind:'offer',service:'tutoring',region:'   '},
+      {kind:'offer',service:'tutoring',region:'Seoul',hourly_price:0},
+      {kind:'offer',service:'tutoring',region:'Seoul',hourly_price:'20000'},
+      {kind:'offer',service:'tutoring',region:'Seoul',languages:['  ']},
+      {kind:'offer',service:'tutoring',region:'Seoul',days:'  '},
+      {kind:'offer',service:'tutoring',region:'Seoul',days:42},
+      {kind:'offer',service:'tutoring',region:'Seoul',regions:[]},
+    ]) await assert.rejects(writeKind('Questions & help',details),{code:'23514'});
     const kindIds = new Map();
     for (const [category,details] of kindsCases) {
-      if (!['travel','food','language'].includes(details.kind)) {
+      if (!['travel','food','language','offer'].includes(details.kind)) {
         for (const field of Object.keys(details).filter(key=>key!=='kind')) {
           const missing = {...details};
           delete missing[field];

@@ -1,6 +1,14 @@
 const storageKey = 'stayinko-interface-language';
 const korean = {
   "Region (optional)":"지역 (선택)",
+  "Title":"제목",
+  "Service":"분야",
+  "One-line description":"한 줄 설명",
+  "Preferred date (optional)":"희망 날짜 (선택)",
+  "Preferred language (optional)":"선호 언어 (선택)",
+  "Hourly price (KRW, optional)":"시간당 가격 (원, 선택)",
+  "Available languages (optional)":"가능 언어 (선택)",
+  "Available days (optional)":"가능 요일 (선택)",
   "No public posts yet.":"아직 공개 게시글이 없습니다.",
   "Latest posts":"최신 글",
   "My":"마이",
