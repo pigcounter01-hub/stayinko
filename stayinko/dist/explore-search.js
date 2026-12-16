@@ -8,7 +8,7 @@ export async function mountExploreSearch(container,language) {
   const housing = [...container.querySelector('[data-search-housing]').children];
   const client = await createDataClient();
   if (!client) {
-    status.textContent = t('Connect a local database to search community posts, members and challenges.');
+    status.textContent = t('Connect a local database to search community posts and members.');
     return;
   }
   const params = new URLSearchParams(location.search);
@@ -19,17 +19,11 @@ export async function mountExploreSearch(container,language) {
     p_interest:params.get('interest') || null,
     p_oldest:params.get('sort') === 'oldest',
   }).abortSignal(AbortSignal.timeout(7000));
-  const meetupQuery = client.rpc('search_meetups',{
-    p_term:params.get('keyword') || '',p_city:params.get('city') || null,
-  }).abortSignal(AbortSignal.timeout(7000));
-  const [{data,error},meetups] = await Promise.all([query,meetupQuery]);
+  const {data,error} = await query;
   if (error) throw error;
-  data.meetups = meetups.data;
   const groups = [
     ['posts','Posts and rooms',item=>[item.subject || t(item.category),item.snippet,communityPostUrl(item)]],
     ['members','Members',item=>[item.nickname,[item.city,item.country].filter(Boolean).join(', '),'/profile/?member='+encodeURIComponent(item.nickname)]],
-    ['meetups','Meetups',item=>[item.title,item.city,'/meetups/?id='+encodeURIComponent(item.id)]],
-    ['challenges','Challenges',item=>[item.title,item.daily_goal,'/challenges/?id='+encodeURIComponent(item.id)]],
   ];
   for (const [key,heading,describe] of groups) {
     const section = document.createElement('section');

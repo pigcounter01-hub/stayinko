@@ -1,5 +1,10 @@
 const storageKey = 'stayinko-interface-language';
 const korean = {
+  "Coming soon":"준비 중",
+  "This feature is not available yet. Browse rooms, help and community posts instead.":"아직 이용할 수 없는 기능입니다. 방·도움·커뮤니티 글을 둘러보세요.",
+  "Find posts, members and housing.":"게시글, 회원, 숙소를 찾아보세요.",
+  "Connect a local database to search community posts and members.":"게시글과 회원을 검색하려면 로컬 데이터베이스를 연결하세요.",
+  "This post is public and other members can answer.":"공개 글이라 다른 회원들이 답할 수 있습니다.",
   "Email verified":"이메일 인증 완료",
   "Help reviews":"도움 후기",
   "No reviews yet.":"아직 후기가 없습니다.",
