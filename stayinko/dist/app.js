@@ -548,6 +548,8 @@ function mountActiveRoomEditor() {
   if (form) mountRoomPhotoEditor(form,posts().find(post=>post.id===form.dataset.id),t);
 }
 
+const simpleBoardKinds = new Set(['travel','food','language']);
+
 function communityEditor(kind = null) {
   const editing = params.has('edit') && posts().find(post=>post.id === params.get('edit') && (!post.shared || post.owned) && !samplePosts.some(item=>item.id===post.id));
   const quote = params.has('quote') && posts().find(post=>post.id===params.get('quote'));
@@ -566,6 +568,9 @@ function communityEditor(kind = null) {
   const neighborhood = () => field('neighborhood','Neighborhood','maxlength="80"');
   const amount = (name,label,min) => field(name,label,`min="${min}" max="100000000" step="1" inputmode="numeric"`,'number');
   const titleField = () => field('subject','Title','maxlength="100"','text',editing?.subject);
+  const simpleFields = () => titleField()
+    +field('region','Region (optional)','maxlength="80"','text',details.region || editing?.region,false)
+    +media;
   const media = `<label class="chip attachment-picker">${t('Photos')}<input type="file" name="media" multiple accept="image/jpeg,image/png,image/webp,image/gif" aria-describedby="community-photo-limit"></label>
        <p id="community-photo-limit">${t('Up to 5 attachments. Photos up to 8 MB and videos up to 25 MB each.')}</p>
        <p>${t('New photos are reviewed before other members can see them.')}</p>
@@ -593,13 +598,9 @@ function communityEditor(kind = null) {
     offer:()=>select('service','Service',[...serviceOptions,['tutoring','Tutoring'],['other','Other']])
       +amount('hourly_price','Hourly price (KRW)',1)+field('regions','Available regions (comma separated)','maxlength="180"')
       +field('languages','Available languages (comma separated)','maxlength="180"')+field('days','Available days','maxlength="120"'),
-    travel:()=>region()+field('period','Trip dates or duration','maxlength="100"')+media,
-    food:()=>field('place_name','Place name','maxlength="100"')+region()
-      +field('price_range','Price range','maxlength="80"')+yesNo('english_menu','English menu')+yesNo('solo_dining','Solo dining'),
-    language:()=>field('my_language','My language','maxlength="80"')+field('want_language','Language to learn','maxlength="80"')
-      +select('level','Level',[['beginner','Beginner'],['intermediate','Intermediate'],['advanced','Advanced']])
-      +field('region','Region or online','maxlength="80"')
-      +select('purpose','Learning goal',[['conversation','Conversation'],['exam','Exam'],['business','Business']]),
+    travel:simpleFields,
+    food:simpleFields,
+    language:simpleFields,
     beauty:()=>select('service_type','Service type',[['hair','Hair'],['nail','Nails'],['skin','Skincare'],['clinic','Clinic']])
       +region()+amount('price','Price (KRW)',0)+yesNo('english_support','Service in English'),
     question:titleField,
@@ -1250,7 +1251,7 @@ content.addEventListener('submit', async event => {
     const all = posts();
     const original = all.find(post => post.id === id);
     const body = entry.body.trim();
-    if (mode === 'posts' && hasPublicContact(body)) {
+    if (mode==='posts' && [body,entry.subject,entry.region].some(value=>value && hasPublicContact(value))) {
       event.target.querySelector('output').textContent = t('Remove contact details and use in-app messages.');
       return;
     }
@@ -1304,12 +1305,22 @@ content.addEventListener('submit', async event => {
             looking:['neighborhood','moveIn','months','budget'],
             request:['service','date','region','language'],
             offer:['service','hourly_price','regions','languages','days'],
-            travel:['region','period'],food:['place_name','region','price_range','english_menu','solo_dining'],
-            language:['my_language','want_language','level','region','purpose'],
+            travel:[],food:[],language:[],
             beauty:['service_type','region','price','english_support'],
             question:[],general:[],
           };
-          const details = {kind};
+          const details = simpleBoardKinds.has(kind) ? {...original?.post_details,kind} : {kind};
+          if (simpleBoardKinds.has(kind)) {
+            if (!subject || !body) {
+              event.target.querySelector('output').textContent = t('Complete the required fields.');
+              return;
+            }
+            const region = entry.region?.trim();
+            if (region) details.region = region;
+            else delete details.region;
+            fields.region = region ? cityFromNeighborhood(region,cities) || region : '';
+            fields.area = original?.area || '';
+          }
           for (const name of names[kind]) {
             const value = entry[name]?.trim();
             if (!value) {
