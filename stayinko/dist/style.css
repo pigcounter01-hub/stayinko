@@ -512,8 +512,11 @@ header:has(#notifications-panel:popover-open) .primary-nav .bottom-alerts{backgr
 .message-record{margin-block:.65rem}
 .message-record p{white-space:pre-wrap;overflow-wrap:anywhere}
 
-.header-icon[data-unread="true"]{position:relative}
-.header-icon[data-unread="true"]::after{content:"";width:.5rem;height:.5rem;background:var(--primary);border-radius:50%;position:absolute;top:.32rem;right:.32rem}
+.header-icon{position:relative}
+.nav-badge{position:absolute;top:.15rem;right:.15rem;min-width:1.15rem;height:1.15rem;padding:0 .3rem;border-radius:999px;background:var(--primary);color:#fff;font-size:.68rem;font-weight:700;line-height:1.15rem;text-align:center;pointer-events:none}
+.nav-badge[hidden]{display:none}
+a[data-nav="messages"],a[data-nav="alerts"]{position:relative}
+.menu-links .nav-badge,.rail-nav .nav-badge{position:static;margin-left:auto}
 .notification-preview{padding:0;list-style:none}
 .notification-preview:empty{display:none}
 .notification-preview li,.notification-list article{margin-block:.65rem}

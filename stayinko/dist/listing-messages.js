@@ -1,4 +1,5 @@
 import {createDataClient} from './auth.js';
+import {markConversationRead} from './unread-badges.js';
 
 const uuid = /^[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}$/i;
 const element = (tag,text) => {
@@ -149,6 +150,7 @@ export async function mountListingMessages(container, params) {
         return card;
       }));
       status.textContent = data.length ? '' : 'No messages yet.';
+      markConversationRead(client,'listing',thread);
     } catch {
       status.textContent = 'Could not load messages. Refresh to try again.';
     } finally {
