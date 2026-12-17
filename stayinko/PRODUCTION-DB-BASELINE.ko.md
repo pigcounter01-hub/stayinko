@@ -30,12 +30,13 @@
 이번 기준 기록에서는 어느 것도 운영에 적용하지 않았다.
 
 - **첫 버전 범위인데 운영 객체가 없는 것 (적용 여부 판단 필요)**
-  - 20261212049000 member_direct_messages — 회원 간 직접 메시지. 아래 위험 항목 참조
-  - 20261212045000 member_blocks — 회원 차단
-  - 20261212042000 community_activity_alerts — 알림 종류 확장(`member_alert_mutes` 포함 추정)
-  - 20261213015000 profile_nickname_availability — 닉네임 중복 확인
+  - 20261213015000 profile_nickname_availability — 닉네임 중복 확인.
+    아래 033000 적용 대기 참조
   - 20261212021000 listing_review_documents, 20261212020000 gate_listing_publication,
-    20261212060000 housing_review_feedback — 호스트 매물 검수 흐름
+    20261212060000 housing_review_feedback — 호스트 매물 검수 흐름.
+    아래 033000 적용 대기 참조
+  - 회원 차단·직접 메시지·알림 음소거는 20261213032000으로 운영에 적용됐다
+    (2026-12-17, 이력 기록과 테이블 4개·함수 6개 검증 조회 완료)
 - **운영에 이미 있는 객체와 겹쳐 보이는 것 (중복 적용 주의)**
   - 20261211130100 create_help_intake, 20261212010000 add_help_request_status,
     20261211155000 listing_message_blocks — 운영 이력의 동명·유사 항목과 대조 필요
@@ -61,19 +62,20 @@
 
 ## 운영 객체 목록 (2026-12-17)
 
-### 테이블 21개
+### 테이블 25개 (032000 적용 반영)
 
 - public: community_posts, community_replies, help_reviews, housing_listings,
   listing_conversations, listing_messages, listing_reservations, member_alerts,
+  member_alert_mutes, member_blocks, member_direct_messages, member_direct_threads,
   member_follows, member_profiles, saved_community_posts
 - stayinko_private: account_deletion_audit, account_deletion_requests, community_likes,
   community_photo_reviews, content_reports, help_operators, help_requests,
   housing_inquiries, listing_message_blocks, room_post_review_documents
 
-없는 것: member_direct_messages, member_direct_threads, member_blocks,
-member_alert_mutes, operator_activity_log, listing_review_documents 등.
+없는 것: operator_activity_log, listing_review_documents 등.
+(listing_review_documents는 아래 033000 적용 대기)
 
-### public 함수 45개
+### public 함수 51개 (032000 적용 반영)
 
 account_deletion_request, advance_help_request, change_listing_reservation,
 community_member_feed, community_reactions, confirm_my_room_post_evidence_deletion,
@@ -90,7 +92,9 @@ room_reconfirmation_interval, search_community_feed(text), search_community_feed
 set_account_deletion_request, set_community_bookmark, set_community_like,
 set_listing_message_block, set_member_follow, start_listing_conversation,
 submit_content_report, submit_help_request, submit_help_review, submit_housing_inquiry,
-submit_room_post_review
+submit_room_post_review, community_member_visible, my_member_direct_threads,
+send_member_direct_message, set_member_alert_mute, set_member_block,
+start_member_direct_thread
 
 ### stayinko_private 함수 16개
 
@@ -117,35 +121,38 @@ community-media, housing-documents, housing-photos, profile-photos
   body 4000자, category 6종, 내용 필수, media(방 글 10장·기타 5장),
   post_details 객체 1500자, recommendation 2048자, review_status 3종, subject 100자
 
-### RLS 정책 (public 25개)
+### RLS 정책 (public 29개, 032000 적용 반영)
 
 community_posts 4(생성·삭제·읽기·수정 본인), community_replies 2, help_reviews 1(읽기),
 housing_listings 4, listing_conversations 1, listing_messages 2, listing_reservations 1,
-member_alerts 2, member_follows 1, member_profiles 4, saved_community_posts 3
+member_alerts 2, member_follows 1, member_profiles 4, saved_community_posts 3,
+member_blocks 1, member_alert_mutes 1, member_direct_threads 1,
+member_direct_messages 1
 
 ## 코드가 전제하지만 운영에 없는 객체 (위험)
 
 `dist/` 코드가 호출하지만 2026-12-17 운영에 없는 것들이다. 해당 화면은 운영에서
 오류가 나거나 비어 보일 수 있어, 배포 전 실제 계정 검증에서 먼저 확인한다.
 
-- 테이블: member_direct_messages, member_blocks, member_alert_mutes
-- RPC: my_member_direct_threads, start_member_direct_thread, send_member_direct_message,
-  set_member_block, set_member_alert_mute, profile_nickname_available,
+- 테이블: listing_review_documents (호스트 매물 검수 문서)
+- 첫 버전 RPC: profile_nickname_available, search_stayinko,
   approve_housing_listing, operator_housing_reviews, my_housing_review_statuses,
-  request_housing_review_changes, submit_housing_review, search_stayinko,
-  my_activity_summary, my_stayinko_activity, my_discovery_suggestions,
-  my_member_achievements, refresh_my_meetup_reminders
+  request_housing_review_changes, submit_housing_review
+- 제외 범위 RPC: my_activity_summary, my_stayinko_activity,
+  my_discovery_suggestions, my_member_achievements, refresh_my_meetup_reminders,
+  record_service_error
 
-특히 회원 간 직접 메시지와 회원 차단은 기획 v2 첫 버전 범위(앱 내 메시지 문의,
-신고·차단)라서, 적용할지 코드를 운영 기준으로 맞출지 결정이 필요하다.
+회원 차단·직접 메시지는 032000으로 해결됐다. 제외 범위 RPC는 만들지 않으며,
+도달 가능한 화면에서의 호출은 프런트에서 막았다(검색 화면 추천 마운트 제거,
+알림 화면 모임 알림 갱신 제거, 서비스 오류 기록 호출 제거).
+my-activity.js·discovery-suggestions.js 모듈은 남아 있으나 마운트되지 않는다.
 
-> 적용 대기(2026-12-17): 회원 차단·직접 메시지·알림 음소거를 넣는
-> `20261213032000_member_messages_blocks.sql`이 PR로 준비됐다. 운영에 적용하면
-> 위 목록에서 member_direct_messages·member_blocks·member_alert_mutes 테이블과
-> my_member_direct_threads·start_member_direct_thread·send_member_direct_message·
-> set_member_block·set_member_alert_mute RPC를 지우고, 마이그레이션 이력·테이블·
-> 함수·정책 수를 이 문서에 반영한다. 적용 전까지 이 문서의 기준은 바꾸지 않는다.
-모임·업적 관련 RPC는 제외 범위라 숨김 상태에서는 영향이 작다.
+> 적용 대기(2026-12-17): 닉네임 확인·통합 검색·호스트 매물 검수와
+> 프로필/매물/댓글 컬럼 보장을 넣는
+> `20261213033000_first_version_missing_rpc.sql`이 PR로 준비됐다. 운영에 적용하면
+> 위 목록에서 listing_review_documents 테이블과 첫 버전 RPC 7개를 지우고,
+> 마이그레이션 이력(22→23건)·테이블(25→26개)·함수(51→58개) 수를 이 문서에
+> 반영한다. 적용 전까지 이 문서의 기준은 바꾸지 않는다.
 
 ## 새 마이그레이션 작성 규칙
 

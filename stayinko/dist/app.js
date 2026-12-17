@@ -369,7 +369,6 @@ function discover() {
   const homes = listings().filter(item =>
     (!city || item.city === city) && matchesKeyword(term, item.name, item.city, item.description, item.university, item.station));
   return section(title(t('Search StayInKo'),t('Find posts, members and housing.')) + discoveryForm(keyword,{category,city,sort,interest:params.get('interest')})) +
-    (!params.has('keyword') ? section(`<div data-discovery-suggestions lang="${language}" hidden></div>`) : '') +
     section(`<div data-explore-search lang="${language}"><p data-explore-status role="status">${t('Searching…')}</p><div data-search-housing hidden>${homes.map(item=>
       `<li><p class="post-meta"><strong class="chip">${t('Housing')} · ${t('Verified stay')}</strong></p><a href="/community/?cat=housing&amp;listing=${encodeURIComponent(item.id)}#listing-${encodeURIComponent(item.id)}">${escape(item.name)}</a><p>${escape(item.city)} · ₩${Number(item.price).toLocaleString()}/month</p></li>`).join('')}</div></div>`,'surface');
 }
@@ -1181,8 +1180,6 @@ await Promise.all([loadCommunity(),loadHousing()]);
 render();
 const installPage = content.querySelector('[data-pwa-install]');
 if (installPage) mountPwaInstall(installPage);
-const suggestions = content.querySelector('[data-discovery-suggestions]');
-if (suggestions) import('/discovery-suggestions.js').then(module=>module.mountDiscoverySuggestions(suggestions,language)).catch(()=>{});
 const explore = content.querySelector('[data-explore-search]');
 if (explore) import('/explore-search.js').then(module=>module.mountExploreSearch(explore,language)).catch(()=>{
   explore.querySelector('[data-explore-status]').textContent = t('Search is unavailable. Refresh to try again.');

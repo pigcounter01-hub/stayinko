@@ -148,3 +148,10 @@
 - 차단하면 상대 글·댓글·프로필이 보이지 않고 메시지 시작·전송이 막히며, 운영자는 글 심사를 계속할 수 있다. 직접 메시지에는 moderation_hidden과 숨김 제외 읽기 정책을 함께 넣어 신고(030000) 숨김·복구가 동작한다.
 - 격리 DB에서 운영 유사 환경(객체 없음, 정책 이름 다름, 알림 제약 넓어짐)에 030000 적용 후 032000을 두 번 적용하고, 메시지 송수신·멱등 재시도, 비참여자 차단, 알림 음소거, 메시지 신고·숨김·복구, 차단 시 글·프로필 숨김과 전송 차단, 운영자 열람 유지, 차단 해제를 검증했다.
 - 운영 적용에는 `20261213032000_member_messages_blocks.sql`을 프런트엔드보다 먼저 적용해야 한다. 적용 후 `PRODUCTION-DB-BASELINE.ko.md`의 객체 목록을 갱신한다. 실제 계정으로 메시지·차단·음소거, 모바일 375px·390px 화면 확인은 남아 있다.
+
+## 기획 v2 · 남은 누락 RPC 점검
+
+- 프런트가 호출하는 RPC와 직접 조회 테이블·컬럼을 전수 대조했다. 첫 버전 범위인데 운영에 없던 것은 닉네임 확인(profile_nickname_available), 통합 검색(search_stayinko), 호스트 매물 검수 5종(submit_housing_review, operator_housing_reviews, approve_housing_listing, request_housing_review_changes, my_housing_review_statuses)과 listing_review_documents 테이블이다. 새 마이그레이션 `20261213033000_first_version_missing_rpc.sql` 하나로 넣고, 프로필 필드·housing_listings.reviewed_at·photo_paths·community_replies.parent_id 컬럼도 보장한다. 이미 공개된 매물은 소급 숨김 없이 확인된 것으로 둔다.
+- 제외 범위 RPC(my_stayinko_activity, my_member_achievements, my_activity_summary, my_discovery_suggestions, refresh_my_meetup_reminders, record_service_error)는 만들지 않았다. 도달 가능한 화면에서 호출되던 추천 마운트·모임 알림 갱신·서비스 오류 기록 호출을 프런트에서 막았고, 활동 모듈은 마운트되지 않는 상태다.
+- 격리 DB 운영 유사 환경(객체·컬럼 없음, 운영 정책 이름)에 033000을 두 번 적용하고 닉네임 확인, 검색(스폰서·비공개 프로필 제외), 대댓글 제한, 매물 검수 제출·보완 요청·승인·내용 변경 시 재검수, 비로그인·타인·비운영자 차단을 검증했다.
+- 운영 적용에는 `20261213033000_first_version_missing_rpc.sql`을 프런트엔드보다 먼저 적용해야 한다. 적용 후 `PRODUCTION-DB-BASELINE.ko.md`의 객체 목록을 갱신한다. 실제 계정으로 닉네임 확인·검색·호스트 매물 검수, 모바일 375px·390px 화면 확인은 남아 있다.
