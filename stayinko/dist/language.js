@@ -417,6 +417,8 @@ const korean = {
   "Share post":"게시글 공유",
   "Save post":"게시글 저장",
   "Report post":"게시글 신고",
+  "Report reply":"댓글 신고",
+  "Report message":"메시지 신고",
   "Read replies":"댓글 보기",
   "Older replies":"이전 댓글 더 보기",
   "Replies to this comment":"이 댓글의 답글",

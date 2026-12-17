@@ -503,6 +503,7 @@ header:has(#notifications-panel:popover-open) .primary-nav .bottom-alerts{backgr
 .notification-list button{margin-top:.5rem}
 
 .report-card{margin-block:.7rem}
+.report-priority{background:#fde8e8;color:#8a1f1f;border-color:transparent;font-weight:700}
 .report-media{display:grid;gap:.5rem;margin-top:.6rem}
 .report-media img,.report-media video{max-width:100%;max-height:22rem;object-fit:contain}
 
