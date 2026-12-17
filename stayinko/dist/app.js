@@ -3,6 +3,7 @@ import {cityFromNeighborhood,communityCategories,communityPostKind,communityPost
 import {mountPostTranslation} from './post-translation.js';
 import {interfaceLanguage,mountLanguageMenu,phrase} from './language.js';
 import {mountPwaInstall} from './pwa-install.js';
+import {draftOwner,mountComposerDraft} from './composer-drafts.js';
 
 const content = document.querySelector('#content');
 let params = new URLSearchParams(location.search);
@@ -65,6 +66,7 @@ const section = (body, variant = '') => `<section class="section ${variant}"><di
 // 빈 상태 안내: 짧은 설명과 다음 행동을 함께 보여준다.
 // 비로그인 사용자는 가입·로그인으로, 로그인 사용자는 글쓰기로 연결한다.
 let signedIn = null;
+let currentUserId = null;
 const emptyState = (heading, description, actions = '', note = '') =>
   `<div class="empty empty-state" role="status"><strong>${t(heading)}</strong>`
   + (description ? `<p>${t(description)}</p>` : '')
@@ -576,6 +578,11 @@ const roomTypes = {studio:'Independent Space',coliving:'Coliving',women_only:'Fe
 function mountActiveRoomEditor() {
   const form = content.querySelector('#post-editor [data-post-kind="room"]');
   if (form) mountRoomPhotoEditor(form,posts().find(post=>post.id===form.dataset.id),t);
+}
+
+// 글쓰기 임시저장: 계정별로 나눠 이 브라우저에만 저장하고, 다시 열면 복원을 묻는다.
+function mountComposerDraftForm(form) {
+  if (form) form.composerDraft = mountComposerDraft(form,{owner:draftOwner(currentUserId),t,language});
 }
 
 const simpleBoardKinds = new Set(['travel','food','language']);
@@ -1184,7 +1191,7 @@ const routes = {
       <div class="operator-workspace-content"><h1>운영 대시보드 데모</h1><p>예시 데이터로 관리자 화면을 둘러볼 수 있습니다.</p><div data-operator-demo></div></div>
     </div>
   </div>`) : section(`<div class="operator-shell" lang="ko" data-help-operator>${title('운영 대시보드', 'StayInKo 운영 업무를 확인하고 처리합니다.')}<output aria-live="polite">연결 확인 중…</output></div>`),
-  '/privacy': () => section(title('Privacy Policy',t('StayInKo stores your account email, profile, posts, messages, saved posts and notifications so the service can work. Published posts are visible to visitors; messages are visible only to their participants.')) + `<p>${t('Room evidence documents are private: only you and authorized operators can view them, and they are never shown publicly. We keep your evidence document until you delete your account or ask us to delete it, and delete it then. The review record (who checked it, when, and the result) may be kept after the file is deleted.')}</p><p>${t('Operators can review reported content and its submitted reason to enforce community rules. If you delete your account, an operator deletes your account and your room post evidence documents.')}</p>`),
+  '/privacy': () => section(title('Privacy Policy',t('StayInKo stores your account email, profile, posts, messages, saved posts and notifications so the service can work. Published posts are visible to visitors; messages are visible only to their participants.')) + `<p>${t('Room evidence documents are private: only you and authorized operators can view them, and they are never shown publicly. We keep your evidence document until you delete your account or ask us to delete it, and delete it then. The review record (who checked it, when, and the result) may be kept after the file is deleted.')}</p><p>${t('Drafts you write are saved only in this browser for up to 7 days so you can restore them; photos and evidence documents are never saved in drafts.')} ${t('Operators can review reported content and its submitted reason to enforce community rules. If you delete your account, an operator deletes your account and your room post evidence documents.')}</p>`),
   '/terms': () => section(title('Terms of Service',t('StayInKo is a community for people newly arriving in Korea. In this version StayInKo does not collect payments, and there is no payment protection.')) + `<p>${t('Anyone may post a room, but the poster must attach evidence such as a lease or business registration, and the poster is responsible if the listing is false or misleading. An evidence-checked badge means an operator checked the document; it is not a guarantee of the room or the contract.')}</p><p>${t('Never send a deposit or advance payment before seeing the room and signing a contract. Keep contact in in-app messages, do not share contact details publicly, and report or block anyone who asks for advance payment. Operators may hide reported content and restrict accounts that break these rules.')}</p><p>${t('Help is provided by community members, not professionals, unless a qualification is shown. For visa, legal or medical matters, check with a qualified professional.')}</p>`),
 };
 
@@ -1283,7 +1290,7 @@ async function checkSignedIn() {
     const client = await createDataClient();
     if (!client) return;
     const {data,error} = await client.auth.getSession();
-    if (!error) signedIn = Boolean(data?.session);
+    if (!error) { signedIn = Boolean(data?.session); currentUserId = data?.session?.user?.id || null; }
   } catch {
     // Keep signedIn unknown; empty states then offer both writing and sign-in.
   }
@@ -1576,6 +1583,7 @@ content.addEventListener('submit', async event => {
               return;
             }
             await writeSharedPost(remote,fields,files,original,replaceAttachments,attachmentPlan);
+            form.composerDraft?.clear();
             location.assign(path === '/community' ? '/community/?cat='+
               (postTypes[kind]?.group || communityPostKind(original || fields)[0]) : path);
             return;
@@ -1628,6 +1636,7 @@ content.addEventListener('submit', async event => {
       return;
     }
     if (mode === 'posts') {
+      event.target.composerDraft?.clear();
       location.assign(path === '/write' ? '/' : path);
     } else {
       render();
@@ -1778,6 +1787,7 @@ content.addEventListener('click', async event => {
     const holder = content.querySelector('[data-community-editor]');
     holder.innerHTML = communityEditor(typeButton.dataset.postType);
     mountActiveRoomEditor();
+    mountComposerDraftForm(holder.querySelector('form'));
     openDialog(holder.querySelector('dialog'), content.querySelector('[data-open-composer]'));
     return;
   }
@@ -2027,6 +2037,8 @@ if (path === '/community' && (params.has('quote') || params.has('edit') || param
     notice.textContent = t('This post is unavailable or has been removed.');
     content.prepend(notice);
   } else {
+    mountActiveRoomEditor();
+    mountComposerDraftForm(editor?.querySelector('form'));
     openDialog(editor);
   }
 }
