@@ -1,0 +1,29 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="630" viewBox="0 0 1200 630" role="img" aria-label="StayInKo — evidence-checked rooms, local help and community for new arrivals in Seoul">
+  <rect width="1200" height="630" fill="#eef4ff"/>
+  <circle cx="980" cy="90" r="300" fill="#dbeafe"/>
+  <circle cx="1120" cy="520" r="260" fill="#bfdbfe" opacity="0.6"/>
+  <circle cx="760" cy="600" r="180" fill="#dbeafe" opacity="0.8"/>
+  <rect x="80" y="72" width="88" height="88" rx="24" fill="#2563eb"/>
+  <polygon points="96,122 124,94 152,122" fill="#ffffff"/>
+  <rect x="106" y="120" width="36" height="26" fill="#ffffff"/>
+  <rect x="119" y="130" width="11" height="16" fill="#2563eb"/>
+  <text x="190" y="140" font-family="Manrope, system-ui, sans-serif" font-size="64" font-weight="800" fill="#17365d">StayInKo</text>
+  <text x="84" y="248" font-family="Manrope, system-ui, sans-serif" font-size="54" font-weight="800" fill="#17365d">Rooms, help and community</text>
+  <text x="84" y="314" font-family="Manrope, system-ui, sans-serif" font-size="54" font-weight="800" fill="#2563eb">for new arrivals in Seoul</text>
+  <text x="84" y="372" font-family="Manrope, system-ui, sans-serif" font-size="30" fill="#3d5a80">A free community for international students</text>
+  <text x="84" y="412" font-family="Manrope, system-ui, sans-serif" font-size="30" fill="#3d5a80">who just arrived in Korea.</text>
+  <g font-family="Manrope, system-ui, sans-serif" font-size="25" font-weight="700" fill="#1e40af">
+    <rect x="84" y="452" width="330" height="48" rx="24" fill="#ffffff" stroke="#c9d9f2" stroke-width="2"/>
+    <circle cx="112" cy="476" r="13" fill="#dbeafe"/>
+    <path d="M106 476 l4 5 l7 -10" fill="none" stroke="#1e40af" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/>
+    <text x="134" y="485">Evidence-checked rooms</text>
+    <rect x="430" y="452" width="286" height="48" rx="24" fill="#ffffff" stroke="#c9d9f2" stroke-width="2"/>
+    <circle cx="458" cy="476" r="13" fill="#dbeafe"/>
+    <path d="M452 476 l4 5 l7 -10" fill="none" stroke="#1e40af" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/>
+    <text x="480" y="485">Local help &amp; reviews</text>
+    <rect x="732" y="452" width="324" height="48" rx="24" fill="#ffffff" stroke="#c9d9f2" stroke-width="2"/>
+    <circle cx="760" cy="476" r="13" fill="#dbeafe"/>
+    <path d="M754 476 l4 5 l7 -10" fill="none" stroke="#1e40af" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/>
+    <text x="782" y="485">Community &amp; friends</text>
+  </g>
+</svg>

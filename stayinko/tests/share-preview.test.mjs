@@ -10,11 +10,11 @@ test('home share preview uses planning v2 copy and local OG image', async () => 
   assert.match(html, /name="viewport" content="width=device-width, initial-scale=1/);
   assert.match(html, /<title>StayInKo — Rooms, help and community for new arrivals in Seoul<\/title>/);
   assert.match(html, /property="og:site_name" content="StayInKo"/);
-  assert.match(html, /property="og:image" content="\/assets\/og-cover\.png"/);
+  assert.match(html, /property="og:image" content="\/assets\/og-cover\.svg"/);
   assert.match(html, /property="og:image:width" content="1200"/);
   assert.match(html, /property="og:image:height" content="630"/);
   assert.match(html, /name="twitter:card" content="summary_large_image"/);
-  assert.match(html, /name="twitter:image" content="\/assets\/og-cover\.png"/);
+  assert.match(html, /name="twitter:image" content="\/assets\/og-cover\.svg"/);
   assert.match(html, /evidence-checked rooms in Seoul/);
   // No guarantee wording in share copy.
   assert.doesNotMatch(html, /guaranteed|scam-free|verified rooms/i);
@@ -28,11 +28,14 @@ test('old ChatGPT Sites domain is not baked into share metadata', async () => {
   }
 });
 
-test('OG cover image is a local 1200x630 PNG', async () => {
-  const png = await readFile(new URL('../dist/assets/og-cover.png', import.meta.url));
-  assert.deepEqual([...png.subarray(0, 8)], [0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]);
-  assert.equal(png.readUInt32BE(16), 1200);
-  assert.equal(png.readUInt32BE(20), 630);
+test('OG cover image is a local 1200x630 SVG with the three pillars', async () => {
+  const svg = await read('dist/assets/og-cover.svg');
+  assert.match(svg, /width="1200" height="630"/);
+  assert.match(svg, /StayInKo/);
+  assert.match(svg, /Evidence-checked rooms/);
+  assert.match(svg, /Local help &amp; reviews/);
+  assert.match(svg, /Community &amp; friends/);
+  assert.match(svg, /#2563eb/);
 });
 
 test('excluded scope stays out of search results', async () => {

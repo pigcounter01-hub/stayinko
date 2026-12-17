@@ -188,7 +188,7 @@
 
 ## 공유 미리보기와 검색 기본 설정
 
-- 홈 메타를 기획 v2 문구로 교체했다. 제목·설명·Open Graph·Twitter 카드가 방(증빙 확인)·도움·커뮤니티 세 축을 설명하고, 보장 표현은 쓰지 않는다. 공유 이미지는 블루 전문형 1200x630 PNG(`dist/assets/og-cover.png`)를 로컬 자산으로 넣었다.
+- 홈 메타를 기획 v2 문구로 교체했다. 제목·설명·Open Graph·Twitter 카드가 방(증빙 확인)·도움·커뮤니티 세 축을 설명하고, 보장 표현은 쓰지 않는다. 공유 이미지는 블루 전문형 1200x630으로 만들어 로컬 자산으로 넣었다(`dist/assets/og-cover.svg`). 같은 디자인의 PNG도 만들었으나 현재 GitHub 도구로는 바이너리 파일을 올릴 수 없어(UTF-8 스냅샷만 가능) 저장소에는 SVG를 넣었다. 카카오톡·페이스북 등 일부 크롤러는 SVG 미리보기를 렌더링하지 않으므로, 도메인 확정 때 PNG를 GitHub 웹에서 `dist/assets/og-cover.png`로 올리고 메타의 확장자를 png로 바꾸는 것이 좋다.
 - 옛 ChatGPT Sites 도메인(stayinko-rebuild.twinslug4.chatgpt.site)이 박혀 있던 canonical·og:url·og:image를 제거했다. 배포 도메인이 확정되면 `dist/index.html`과 `dist/meetups/index.html`에 절대 주소 canonical·og:url·og:image를 넣고, `dist/robots.txt`에 Sitemap 줄을 추가한다. 그전까지 og:image는 상대 경로라 일부 크롤러에서 미리보기 이미지가 안 보일 수 있다.
 - 제외 범위인 모임 진입 페이지는 noindex로 두고, robots.txt에서 모임·챌린지·제휴·예약·컨시어지와 운영자·My·메시지·알림 등 비공개 경로를 제외했다.
 - 글 상세에서는 글 제목이 브라우저 탭 제목과 공유 시트 제목에 반영되고, og:title·설명 메타도 함께 바뀐다. 다만 링크 미리보기 크롤러는 JS를 실행하지 않으므로, 글별 미리보기 제목·이미지는 정적 구조의 한계로 남는다. 글별 미리보기가 필요해지면 서버 렌더링이나 엣지 함수로 글 메타를 주입해야 한다.
