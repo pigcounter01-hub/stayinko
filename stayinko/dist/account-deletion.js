@@ -1,38 +1,52 @@
 import {createDataClient} from './auth.js';
+import {interfaceLanguage,phrase} from './language.js';
 
-export async function mountAccountDeletion(container) {
+const language = interfaceLanguage();
+const t = english => phrase(english,language);
+
+// 계정 삭제 요청·취소. 계정이 삭제되면 방 글 증빙 문서도 함께 삭제된다.
+export async function mountAccountDeletion(section) {
   const client = await createDataClient();
   if (!client) return;
-  const {data:{session},error} = await client.auth.getSession();
-  if (error || !session) return;
-  const button = container.querySelector('button');
-  const status = container.querySelector('output');
-  let pending = false;
-  function show(requestedAt) {
-    pending = Boolean(requestedAt);
-    button.textContent = pending ? 'Cancel deletion request' : 'Request account deletion';
-    status.textContent = pending ? 'Your request is awaiting review. Your account remains active during review.' : '';
+  const {data} = await client.auth.getSession();
+  if (!data?.session?.user) return;
+  const button = section.querySelector('button');
+  const output = section.querySelector('output');
+  const note = document.createElement('p');
+  note.textContent = t('When your account is deleted, your room post evidence documents are deleted too.');
+  section.insertBefore(note,button);
+  section.hidden = false;
+
+  let requestedAt = null;
+  async function refresh() {
+    const {data:current,error} = await client.rpc('account_deletion_request');
+    if (error) throw error;
+    requestedAt = current;
+    button.disabled = false;
+    button.textContent = t(requestedAt
+      ? 'Cancel account deletion request' : 'Request account deletion');
+    if (requestedAt) output.textContent = t('Account deletion requested. An operator will process it.');
   }
-  container.hidden = false;
-  const current = await client.rpc('account_deletion_request');
-  if (current.error) {
-    status.textContent = 'Could not check your request. Reload the page to try again.';
-    return;
-  }
-  show(current.data);
-  button.disabled = false;
   button.addEventListener('click',async () => {
-    if (!pending && !window.confirm('Submit a request to delete your StayInKo account and associated data?')) return;
+    if (!requestedAt && !window.confirm(
+      t('Delete your account? An operator will delete your account and your room post evidence documents.'))) return;
     button.disabled = true;
     try {
-      const result = await client.rpc('set_account_deletion_request',{p_requested:!pending});
-      if (result.error) throw result.error;
-      show(result.data);
-      if (!pending) status.textContent = 'Deletion request cancelled.';
+      const {error} = await client.rpc('set_account_deletion_request',
+        {p_requested:!requestedAt});
+      if (error) throw error;
+      output.textContent = t(requestedAt
+        ? 'Account deletion request cancelled.'
+        : 'Account deletion requested. An operator will process it.');
+      await refresh();
     } catch {
-      status.textContent = 'Could not update your request. Please try again.';
-    } finally {
+      output.textContent = t('Could not update your account deletion request. Please try again.');
       button.disabled = false;
     }
   });
+  try {
+    await refresh();
+  } catch {
+    output.textContent = t('Could not update your account deletion request. Please try again.');
+  }
 }

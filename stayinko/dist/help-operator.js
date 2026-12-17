@@ -151,6 +151,19 @@ export async function mountOperator(container) {
         if (!window.confirm('회원의 탈퇴 요청과 보존 대상 데이터를 확인했습니까? 삭제를 되돌릴 수 없습니다.')) return;
         complete.disabled = true;
         try {
+          const evidence = await client.rpc('operator_account_deletion_evidence',{
+            p_member:row.member_id,
+          });
+          if (evidence.error) throw evidence.error;
+          const evidencePaths = (evidence.data || []).map(entry => entry.path).filter(Boolean);
+          if (evidencePaths.length) {
+            const removed = await client.storage.from('housing-documents').remove(evidencePaths);
+            if (removed.error) throw removed.error;
+            const confirmed = await client.rpc('operator_confirm_account_deletion_evidence',{
+              p_member:row.member_id,p_paths:evidencePaths,
+            });
+            if (confirmed.error) throw confirmed.error;
+          }
           const result = await client.rpc('operator_complete_account_deletion',{
             p_member:row.member_id,p_requested_at:row.requested_at,
           });
@@ -160,6 +173,7 @@ export async function mountOperator(container) {
             request_unavailable:'요청이 취소되었거나 변경되었습니다.',
             retained_records:'보존이 필요한 기록이 있어 삭제가 보류되었습니다.',
             storage_review_required:'저장 파일의 보존·삭제 검토가 필요합니다.',
+            evidence_deletion_required:'방 글 증빙 파일 삭제가 먼저 필요합니다.',
           };
           status.textContent = messages[result.data] || '계정 삭제 상태를 확인하지 못했습니다.';
           if (['completed','request_unavailable'].includes(result.data)) item.remove();

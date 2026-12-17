@@ -293,6 +293,8 @@ function postFeed(items, {manage = false, cards = false, badges = false, photoGr
       ${post.owned && post.media.some(file=>file.reviewStatus === 'rejected') ? `<p>${t('Rejected photos remain private.')}</p>` : ''}
       ${post.owned && post.post_details?.kind==='room' && post.review_status==='pending' ? `<p>${t('This room post is private until an operator checks your evidence.')}</p>` : ''}
       ${post.owned && post.roomReview?.review_note ? `<p>${t('Operator note')}: ${escape(post.roomReview.review_note)}</p>` : ''}
+      ${post.owned && post.post_details?.kind==='room' && post.roomReview?.status==='evidence_needed' ? `<p>${t('Evidence needed: attach a new evidence document by editing this post so an operator can check it.')}</p>` : ''}
+      ${post.owned && post.post_details?.kind==='room' && post.roomReview && post.roomReview.status!=='evidence_needed' ? `<button class="button outline" type="button" data-post-action="delete-evidence" data-id="${id}">${t('Delete evidence document')}</button>` : ''}
       ${post.owned && roomReconfirmation(post)?.needed ? `<p>${t('Reconfirmation needed: this room post is hidden from the list and search until you confirm it is still available.')}</p><button class="button outline" type="button" data-post-action="reconfirm-room" data-id="${id}">${t('Still available — reconfirm')}</button>` : ''}
       ${post.owned && roomReconfirmation(post) && !roomReconfirmation(post).needed ? `<p><small>${t('Room confirmed until')} ${escape(new Intl.DateTimeFormat(language,{dateStyle:'medium'}).format(roomReconfirmation(post).dueAt))}</small></p>` : ''}
       ${post.shared && !post.viewerSignedIn && post.media.length ? `<p>${t("Log in to view attachments.")}</p>` : ''}
@@ -610,6 +612,7 @@ function communityEditor(kind = null) {
       +select('roomEvidenceType','Evidence type',[['lease','Lease contract'],['business','Business registration'],['other','Other proof of authority']])
       +`<label class="chip attachment-picker">${t(editing && editing.review_status==='approved' ? 'Replace evidence (optional)' : 'Evidence document (required)')}<input type="file" name="roomEvidence" accept="application/pdf,image/jpeg,image/png"${editing && editing.review_status==='approved' ? '' : ' required'}></label>
         <p>${t('Attach a lease contract, business registration, or other proof that you may list this room. Only operators can see it. PDF, JPG, or PNG up to 8 MB.')}</p>
+        <p>${t('We keep your evidence document until you delete your account or ask us to delete it, and delete it then. You can delete it yourself from My room posts; the post then needs new evidence before it can be public again.')}</p>
         <label><span><input type="checkbox" name="roomEvidenceConsent" required> ${t('I agree that I am responsible if this listing is false or misleading.')}</span></label>`,
     looking:()=>neighborhood()+field('moveIn','Move-in date','','date')+field('months','Stay (months)','min="1" max="120" step="1"','number')+amount('budget','Monthly budget (KRW)',1),
     request:()=>titleField()+select('service','Service',[...serviceOptions,['moving','Moving'],['other','Other']])
@@ -1757,6 +1760,17 @@ content.addEventListener('click', async event => {
       } catch {
         postControl.disabled = false;
         window.alert(t('Could not reconfirm this room post. Please try again.'));
+      }
+    } else if (postAction === 'delete-evidence') {
+      if (!window.confirm(t('Delete your evidence document? This room post will become private and needs new evidence before it can be public again.'))) return;
+      postControl.disabled = true;
+      try {
+        const {deleteRoomPostEvidence} = await import('/community-data.js');
+        await deleteRoomPostEvidence(id);
+        location.assign(path);
+      } catch {
+        postControl.disabled = false;
+        window.alert(t('Could not delete the evidence document. Please try again.'));
       }
     } else if (postAction === 'close-room' || postAction === 'reopen-room') {
       const closing = postAction === 'close-room';

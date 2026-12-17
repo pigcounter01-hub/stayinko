@@ -235,6 +235,23 @@ export async function reconfirmRoomPost(id) {
   return data;
 }
 
+export async function deleteRoomPostEvidence(id) {
+  const remote = await communityConnection();
+  if (!remote?.user) throw new Error('Log in to manage your room post.');
+  const {data:path,error} = await remote.client.rpc(
+    'request_my_room_post_evidence_deletion',{p_post:id});
+  if (error || !path) throw new Error('Could not delete the evidence document. Please try again.');
+  const documents = remote.client.storage.from('housing-documents');
+  const {error:removeError} = await documents.remove([path]);
+  if (removeError) throw new Error('Could not delete the evidence document. Please try again.');
+  const {data:confirmed,error:confirmError} = await remote.client.rpc(
+    'confirm_my_room_post_evidence_deletion',{p_post:id,p_path:path});
+  if (confirmError || !confirmed) {
+    throw new Error('Could not delete the evidence document. Please try again.');
+  }
+  return true;
+}
+
 export async function deleteSharedPost(post) {
   const remote = await communityConnection();
   if (!remote?.user || !post.owned) throw new Error('Permission denied');
