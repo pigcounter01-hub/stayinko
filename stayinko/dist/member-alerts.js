@@ -50,7 +50,6 @@ function openLink(alert) {
 }
 
 async function rowsFor(client, limit) {
-  await client.rpc('refresh_my_meetup_reminders').abortSignal(AbortSignal.timeout(3000)).then(()=>{},()=>{});
   await client.rpc('refresh_my_room_reconfirmation_alerts').abortSignal(AbortSignal.timeout(3000)).then(()=>{},()=>{});
 
   const {data,error} = await client.from('member_alerts')
