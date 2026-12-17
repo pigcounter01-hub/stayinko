@@ -1303,6 +1303,7 @@ const explore = content.querySelector('[data-explore-search]');
 if (explore) import('/explore-search.js').then(module=>module.mountExploreSearch(explore,language)).catch(()=>{
   explore.querySelector('[data-explore-status]').textContent = t('Search is unavailable. Refresh to try again.');
 });
+import('/unread-badges.js').then(module=>module.mountUnreadBadges()).catch(()=>{});
 const alertPage = content.querySelector('[data-member-alerts]');
 const alertPreview = document.querySelector('#notifications-panel');
 if ((alertPage || alertPreview) && !(path === '/operator' && params.get('demo')==='1')) import('/member-alerts.js').then(module => {

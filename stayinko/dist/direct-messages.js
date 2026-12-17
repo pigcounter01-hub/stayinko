@@ -1,5 +1,6 @@
 import {createDataClient} from './auth.js';
 import {interfaceLanguage,phrase} from './language.js';
+import {markConversationRead} from './unread-badges.js';
 
 const t = text => phrase(text,interfaceLanguage());
 
@@ -122,6 +123,7 @@ export async function mountDirectMessages(container) {
       else log.replaceChildren(...rows);
       older.hidden = data.length<30;
       status.textContent = log.childElementCount ? '' : t('No messages yet. Say hello to start the conversation.');
+      if (!append) markConversationRead(client,'member',thread.id);
     } catch {
       status.textContent = 'Could not load the conversation. Try refreshing.';
     } finally {

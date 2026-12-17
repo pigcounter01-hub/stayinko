@@ -280,7 +280,7 @@ const korean = {
   'Translation could not finish. Try again.':'번역을 완료하지 못했습니다. 다시 시도해 주세요.',
   'No translated text was returned for this post.':'이 글의 번역 결과를 받지 못했습니다.',
   'Home':'홈','Help':'도움','Housing':'숙소','Messages':'메시지','My':'마이','My Profile':'내 프로필',
-  'Alerts':'알림','Write':'글쓰기','Notifications':'알림','Open menu':'메뉴 열기',
+  'Alerts':'알림','Write':'글쓰기','Notifications':'알림','Open menu':'메뉴 열기','unread':'안 읽음',
   'Skip to main content':'본문으로 건너뛰기',
   'Create an account':'회원가입','Choose a new password':'새 비밀번호 설정','Reset your password':'비밀번호 재설정',
   'Resend confirmation email':'인증 메일 다시 보내기','Log in':'로그인','Back to login':'로그인으로 돌아가기',

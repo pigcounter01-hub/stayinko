@@ -1,5 +1,6 @@
 import {createDataClient} from './auth.js';
 import {interfaceLanguage,phrase} from './language.js';
+import {refreshUnreadBadges} from './unread-badges.js';
 
 const t = text => phrase(text,interfaceLanguage());
 
@@ -63,22 +64,6 @@ async function rowsFor(client, limit) {
   return data;
 }
 
-function updateBell(unread) {
-  const button = document.querySelector('[popovertarget="notifications-panel"]');
-  if (!button) return;
-  button.dataset.unread = String(unread);
-  button.setAttribute('aria-label',unread ? 'Notifications, unread updates' : 'Notifications');
-}
-
-async function unreadExists(client) {
-  const {data,error} = await client.from('member_alerts').select('id').is('read_at',null).limit(1)
-    .abortSignal(AbortSignal.timeout(5000));
-  if (error) return null;
-  const unread = data.length > 0;
-  updateBell(unread);
-  return unread;
-}
-
 export function mountAlertPreview(panel) {
   const status = panel.querySelector('p');
   status.textContent = 'View recent StayInKo updates.';
@@ -103,8 +88,7 @@ export function mountAlertPreview(panel) {
         return li;
       }));
       status.textContent = rows.length ? 'Recent updates' : 'No notifications yet.';
-      if (rows.some(row=>!row.read_at)) updateBell(true);
-      else await unreadExists(client);
+      await refreshUnreadBadges(client);
     } catch {
       status.textContent = 'Notifications are temporarily unavailable.';
     } finally {
@@ -214,10 +198,9 @@ export async function mountAlerts(container) {
       } else {
         list.replaceChildren(...rows.map(card));
       }
-      const unread = rows.some(row=>!row.read_at) || await unreadExists(client);
+      const counts = await refreshUnreadBadges(client);
       status.textContent = '';
-      markAll.hidden = !unread;
-      if (unread) updateBell(true);
+      markAll.hidden = !(rows.some(row=>!row.read_at) || counts.alerts > 0);
     } catch {
       status.textContent = 'Could not load your notifications. Try refreshing.';
     } finally {
