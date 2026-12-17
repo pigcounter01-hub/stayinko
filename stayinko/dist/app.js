@@ -515,7 +515,7 @@ function postComposer(board, category) {
         <label class="chip attachment-picker"><span aria-hidden="true">+</span> ${t('Photos or videos')}
           <input type="file" name="media" multiple accept="image/jpeg,image/png,image/webp,image/gif,video/mp4,video/webm,video/quicktime" aria-describedby="media-help">
         </label>
-        <p id="media-help">${t('Up to 5 attachments. Photos up to 8 MB and videos up to 25 MB each.')}</p>
+        <p id="media-help">${t('Up to 5 attachments. Photos up to 20 MB (resized before upload) and videos up to 25 MB each.')}</p>
         <p>${t('New photos are reviewed before other members can see them.')}</p>
         ${editing?.media?.length ? `<p>${editing.media.length} ${t('existing attachments')}</p>
           <label><span><input type="checkbox" name="replaceAttachments"> ${t('Remove existing attachments')}</span></label>
@@ -610,7 +610,7 @@ function communityEditor(kind = null) {
     +field('region','Region (optional)','maxlength="80"','text',details.region || editing?.region,false)
     +media;
   const media = `<label class="chip attachment-picker">${t('Photos')}<input type="file" name="media" multiple accept="image/jpeg,image/png,image/webp,image/gif" aria-describedby="community-photo-limit"></label>
-       <p id="community-photo-limit">${t('Up to 5 attachments. Photos up to 8 MB and videos up to 25 MB each.')}</p>
+       <p id="community-photo-limit">${t('Up to 5 attachments. Photos up to 20 MB (resized before upload) and videos up to 25 MB each.')}</p>
        <p>${t('New photos are reviewed before other members can see them.')}</p>
        ${editing?.media?.length ? `<label><span><input type="checkbox" name="replaceAttachments"> ${t('Remove existing attachments')}</span></label>` : ''}
        <p data-media-selection aria-live="polite"></p>`;
@@ -964,8 +964,8 @@ function newProperty() {
       <label>Registration document<input name="registrationDocument" type="file" accept="application/pdf,image/jpeg,image/png" ${needsEvidence ? 'required' : ''}></label>
       <p>PDF, JPG or PNG up to 8 MB. Your document stays private to you and authorized reviewers.</p>
       <label>Listing photos<input type="file" name="photos" multiple accept="image/jpeg,image/png,image/webp" aria-describedby="listing-photo-help"></label>
-      <p id="listing-photo-help">Up to five JPG, PNG or WebP photos, 8 MB each. Selecting new photos replaces the existing set.</p>
-      ${item?.photo_paths?.length ? `<div class="listing-gallery">${item.photos.map((src,index)=>`<img src="${escape(src)}" alt="Existing photo ${index+1}">`).join('')}</div><label><span><input type="checkbox" name="removePhotos"> Remove all existing photos</span></label>` : ''}
+      <p id="listing-photo-help">Up to five JPG, PNG or WebP photos, 20 MB each (resized before upload). Selecting new photos replaces the existing set.</p>
+      ${item?.photo_paths?.length ? `<div class="listing-gallery">${item.photos.map((src,index)=>`<img src="${escape(src)}" alt="Existing photo ${index+1}" loading="lazy" decoding="async">`).join('')}</div><label><span><input type="checkbox" name="removePhotos"> Remove all existing photos</span></label>` : ''}
       <button class="button">${item ? 'Save changes for review' : 'Submit for review'}</button><output aria-live="polite"></output>
     </form></div>`);
 }
@@ -975,7 +975,7 @@ function property() {
   const item = listings().find(listing => listing.id === params.get('id'));
   if (!item) return missing();
   return section(`${title(escape(item.name), escape(item.city))}<div class="card listing">
-    ${item.photos?.length ? `<div class="listing-gallery">${item.photos.map((src,index)=>`<img src="${escape(src)}" alt="${escape(item.name)} photo ${index+1}" loading="lazy" decoding="async">`).join('')}</div>` :
+    ${item.photos?.length ? `<div class="listing-gallery">${item.photos.map((src,index)=>`<img src="${escape(src)}" alt="${escape(item.name)} photo ${index+1}" loading="${index ? 'lazy' : 'eager'}"${index ? '' : ' fetchpriority="high"'} decoding="async">`).join('')}</div>` :
       item.photo_paths?.length ? '<p><a href="/login/">Log in</a> to view listing photos.</p>' : ''}
     <h3>₩${Number(item.price).toLocaleString()}${language === 'ko' ? '/월' : '/month'}</h3><p>${t('Deposit')} ₩${Number(item.deposit).toLocaleString()} · ${t('Minimum stay')} ${item.min_months}${language === 'ko' ? '개월' : ' month(s)'}</p>
     ${item.station ? `<p>${t('Nearest station')}: ${escape(item.station)}</p>` : ''}
@@ -1149,7 +1149,7 @@ const routes = {
       <small id="nickname-hint">Use 3–24 letters, numbers or underscores.</small>
       <div data-profile-photo></div>
       <label>Profile photo<input name="photo" type="file" accept="image/jpeg,image/png,image/webp" aria-describedby="profile-photo-hint"></label>
-      <small id="profile-photo-hint">JPG, PNG or WebP up to 4 MB.</small>
+      <small id="profile-photo-hint">JPG, PNG or WebP up to 12 MB (resized before upload).</small>
       <label><span><input name="removePhoto" type="checkbox"> Remove current photo</span></label>
       <label>About you<textarea name="bio" maxlength="300"></textarea></label>
       <label>Country<input name="country" maxlength="60"></label>
