@@ -11,6 +11,9 @@
   - `dist/language.js` — 한국어 번역 사전. 새 UI 문구는 여기에 번역을 추가한다.
 - `supabase/migrations/` — DB 마이그레이션. **이미 적용된 파일은 절대 수정하지 않는다.**
   변경은 항상 새 타임스탬프 파일로 추가한다.
+- `PRODUCTION-DB-BASELINE.ko.md` — 운영 DB 기준(객체 목록, 저장소와의 차이, 마이그레이션
+  작성 규칙). 운영 DB는 저장소 마이그레이션을 전부 적용한 상태가 아니므로, DB 변경 전에
+  먼저 확인하고 운영 적용 후 함께 갱신한다.
 - `tests/` — `npm test` (node --test). 마이그레이션은 `tests/staging-migrations.test.mjs`가 검증한다.
 - `RELEASE-PLAN.ko.md` — 출시 순서와 통과 기준. `VERIFICATION-BACKLOG.ko.md` — 미검증 항목 기록.
   검증 상태가 바뀌면 이 파일들을 갱신한다. 소스 확인은 실환경 검증을 대신하지 않는다.
