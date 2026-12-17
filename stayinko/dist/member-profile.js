@@ -313,12 +313,12 @@ export async function mountMemberProfile(container) {
       values.interests = fields.getAll('interests');
       const photo = fields.get('photo');
       if (photo?.name) {
-        if (!['image/jpeg','image/png','image/webp'].includes(photo.type) || !photo.size || photo.size > 4 * 1024 * 1024) {
-          status.textContent = 'Choose a JPG, PNG or WebP file up to 4 MB.';
+        if (!['image/jpeg','image/png','image/webp'].includes(photo.type) || !photo.size || photo.size > 12 * 1024 * 1024) {
+          status.textContent = 'Choose a JPG, PNG or WebP file up to 12 MB.';
           return;
         }
         const path = session.user.id+'/'+crypto.randomUUID();
-        const upload = await preparePhotoUpload(photo,{maxSide:640});
+        const upload = await preparePhotoUpload(photo,{maxSide:640,maxBytes:512*1024});
         const {error:uploadError} = await bucket.upload(path,upload,{contentType:upload.type});
         if (uploadError) throw uploadError;
         uploaded = path;

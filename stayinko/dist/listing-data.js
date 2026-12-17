@@ -77,8 +77,8 @@ export async function saveListing(form, fields, previous = []) {
   let savedId;
   const files = [...form.elements.photos.files];
   const replacing = files.length > 0 || fields.removePhotos === 'on';
-  if (files.length > 5 || files.some(file=>!Object.hasOwn(photoExtensions,file.type) || !file.size || file.size > 8 * 1024 * 1024)) {
-    throw new Error('Choose up to five JPG, PNG or WebP photos, each no larger than 8 MB.');
+  if (files.length > 5 || files.some(file=>!Object.hasOwn(photoExtensions,file.type) || !file.size || file.size > 20 * 1024 * 1024)) {
+    throw new Error('Choose up to five JPG, PNG or WebP photos, each no larger than 20 MB.');
   }
   const table = client.from('housing_listings');
   const bucket = replacing ? client.storage.from('housing-photos') : null;
@@ -86,7 +86,7 @@ export async function saveListing(form, fields, previous = []) {
   try {
     if (replacing) {
       for (const file of files) {
-        const upload = await preparePhotoUpload(file,{maxSide:2000,maxBytes:8*1024*1024});
+        const upload = await preparePhotoUpload(file,{maxSide:1600,maxBytes:2*1024*1024});
         const path = user.id+'/'+crypto.randomUUID()+'.'+photoExtensions[upload.type];
         const {error} = await bucket.upload(path,upload,{contentType:upload.type});
         if (error) throw new Error('A photo could not be uploaded. Please try again.');

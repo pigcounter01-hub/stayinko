@@ -1,4 +1,4 @@
-import {preparePhotoUpload} from './photo-upload.js';
+import {preparePhotoUpload,isStaticPhoto} from './photo-upload.js';
 import {createDataClient} from './auth.js';
 import {validateMedia} from './post-media.js';
 
@@ -131,9 +131,9 @@ export async function writeSharedPost(remote, fields, files, existing, replaceAt
     if (new Set(indices).size!==indices.length || indices.some(index=>!Number.isInteger(index) || !previous[index])) {
       throw new Error('This post changed or was removed. Reopen it before saving.');
     }
-    validateMedia(files,indices.length,{maxFiles:10,photosOnly:true});
+    validateMedia(files,indices.length,{maxFiles:10,photosOnly:true,maxPhotoBytes:20});
   } else {
-    validateMedia(files,media.length);
+    validateMedia(files,media.length,{maxPhotoBytes:20});
   }
   if (files.some(file => file.size > 25 * 1024 * 1024)) throw new Error('Videos must be 25 MB or smaller.');
   const evidence = fields.roomEvidence || null;
@@ -147,7 +147,10 @@ export async function writeSharedPost(remote, fields, files, existing, replaceAt
   let postSaved = false;
   try {
     for (const file of files) {
-      const upload = await preparePhotoUpload(file,{maxSide:1800,maxBytes:8*1024*1024});
+      // 사진은 줄여서 올리고, GIF·동영상만 원본 그대로 올린다.
+      const upload = isStaticPhoto(file)
+        ? await preparePhotoUpload(file,{maxSide:1600,maxBytes:2*1024*1024})
+        : file;
       const path = remote.user.id + '/' + crypto.randomUUID() + '.' + extensions[upload.type];
       const {error} = await remote.bucket.upload(path,upload,{contentType:upload.type});
       if (error) throw new Error('Could not upload an attachment.');
