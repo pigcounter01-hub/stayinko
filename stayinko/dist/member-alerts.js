@@ -11,6 +11,7 @@ const titles = {
   member_follow:'New follower',
   meetup_approved:'Meetup membership approved',
   meetup_reminder:'Meetup starting within 24 hours',
+  room_reconfirmation:'Room post reconfirmation needed',
 };
 const dateFormat = new Intl.DateTimeFormat(undefined,{dateStyle:'medium',timeStyle:'short'});
 let connection;
@@ -40,6 +41,7 @@ function openLink(alert) {
     member_follow:'/profile/',
     meetup_approved:'/meetups/?id='+id,
     meetup_reminder:'/meetups/?id='+id,
+    room_reconfirmation:'/community/?cat=housing&post='+id,
   };
   link.href = paths[alert.kind] || '/reservations/#reservation-'+id;
   return link;
@@ -47,6 +49,7 @@ function openLink(alert) {
 
 async function rowsFor(client, limit) {
   await client.rpc('refresh_my_meetup_reminders').abortSignal(AbortSignal.timeout(3000)).then(()=>{},()=>{});
+  await client.rpc('refresh_my_room_reconfirmation_alerts').abortSignal(AbortSignal.timeout(3000)).then(()=>{},()=>{});
 
   const {data,error} = await client.from('member_alerts')
     .select('id,kind,target_id,title,read_at,created_at')

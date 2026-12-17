@@ -1,5 +1,5 @@
 import {mountRoomPhotoEditor} from './room-photo-editor.js';
-import {cityFromNeighborhood,communityCategories,communityPostKind,communityPostUrl,hasPublicContact,normalizeCommunityCategory,postTypes} from './community-layout.js';
+import {cityFromNeighborhood,communityCategories,communityPostKind,communityPostUrl,hasPublicContact,normalizeCommunityCategory,postTypes,roomReconfirmation} from './community-layout.js';
 import {mountPostTranslation} from './post-translation.js';
 import {interfaceLanguage,mountLanguageMenu,phrase} from './language.js';
 import {mountPwaInstall} from './pwa-install.js';
@@ -293,6 +293,8 @@ function postFeed(items, {manage = false, cards = false, badges = false, photoGr
       ${post.owned && post.media.some(file=>file.reviewStatus === 'rejected') ? `<p>${t('Rejected photos remain private.')}</p>` : ''}
       ${post.owned && post.post_details?.kind==='room' && post.review_status==='pending' ? `<p>${t('This room post is private until an operator checks your evidence.')}</p>` : ''}
       ${post.owned && post.roomReview?.review_note ? `<p>${t('Operator note')}: ${escape(post.roomReview.review_note)}</p>` : ''}
+      ${post.owned && roomReconfirmation(post)?.needed ? `<p>${t('Reconfirmation needed: this room post is hidden from the list and search until you confirm it is still available.')}</p><button class="button outline" type="button" data-post-action="reconfirm-room" data-id="${id}">${t('Still available — reconfirm')}</button>` : ''}
+      ${post.owned && roomReconfirmation(post) && !roomReconfirmation(post).needed ? `<p><small>${t('Room confirmed until')} ${escape(new Intl.DateTimeFormat(language,{dateStyle:'medium'}).format(roomReconfirmation(post).dueAt))}</small></p>` : ''}
       ${post.shared && !post.viewerSignedIn && post.media.length ? `<p>${t("Log in to view attachments.")}</p>` : ''}
       ${recommendation ? `<p><a class="quiet-link" href="${escape(recommendation)}" target="_blank" rel="noopener noreferrer">${t('Recommended link')}</a></p>` : ''}
       ${post.quoteId || post.is_repost ? quotedPost(post.originalPost || originals.get(post.quoteId)) : ''}
@@ -1745,6 +1747,17 @@ content.addEventListener('click', async event => {
       const active = saved.includes(id);
       save('stayinko-saved-posts', active ? saved.filter(item => item !== id) : [...saved, id]);
       postControl.setAttribute('aria-pressed', String(!active));
+    } else if (postAction === 'reconfirm-room') {
+      if (!window.confirm(t('Confirm this room is still available at the same price and move-in date?'))) return;
+      postControl.disabled = true;
+      try {
+        const {reconfirmRoomPost} = await import('/community-data.js');
+        await reconfirmRoomPost(id);
+        location.assign(path);
+      } catch {
+        postControl.disabled = false;
+        window.alert(t('Could not reconfirm this room post. Please try again.'));
+      }
     } else if (postAction === 'close-room' || postAction === 'reopen-room') {
       const closing = postAction === 'close-room';
       if (!window.confirm(t(closing
