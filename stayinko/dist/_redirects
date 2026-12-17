@@ -1,0 +1,15 @@
+# StayInKo SPA fallback on Cloudflare Pages
+#
+# Pages already falls back to the root index.html when a request matches no
+# static asset and no custom 404.html, so app routes such as /community or
+# /host/properties/new render on direct entry and refresh. Entry pages that
+# exist as files (for example /community/index.html) and static assets
+# (JS/CSS/images/auth-config.json) are served as themselves.
+#
+# Do NOT add a catch-all rewrite such as "/* /index.html 200" here:
+# Pages redirects are always followed, even when an asset matches, so a
+# catch-all would intercept real assets and loop on index.html itself.
+#
+# Do NOT add a top-level dist/404.html either: it disables the built-in
+# SPA fallback. Missing files under asset subdirectories return a real 404
+# via dist/assets/404.html and dist/vendor/404.html instead.

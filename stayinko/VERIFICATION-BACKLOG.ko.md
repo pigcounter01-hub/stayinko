@@ -163,3 +163,10 @@
 - 방 글 상세와 메시지 화면에 선입금 금지·앱 내 메시지·신고·차단 안내를 또렷한 안전 안내 상자로 표시한다.
 - 모바일 점검: 로컬 서버에서 홈·게시판·My·메시지·알림·개인정보·약관·운영자 경로가 열리는 것을 확인하고, CSS 정적 점검으로 푸터 2열 전환, 긴 본문 줄바꿈, 버튼 최대 너비를 보완했다. 이 환경에는 헤드리스 브라우저가 없어 375px·390px 실제 렌더링 스크린샷 확인은 못 했다. 로그인 후 화면(방·도움 글쓰기, My, 메시지, 알림, 운영자)은 코드 확인으로 대체했다.
 - 실제 계정과 실제 기기·브라우저에서 모바일 375px·390px 주요 화면 확인이 남아 있다.
+
+## SPA 폴백 · Cloudflare Pages
+
+- Cloudflare Pages는 정적 자산과 커스텀 404.html이 모두 없을 때 루트 index.html로 폴백하므로, 최상위 dist/404.html을 두지 않는 것이 SPA 폴백 조건이다. catch-all `_redirects`(`/* /index.html 200`)는 자산이 있어도 리다이렉트가 항상 적용돼 실제 자산까지 가로채므로 넣지 않고, 이유를 dist/_redirects 주석으로 남겼다.
+- 없는 자산이 HTML 200으로 바뀌지 않도록 dist/assets/404.html과 dist/vendor/404.html을 추가했다. 해당 하위 경로의 없는 파일은 실제 404를 반환한다. 루트에 있는 JS/CSS 파일이 없을 때는 여전히 index.html 폴백이 적용되는 한계가 있다.
+- Pages 서빙 순서를 흉내 낸 테스트(tests/spa-fallback.test.mjs)로 진입 페이지, 정적 자산, 알 수 없는 경로 폴백, 자산 하위 폴더 404를 검증했다.
+- 배포 후 확인: /community/·/my/·/host/properties/new/ 직접 진입과 새로고침, 알 수 없는 경로에서 앱의 Page not found 표시, /assets/없는파일.png와 /vendor/없는파일.js의 404 응답, /app.js·/auth-config.json 정상 서빙을 실제 Pages 도메인에서 확인한다.
