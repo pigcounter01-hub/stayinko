@@ -221,6 +221,11 @@ dialog.post-editor::backdrop{background:#382b2478}
 .attachment-picker:focus-within{outline:2px solid var(--primary);outline-offset:3px}
 .composer-attachments p{margin:.45rem 0 0;font-size:.83rem;overflow-wrap:anywhere}
 .composer-attachments p:empty{display:none}
+.draft-banner{display:grid;gap:.45rem;padding:.9rem 1rem;border:1px solid var(--border);border-radius:.75rem;background:var(--badge-bg);color:var(--badge-text)}
+.draft-banner p{margin:0;color:var(--badge-text);overflow-wrap:anywhere}
+.draft-actions{display:flex;flex-wrap:wrap;gap:.5rem}
+.draft-status{margin:0;color:var(--muted);font-size:.85rem}
+.draft-status:empty{display:none}
 .post-media{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:.55rem;margin-top:1rem}
 .post-media figure{margin:0;overflow:hidden;border-radius:.7rem;background:var(--soft)}
 .post-media figure:only-child{grid-column:1/-1}
