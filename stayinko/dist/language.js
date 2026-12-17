@@ -1,5 +1,7 @@
 const storageKey = 'stayinko-interface-language';
 const korean = {
+  "Post photo":"글 사진",
+  "Post video":"글 동영상",
   "Room posts are checked against private evidence documents before they go public.":"방 글은 공개 전에 비공개 증빙 문서로 확인합니다.",
   "Browse community posts":"커뮤니티 글 둘러보기",
   "No results for this search.":"이 검색에 대한 결과가 없습니다.",

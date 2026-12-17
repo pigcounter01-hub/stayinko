@@ -24,10 +24,12 @@ export async function reportContent(kind,id) {
   for (const [value,label] of Object.entries(reasons)) reason.add(new Option(label,value));
   const output = form.querySelector('output');
   const submit = form.querySelector('button');
+  const opener = document.activeElement;
   dialog.querySelector('[data-close]').addEventListener('click',()=>dialog.close());
-  dialog.addEventListener('close',()=>dialog.remove(),{once:true});
+  dialog.addEventListener('close',()=>{dialog.remove(); if (opener?.isConnected) opener.focus();},{once:true});
   document.body.append(dialog);
   dialog.showModal();
+  reason.focus();
   form.addEventListener('submit',async event=>{
     event.preventDefault();
     if (submit.disabled) return;

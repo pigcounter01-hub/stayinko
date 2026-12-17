@@ -195,14 +195,14 @@ function replyForm(postId, parentIndex) {
 
 function postMedia(entries) {
   if (!entries?.length) return '';
-  return `<div class="post-media">${entries.map(file => {
+  return `<div class="post-media">${entries.map((file,index) => {
     const source = file.src && (file.src.startsWith('/assets/') || file.path)
       ? `src="${escape(file.src)}"`
       : `data-media-id="${escape(file.id)}"`;
     const position = ['left','center','right'].includes(file.position) ? ' post-photo-'+file.position : '';
     return `<figure class="${position ? 'post-photo-tile'+position : ''}">${file.type.startsWith('image/')
-      ? `<img ${source} alt="${escape(file.name)}" loading="lazy" decoding="async">`
-      : `<video ${source} ${file.poster ? `poster="${escape(file.poster)}"` : ''} controls playsinline preload="metadata" aria-label="${escape(file.name)}"></video>`
+      ? `<img ${source} alt="${t('Post photo')} ${index+1}" loading="lazy" decoding="async">`
+      : `<video ${source} ${file.poster ? `poster="${escape(file.poster)}"` : ''} controls playsinline preload="metadata" aria-label="${t('Post video')} ${index+1}"></video>`
     }</figure>`;
   }).join('')}</div>`;
 }
@@ -552,7 +552,7 @@ function communityPage() {
     <div class="community-feed" data-community-feed></div>
     <button type="button" class="button compose-trigger community-fab" data-open-composer aria-label="${t('Create a post')}">+</button>
     <dialog id="community-type-sheet" class="post-editor" aria-labelledby="community-type-title">
-      <div class="composer-heading"><h2 id="community-type-title">${t('Choose a post type')}</h2><button type="button" class="chip" data-close-composer>${t('Close')}</button></div>
+      <div class="composer-heading"><h2 id="community-type-title">${t('Choose a post type')}</h2><button type="button" class="chip" data-close-composer aria-label="${t('Close composer')}">${t('Close')}</button></div>
       <div class="community-type-options" data-community-type-options>${communityTypeOptions()}</div>
     </dialog>
     <div data-community-editor>${communityEditor()}</div>
@@ -648,7 +648,7 @@ function communityEditor(kind = null) {
   };
   const bodyLabel = {room:'Description',looking:'Description',request:'One-line description',offer:'One-line description',travel:'Post',food:'Post',language:'Post',beauty:'Post',question:'Your question',general:'Post'};
   return `<dialog class="post-editor" id="post-editor" aria-labelledby="post-editor-title">
-    <div class="composer-heading"><h2 id="post-editor-title">${t(editing ? 'Edit post' : quote ? 'Quote a post' : type.label)}</h2><button type="button" class="chip" data-close-composer>${t('Close')}</button></div>
+    <div class="composer-heading"><h2 id="post-editor-title">${t(editing ? 'Edit post' : quote ? 'Quote a post' : type.label)}</h2><button type="button" class="chip" data-close-composer aria-label="${t('Close composer')}">${t('Close')}</button></div>
     <form class="form" data-mode="posts" data-post-kind="${kind}" data-id="${escape(editing?.id)}" data-quote-id="${escape(quote?.id)}">
       ${quote ? quotedPost(quote) : ''}
       ${kind === 'room' ? `<p>${t('Your room post stays private until an operator checks your evidence. It becomes public after approval.')}</p>` : ''}
@@ -1703,6 +1703,28 @@ content.addEventListener('keydown',event=>{
   menu.open = false;
   menu.querySelector('summary').focus();
 });
+
+// 다이얼로그 포커스 관리: 열 때 첫 컨트롤로 옮기고, 닫을 때 연 버튼으로 돌려준다.
+// 네이티브 showModal의 포커스 복귀는 연 요소가 사라진 경우(종류 선택 → 글쓰기 전환)에
+// 동작하지 않으므로 직접 기록한다.
+const dialogOpeners = new WeakMap();
+function openDialog(dialog, opener) {
+  if (!dialog || dialog.open) return;
+  dialogOpeners.set(dialog, opener || document.activeElement);
+  dialog.showModal();
+  const first = dialog.querySelector('input:not([type="hidden"]), select, textarea, button:not([data-close-composer])')
+    || dialog.querySelector('button');
+  first?.focus();
+}
+content.addEventListener('close', event => {
+  const dialog = event.target;
+  if (!(dialog instanceof HTMLDialogElement)) return;
+  const opener = dialogOpeners.get(dialog);
+  dialogOpeners.delete(dialog);
+  if (opener?.isConnected) opener.focus();
+  else content.querySelector('[data-open-composer]')?.focus();
+}, true);
+
 content.addEventListener('click', async event => {
   if (event.target.closest('[data-retry-load]')) { location.reload(); return; }
   const activePostMenu = event.target.closest('.home-post-card .post-more');
@@ -1756,14 +1778,14 @@ content.addEventListener('click', async event => {
     const holder = content.querySelector('[data-community-editor]');
     holder.innerHTML = communityEditor(typeButton.dataset.postType);
     mountActiveRoomEditor();
-    holder.querySelector('dialog').showModal();
+    openDialog(holder.querySelector('dialog'), content.querySelector('[data-open-composer]'));
     return;
   }
   if (event.target.closest('[data-open-composer]')) {
     const sheet = document.getElementById('community-type-sheet');
     if (sheet) {
       sheet.querySelector('[data-community-type-options]').innerHTML = communityTypeOptions();
-      sheet.showModal();
+      openDialog(sheet, event.target.closest('[data-open-composer]'));
     }
     return;
   }
@@ -2005,7 +2027,7 @@ if (path === '/community' && (params.has('quote') || params.has('edit') || param
     notice.textContent = t('This post is unavailable or has been removed.');
     content.prepend(notice);
   } else {
-    editor?.showModal();
+    openDialog(editor);
   }
 }
 
@@ -2031,7 +2053,7 @@ content.addEventListener('change', event => {
 revealThread();
 if (path === '/community') {
   void refreshCommunitySearch();
-  if (params.has('compose')) document.getElementById('community-type-sheet')?.showModal();
+  if (params.has('compose')) openDialog(document.getElementById('community-type-sheet'));
   window.addEventListener('popstate',()=>{
     params = new URLSearchParams(location.search);
     content.querySelector('[data-community-search]').elements.keyword.value = params.get('keyword') || '';
