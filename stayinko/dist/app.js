@@ -61,6 +61,19 @@ const link = (href, label, type = '') => `<a class="button ${type}" href="${href
 const title = (heading, description = '', eyebrow = '') =>
   `<div class="heading">${eyebrow ? `<span class="eyebrow">${eyebrow}</span>` : ''}<h2>${heading}</h2>${description ? `<p>${description}</p>` : ''}</div>`;
 const section = (body, variant = '') => `<section class="section ${variant}"><div class="wrap">${body}</div></section>`;
+
+// 빈 상태 안내: 짧은 설명과 다음 행동을 함께 보여준다.
+// 비로그인 사용자는 가입·로그인으로, 로그인 사용자는 글쓰기로 연결한다.
+let signedIn = null;
+const emptyState = (heading, description, actions = '', note = '') =>
+  `<div class="empty empty-state" role="status"><strong>${t(heading)}</strong>`
+  + (description ? `<p>${t(description)}</p>` : '')
+  + (note ? `<p class="empty-note">${t(note)}</p>` : '')
+  + (actions ? `<div class="empty-actions">${actions}</div>` : '') + '</div>';
+const composeActions = (href, label, extra = '') => signedIn === false
+  ? link('/signup/',t('Create account')) + link('/login/',t('Log in'),'outline') + extra
+  : link(href,t(label)) + (signedIn === null ? link('/login/',t('Log in'),'outline') : '') + extra;
+const evidenceNote = 'Room posts are checked against private evidence documents before they go public.';
 const guideIcons = {
   compass:'M12 2a10 10 0 1 0 0 20 10 10 0 0 0 0-20Zm4.5 5.5-2.9 6.1-6.1 2.9 2.9-6.1z',
   pin:'M19 10c0 5-7 11-7 11S5 15 5 10a7 7 0 0 1 14 0Zm-7-2a2 2 0 1 0 0 4 2 2 0 0 0 0-4Z',
@@ -682,6 +695,35 @@ function communityBoardRow(post) {
   </article>`;
 }
 
+function communityEmptyState(category, term, housingView) {
+  if (term) return emptyState('No results for this search.',
+    'Try a different keyword, or ask the community directly.',
+    composeActions('/community/?cat=' + category + '&compose=1','Create a post',
+      link('/community/?cat=' + category,t('Clear search'),'outline')));
+  if (category === 'housing') {
+    return housingView === 'looking'
+      ? emptyState('No room requests yet.',
+          'Tell hosts where you want to live and when you can move in.',
+          composeActions('/community/?cat=housing&compose=looking','Post a room request',
+            link('/community/?cat=housing',t('Browse rooms'),'outline')), evidenceNote)
+      : emptyState('No rooms here yet.',
+          'Have a room to share? Post it so new arrivals can find a safe place.',
+          composeActions('/community/?cat=housing&compose=room','Post a room',
+            link('/community/?cat=housing&housingView=looking',t('See room requests'),'outline')), evidenceNote);
+  }
+  if (category === 'help-wanted') return emptyState('No help requests yet.',
+    'Ask about paperwork, hospitals, moving in, or everyday life in Seoul.',
+    composeActions('/community/?cat=help-wanted&compose=request','Ask for help',
+      link('/community/?cat=help-offered',t('See help offered'),'outline')));
+  if (category === 'help-offered') return emptyState('No help offered yet.',
+    'Can you help a newcomer? Offer your time and build your reviews.',
+    composeActions('/community/?cat=help-offered&compose=offer','Offer help',
+      link('/community/?cat=help-wanted',t('See help requests'),'outline')));
+  return emptyState('Be the first to post',
+    'Share a tip, ask a question, or say hello to other newcomers.',
+    composeActions('/community/?cat=' + category + '&compose=1','Create a post'));
+}
+
 function renderCommunityFeed() {
   const feed = content.querySelector('[data-community-feed]');
   if (!feed) return;
@@ -749,9 +791,11 @@ function renderCommunityFeed() {
   const sorted = cards.sort((a,b)=>b.date.localeCompare(a.date));
   for (const element of feed.querySelectorAll('[data-media-id][src]')) URL.revokeObjectURL(element.src);
   feed.innerHTML = sorted.length ? sorted.map(item=>item.html).join('') :
-    `<div class="empty" role="status">${linkedPost || linkedListing ? t('This post is unavailable or has been removed.') :
-      communityLoadFailure ? `${t('Could not load posts. Refresh to try again.')} <button type="button" class="button outline" data-retry-load>${t('Try again')}</button>` :
-      `${t('Be the first to post')} <button type="button" class="button outline" data-open-composer>${t('Create a post')}</button>`}</div>`;
+    linkedPost || linkedListing
+      ? `<div class="empty empty-state" role="status"><strong>${t('This post is unavailable or has been removed.')}</strong><div class="empty-actions">${link('/community/',t('Browse community posts'))}</div></div>`
+      : communityLoadFailure
+        ? `<div class="empty empty-state" role="status"><strong>${t('Could not load posts. Refresh to try again.')}</strong><div class="empty-actions"><button type="button" class="button outline" data-retry-load>${t('Try again')}</button></div></div>`
+        : communityEmptyState(category, term, housingView);
   const media = [...feed.querySelectorAll('[data-media-id]')];
   if (media.length) import('/post-media.js').then(module=>module.showMedia(media));
   const reviewBoxes = [...feed.querySelectorAll('[data-help-reviews]')];
@@ -800,9 +844,13 @@ function homePage() {
   return section(`<div class="community-layout community-timeline" lang="${language}">
     <h1>${t('Latest posts')}</h1>
     <div class="community-feed community-board-list">${latest.length ? latest.map(communityBoardRow).join('') :
-      `<div class="empty" role="status">${communityLoadFailure
-        ? `${t('Could not load posts. Refresh to try again.')} <button type="button" class="button outline" data-retry-load>${t('Try again')}</button>`
-        : `${t('No public posts yet.')} <a class="quiet-link" href="/community/">${t('Community')}</a>`}</div>`}</div>
+      communityLoadFailure
+        ? `<div class="empty empty-state" role="status"><strong>${t('Could not load posts. Refresh to try again.')}</strong><div class="empty-actions"><button type="button" class="button outline" data-retry-load>${t('Try again')}</button></div></div>`
+        : emptyState('No public posts yet.',
+            'StayInKo is just getting started. Post a room, ask for help, or say hello.',
+            composeActions('/community/?compose=1','Create a post',
+              link('/community/?cat=housing',t('Browse rooms'),'outline')
+              + link('/community/?cat=help-wanted',t('Ask for help'),'outline')), evidenceNote)}</div>
   </div>`);
 }
 
@@ -834,7 +882,23 @@ function feedPage() {
       <nav class="post-filters" aria-label="${t('Post categories')}">${filters.map(([value,label]) =>
         `<a class="chip" ${(category || '') === value ? 'aria-current="page"' : ''} href="${escape(filterLink(value))}">${escape(label)}</a>`) .join('')}</nav>
     <div class="home-feed-tools"><h3>${category ? escape(t(category)) : t('Latest records')}</h3><a class="quiet-link" href="/community/">${t('Search posts')}</a></div>
-    <div class="community-feed">${filtered.length ? postFeed(filtered,{manage:true,cards:true}) : `<div class="empty">${linkedPost ? t('This post is unavailable or has been removed.') : mode === 'interests' ? t('No matching posts. Log in and choose interests in your profile, or browse Latest.') : t('No posts in this category yet.')}</div>`}</div>
+    <div class="community-feed">${filtered.length ? postFeed(filtered,{manage:true,cards:true}) : linkedPost
+      ? emptyState('This post is unavailable or has been removed.','',
+          link('/',t('Browse latest posts')))
+      : mode === 'interests'
+        ? emptyState('No matching posts yet.',
+            'Choose interests in your profile, or browse the latest posts instead.',
+            (signedIn === false
+              ? link('/signup/',t('Create account')) + link('/login/',t('Log in'),'outline')
+              : link('/profile/',t('Choose interests')))
+            + link('/',t('Browse latest posts'),'outline'))
+        : mode === 'following'
+          ? emptyState('No posts from people you follow yet.',
+              'Follow members from their profiles, or browse the latest posts.',
+              link('/',t('Browse latest posts')))
+          : emptyState('No posts in this category yet.',
+              'Be the first to share something here.',
+              composeActions('/community/?compose=1','Create a post'))}</div>
   </div>`);
 }
 
@@ -1007,7 +1071,20 @@ function myPage() {
   const helpPosts = myRecords.filter(post=>['request','offer'].includes(post.post_details?.kind));
   const otherPosts = myRecords.filter(post=>!roomPosts.includes(post) && !helpPosts.includes(post));
   const myGroup = (id,label,items,empty) => `<div id="${id}">`+title(t(label))
-    + (items.length ? postFeed(items,{manage:true,badges:true}) : `<div class="empty">${t(empty)}</div>`)+'</div>';
+    + (items.length ? postFeed(items,{manage:true,badges:true}) : empty)+'</div>';
+  const myEmpty = {
+    rooms: emptyState('No room posts yet.',
+      'Post a room you can offer, or tell hosts what you are looking for.',
+      composeActions('/community/?cat=housing&compose=room','Post a room',
+        link('/community/?cat=housing&compose=looking',t('Post a room request'),'outline')), evidenceNote),
+    help: emptyState('No help posts yet.',
+      'Ask the community for help, or offer help to a newcomer.',
+      composeActions('/community/?cat=help-wanted&compose=request','Ask for help',
+        link('/community/?cat=help-offered&compose=offer',t('Offer help'),'outline'))),
+    community: emptyState('No community posts yet.',
+      'Share a tip or ask a question to meet other newcomers.',
+      composeActions('/community/?compose=1','Create a post')),
+  };
   const stats = [[myRecords.length,t('Posts')],[savedPosts.length + savedListings.length,t('Saved')]].filter(([count])=>count > 0);
   return section(`<div class="my-profile-head"><span class="my-avatar" aria-hidden="true">S</span><div><h1>${t('My')}</h1><p>${t('Review your records and saved places.')}</p></div></div>`
     + (stats.length ? `<div class="my-stats">${stats.map(([count,label])=>`<div class="my-stat"><b>${count}</b><span>${label}</span></div>`).join('')}</div>` : '')
@@ -1031,14 +1108,17 @@ function myPage() {
       <output aria-live="polite"></output>
     </section><div class="buttons">${link('/login',t('Log in'),'outline')}${link('/signup',t('Create account'),'outline')}${link('/profile/',t('Profile settings'),'outline')}${link('/install/',t('Install app'),'outline')}${link('/invite/',t('Invite a friend'),'outline')}${link('/host',t('My listings'),'outline')}${link('/messages/',t('Messages'),'outline')}${link('/alerts/',t('Notifications'),'outline')}</div>`) +
     section(`<div id="my-records">`
-      + myGroup('my-rooms','My room posts',roomPosts,'No room posts yet.')
-      + myGroup('my-help','My help posts',helpPosts,'No help posts yet.')
-      + (otherPosts.length ? myGroup('my-community','My community posts',otherPosts,'No community posts yet.') : '')
+      + myGroup('my-rooms','My room posts',roomPosts,myEmpty.rooms)
+      + myGroup('my-help','My help posts',helpPosts,myEmpty.help)
+      + myGroup('my-community','My community posts',otherPosts,myEmpty.community)
       + `<div id="my-reviews" data-my-reviews>`+title(t('Reviews about me'))+'<output aria-live="polite">'+t('Loading…')+'</output></div>'
       + '</div>', 'surface') +
     section(`<div id="my-saved">`+title(t('Saved')) + (savedListings.length || savedPosts.length
       ? savedListings.map(communityListingCard).join('') + (savedPosts.length ? postFeed(savedPosts,{badges:true}) : '')
-      : `<div class="empty">${t('No saved posts yet.')}</div>`)+'</div>','surface');
+      : emptyState('No saved posts yet.',
+          'Save rooms and posts you want to come back to.',
+          link('/community/?cat=housing',t('Browse rooms'))
+          + link('/community/',t('Browse community posts'),'outline')))+'</div>','surface');
 }
 
 function comingSoon() {
@@ -1176,7 +1256,19 @@ async function updateHomeAuthLinks() {
   }
 }
 void updateHomeAuthLinks();
-await Promise.all([loadCommunity(),loadHousing()]);
+async function checkSignedIn() {
+  if (!['/','/community','/my','/mypage'].includes(path)) return;
+  try {
+    const {createDataClient} = await import('/auth.js');
+    const client = await createDataClient();
+    if (!client) return;
+    const {data,error} = await client.auth.getSession();
+    if (!error) signedIn = Boolean(data?.session);
+  } catch {
+    // Keep signedIn unknown; empty states then offer both writing and sign-in.
+  }
+}
+await Promise.all([loadCommunity(),loadHousing(),checkSignedIn()]);
 render();
 const installPage = content.querySelector('[data-pwa-install]');
 if (installPage) mountPwaInstall(installPage);

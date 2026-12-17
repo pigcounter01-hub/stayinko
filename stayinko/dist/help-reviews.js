@@ -31,7 +31,8 @@ export async function mountHelpReviews(container) {
     }
     if (!data.length) {
       const empty = document.createElement('p');
-      empty.textContent = t('No reviews yet.');
+      empty.className = 'empty empty-state';
+      empty.textContent = t('No reviews yet. Reviews appear after members help each other on this post.');
       list.append(empty);
       return;
     }
@@ -173,7 +174,18 @@ export async function mountMyReviews(container) {
   }
   const {data:{session}} = await client.auth.getSession();
   if (!session) {
-    if (status) status.textContent = t('Log in to see reviews about you.');
+    if (status) {
+      const login = document.createElement('a');
+      login.href = '/login/';
+      login.className = 'button';
+      login.textContent = t('Log in');
+      const signup = document.createElement('a');
+      signup.href = '/signup/';
+      signup.className = 'button outline';
+      signup.textContent = t('Create account');
+      status.textContent = t('Log in to see reviews about you.');
+      container.append(login,' ',signup);
+    }
     return;
   }
   const memberId = session.user.id;
@@ -198,9 +210,25 @@ export async function mountMyReviews(container) {
   summary.textContent = parts.join(' · ');
   const list = document.createElement('div');
   if (!reviews?.length) {
-    const empty = document.createElement('p');
-    empty.className = 'empty';
-    empty.textContent = t('No reviews yet.');
+    const empty = document.createElement('div');
+    empty.className = 'empty empty-state';
+    empty.setAttribute('role','status');
+    const heading = document.createElement('strong');
+    heading.textContent = t('No reviews yet.');
+    const guide = document.createElement('p');
+    guide.textContent = t('Help a newcomer, then ask them to leave a review after you talk on a help post.');
+    const actions = document.createElement('div');
+    actions.className = 'empty-actions';
+    const offer = document.createElement('a');
+    offer.href = '/community/?cat=help-offered&compose=offer';
+    offer.className = 'button';
+    offer.textContent = t('Offer help');
+    const wanted = document.createElement('a');
+    wanted.href = '/community/?cat=help-wanted';
+    wanted.className = 'button outline';
+    wanted.textContent = t('See help requests');
+    actions.append(offer,wanted);
+    empty.append(heading,guide,actions);
     list.append(empty);
   }
   for (const review of reviews || []) {

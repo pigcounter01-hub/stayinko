@@ -31,8 +31,35 @@ export async function mountExploreSearch(container,language) {
     title.textContent = t(heading);
     section.append(title);
     if (!data[key]?.length && !(key === 'posts' && housing.length)) {
-      const empty = document.createElement('p');
-      empty.textContent = t(data[key] ? 'No results.' : 'Results unavailable.');
+      const empty = document.createElement('div');
+      empty.className = 'empty empty-state';
+      empty.setAttribute('role','status');
+      const heading = document.createElement('strong');
+      const guide = document.createElement('p');
+      const actions = document.createElement('div');
+      actions.className = 'empty-actions';
+      const action = (href,label,outline) => {
+        const link = document.createElement('a');
+        link.href = href;
+        link.className = 'button' + (outline ? ' outline' : '');
+        link.textContent = t(label);
+        actions.append(link);
+      };
+      if (!data[key]) {
+        heading.textContent = t('Results unavailable.');
+        guide.textContent = t('Search could not load. Refresh to try again.');
+        action('/community/','Browse community posts');
+      } else if (key === 'posts') {
+        heading.textContent = t('No results for this search.');
+        guide.textContent = t('Try a different keyword, or ask the community directly.');
+        action('/community/?compose=1','Create a post');
+        action('/community/','Clear search',true);
+      } else {
+        heading.textContent = t('No members found.');
+        guide.textContent = t('Try a different name or city, or meet people in the community.');
+        action('/community/','Browse community posts');
+      }
+      empty.append(heading,guide,actions);
       section.append(empty);
     } else {
       const list = document.createElement('ul');
