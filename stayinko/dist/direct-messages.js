@@ -1,4 +1,7 @@
 import {createDataClient} from './auth.js';
+import {interfaceLanguage,phrase} from './language.js';
+
+const t = text => phrase(text,interfaceLanguage());
 
 function element(tag,text) {
   const result = document.createElement(tag);
@@ -13,9 +16,14 @@ export async function mountDirectMessages(container) {
   if (auth?.error) throw auth.error;
   const user = auth?.data.session?.user;
   if (!user) {
-    const login = element('a','Log in to see member messages');
+    const login = element('a',t('Log in'));
     login.href = '/login/';
-    status.replaceChildren(login);
+    login.className = 'button';
+    const signup = element('a',t('Create account'));
+    signup.href = '/signup/';
+    signup.className = 'button outline';
+    status.textContent = t('Log in to see your messages.');
+    container.append(login,' ',signup);
     return;
   }
 
@@ -26,7 +34,27 @@ export async function mountDirectMessages(container) {
   }
   const {data:threads,error} = await client.rpc('my_member_direct_threads',{p_thread:target});
   if (error) throw error;
-  status.textContent = threads.length ? '' : target ? 'Conversation unavailable.' : 'Start a conversation from a member’s profile.';
+  if (!threads.length && !target) {
+    status.textContent = '';
+    const empty = element('div');
+    empty.className = 'empty empty-state';
+    empty.setAttribute('role','status');
+    const heading = element('strong',t('No conversations yet.'));
+    const guide = element('p',t('Find a room or a helper, then message them here. Keep contact in the app and never pay in advance.'));
+    const actions = element('div');
+    actions.className = 'empty-actions';
+    const rooms = element('a',t('Browse rooms'));
+    rooms.href = '/community/?cat=housing';
+    rooms.className = 'button';
+    const help = element('a',t('Ask for help'));
+    help.href = '/community/?cat=help-wanted';
+    help.className = 'button outline';
+    actions.append(rooms,help);
+    empty.append(heading,guide,actions);
+    container.append(empty);
+    return;
+  }
+  status.textContent = threads.length ? '' : 'Conversation unavailable.';
   if (!threads.length) return;
   if (!target) {
     const list = element('ul');
@@ -93,7 +121,7 @@ export async function mountDirectMessages(container) {
       if (append) log.prepend(...rows);
       else log.replaceChildren(...rows);
       older.hidden = data.length<30;
-      status.textContent = log.childElementCount ? '' : 'No messages yet.';
+      status.textContent = log.childElementCount ? '' : t('No messages yet. Say hello to start the conversation.');
     } catch {
       status.textContent = 'Could not load the conversation. Try refreshing.';
     } finally {

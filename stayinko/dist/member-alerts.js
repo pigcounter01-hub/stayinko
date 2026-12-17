@@ -1,4 +1,7 @@
 import {createDataClient} from './auth.js';
+import {interfaceLanguage,phrase} from './language.js';
+
+const t = text => phrase(text,interfaceLanguage());
 
 const titles = {
   message:'New housing message',
@@ -157,10 +160,12 @@ export async function mountAlerts(container) {
   const status = container.querySelector('output');
   const client = await getClient();
   if (!client) {
-    const signIn = node('a','Log in','button outline');
+    const signIn = node('a',t('Log in'),'button');
     signIn.href = '/login/';
-    status.textContent = 'Log in to see your notifications.';
-    container.append(signIn);
+    const signUp = node('a',t('Create account'),'button outline');
+    signUp.href = '/signup/';
+    status.textContent = t('Log in to see your notifications.');
+    container.append(signIn,' ',signUp);
     return;
   }
   const list = node('div','','notification-list');
@@ -192,9 +197,25 @@ export async function mountAlerts(container) {
     refresh.disabled = markAll.disabled = true;
     try {
       const rows = await rowsFor(client,50);
-      list.replaceChildren(...rows.map(card));
+      if (!rows.length) {
+        const empty = node('div','','empty empty-state');
+        empty.setAttribute('role','status');
+        const actions = node('div','','empty-actions');
+        const browse = node('a',t('Browse community posts'),'button');
+        browse.href = '/community/';
+        const rooms = node('a',t('Browse rooms'),'button outline');
+        rooms.href = '/community/?cat=housing';
+        actions.append(browse,rooms);
+        empty.append(
+          node('strong',t('No notifications yet.')),
+          node('p',t('Replies, messages and review updates will appear here.')),
+          actions);
+        list.replaceChildren(empty);
+      } else {
+        list.replaceChildren(...rows.map(card));
+      }
       const unread = rows.some(row=>!row.read_at) || await unreadExists(client);
-      status.textContent = rows.length ? '' : 'No notifications yet.';
+      status.textContent = '';
       markAll.hidden = !unread;
       if (unread) updateBell(true);
     } catch {
