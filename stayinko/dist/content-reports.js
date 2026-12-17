@@ -1,8 +1,9 @@
 import {createDataClient} from './auth.js';
 
-const reasons = {spam:'Spam',misleading:'Misleading or scam',harassment:'Harassment',privacy:'Personal information',other:'Other'};
-export const reasonsKo = {spam:'스팸',misleading:'허위 정보·사기',harassment:'괴롭힘',privacy:'개인정보',other:'기타'};
-export const decisions = {pending:'검토 대기',dismissed:'반려',hidden:'숨김 처리'};
+const reasons = {fake_room:'Fake room listing',prepayment:'Asking for advance payment',spam:'Spam',misleading:'Misleading or scam',harassment:'Harassment',privacy:'Personal information',other:'Other'};
+export const reasonsKo = {fake_room:'허위 방 글',prepayment:'선입금 요구',spam:'스팸',misleading:'허위 정보·사기',harassment:'괴롭힘',privacy:'개인정보',other:'기타'};
+export const decisions = {pending:'검토 대기',dismissed:'반려',hidden:'숨김 처리',restored:'복구됨'};
+export const priorityReasons = ['fake_room','prepayment'];
 const objectPath = /^[a-f0-9-]{36}\/[a-f0-9-]{36}\.(jpg|png|webp|gif|mp4|webm|mov)$/i;
 
 function node(tag,text,cls) {
@@ -16,7 +17,8 @@ export async function reportContent(kind,id) {
   const dialog = node('dialog','','post-editor');
   dialog.setAttribute('aria-labelledby','report-title');
   dialog.innerHTML = '<h2 id="report-title">Report content</h2><form class="form"><label>Reason<select required name="reason"><option value="">Choose a reason</option></select></label><div class="buttons"><button class="button">Submit report</button><button type="button" class="button outline" data-close>Close</button></div><output aria-live="polite"></output></form>';
-  if (kind === 'member') dialog.querySelector('h2').textContent = 'Report member';
+  const titles = {member:'Report member',reply:'Report reply',message:'Report message'};
+  if (titles[kind]) dialog.querySelector('h2').textContent = titles[kind];
   const form = dialog.querySelector('form');
   const reason = form.elements.reason;
   for (const [value,label] of Object.entries(reasons)) reason.add(new Option(label,value));
@@ -58,7 +60,7 @@ export async function reportContent(kind,id) {
 }
 
 async function previewMedia(client, report, host) {
-  const raw = report.kind === 'post' ? report.original.media : report.kind === 'member'
+  const raw = ['reply','message'].includes(report.kind) ? [] : report.kind === 'post' ? report.original.media : report.kind === 'member'
     ? [{path:report.original.photo_path,type:'image/jpeg'}] : (report.original.photos || []).map(path=>({path,type:'image/jpeg'}));
   const validPath = report.kind === 'member' ? /^[a-f0-9-]{36}\/[a-f0-9-]{36}$/i : objectPath;
   const media = (raw || []).filter(file=>file && typeof file.path === 'string' && validPath.test(file.path));
@@ -95,7 +97,7 @@ export async function mountReportQueue(container,client,status) {
   const list = node('div');
   const controls = node('div',null,'buttons');
   const refresh = node('button','새로고침','button outline');
-  const next = node('button','이전 신고','button outline');
+  const next = node('button','다음 신고','button outline');
   refresh.type = next.type = 'button';
   next.hidden = true;
   controls.append(refresh,next);
@@ -107,17 +109,15 @@ export async function mountReportQueue(container,client,status) {
   container.append(controls,list);
   const requested = new URLSearchParams(location.search).get('report');
   const reportId = /^[0-9a-f-]{36}$/i.test(requested || '') ? requested : null;
-  let cursor = null;
-  let tail = null;
-  async function load(before = null) {
+  let offset = 0;
+  const dateFormat = new Intl.DateTimeFormat('ko-KR',{dateStyle:'medium',timeStyle:'short'});
+  async function load(nextOffset = 0) {
     refresh.disabled = next.disabled = true;
     status.textContent = '신고를 불러오는 중…';
     try {
       const {data,error} = reportId
         ? await client.rpc('operator_report_by_id',{p_id:reportId})
-        : await client.rpc('operator_content_reports',{
-        p_before_time:before?.created_at ?? null,p_before_id:before?.id ?? null,
-      });
+        : await client.rpc('operator_content_reports',{p_offset:nextOffset});
       if (error?.code === '42501') {
         list.replaceChildren();
         status.textContent = '이 계정에는 운영자 권한이 없습니다.';
@@ -125,10 +125,9 @@ export async function mountReportQueue(container,client,status) {
         return;
       }
       if (error) throw error;
-      cursor = before;
-      tail = data.at(-1);
+      offset = nextOffset;
       list.replaceChildren(...data.map(card));
-      next.hidden = data.length < 50;
+      next.hidden = reportId || data.length < 50;
       status.textContent = data.length ? '' : '표시할 신고가 없습니다.';
     } catch {
       status.textContent = '신고를 불러오지 못했습니다. 다시 시도하세요.';
@@ -139,45 +138,78 @@ export async function mountReportQueue(container,client,status) {
 
   function card(report) {
     const article = node('article',null,'card report-card');
-    const content = report.original;
+    const content = report.original || {};
     const heading = node('h2',content.title || '제목 없음');
-    const metadata = node('p',({post:'게시물',listing:'매물',member:'회원'}[report.kind] || '신고')+' · '+reasonsKo[report.reason]+' · '+decisions[report.decision]);
+    const kindLabel = {post:'게시물',listing:'매물',member:'회원',reply:'댓글',message:'메시지'}[report.kind] || '신고';
+    const metadata = node('p',kindLabel+' · '+(reasonsKo[report.reason] || report.reason)+' · '+(decisions[report.decision] || report.decision));
+    if (report.priority && report.decision === 'pending') {
+      const badge = node('span','우선 처리','record-badge report-priority');
+      metadata.prepend(badge,' ');
+    }
+    const facts = [];
+    if (report.created_at) facts.push('신고일 '+dateFormat.format(new Date(report.created_at)));
+    if (report.report_count > 1) facts.push('같은 대상 신고 '+report.report_count+'건');
+    if (report.reviewed_at) facts.push('처리일 '+dateFormat.format(new Date(report.reviewed_at)));
+    if (report.decision_note) facts.push('처리 메모: '+report.decision_note);
+    const factsLine = facts.length ? node('p',facts.join(' · ')) : null;
     const details = node('details');
     details.append(node('summary','신고 당시 내용 보기'),node('p',content.body,'post-body'));
+    const room = content.post_details;
+    if (room?.kind === 'room') {
+      details.append(node('p',[room.neighborhood,
+        room.rent ? '월세 ₩'+Number(room.rent).toLocaleString('ko-KR') : null,
+        room.deposit ? '보증금 ₩'+Number(room.deposit).toLocaleString('ko-KR') : null,
+        room.available ? '입주 가능일 '+room.available : null,
+      ].filter(Boolean).join(' · ')));
+    }
     if (report.kind === 'listing') details.append(node('p',content.city+' · 월세 ₩'+Number(content.price).toLocaleString('ko-KR')+' · 보증금 ₩'+Number(content.deposit).toLocaleString('ko-KR')));
     if (report.kind === 'member') details.append(node('p',[content.city,content.country].filter(Boolean).join(' · ')));
     const assets = node('div',null,'report-media');
     details.append(assets);
     if (reportId===report.id) details.open = true;
     details.addEventListener('toggle',()=>{if(details.open) void previewMedia(client,report,assets);});
-    article.append(heading,metadata,details);
-    if (report.decision !== 'pending') return article;
+    article.append(heading,metadata);
+    if (factsLine) article.append(factsLine);
+    article.append(details);
+    const choices = report.decision === 'pending'
+      ? [['반려','dismissed'],['공개에서 숨기기','hidden']]
+      : report.decision === 'hidden' ? [['공개로 복구','restored']] : [];
+    if (!choices.length) return article;
     const actions = node('div',null,'buttons');
+    const noteLabel = node('label','처리 메모 (선택)');
+    const noteInput = node('input');
+    noteInput.type = 'text';
+    noteInput.maxLength = 300;
+    noteLabel.append(noteInput);
     const note = node('output');
     note.setAttribute('aria-live','polite');
-    for (const [label,decision] of [['반려','dismissed'],['공개에서 숨기기','hidden']]) {
+    for (const [label,decision] of choices) {
       const button = node('button',label,'button outline');
       button.type = 'button';
       actions.append(button);
       button.addEventListener('click',async ()=>{
         if (decision === 'hidden' && !window.confirm('이 콘텐츠를 공개 화면에서 숨길까요?')) return;
+        if (decision === 'restored' && !window.confirm('이 콘텐츠를 다시 공개할까요?')) return;
         for (const control of actions.children) control.disabled = true;
+        noteInput.disabled = true;
         try {
-          const {data,error} = await client.rpc('decide_content_report',{p_report:report.id,p_decision:decision});
+          const {data,error} = await client.rpc('decide_content_report',
+            {p_report:report.id,p_decision:decision,p_note:noteInput.value.trim() || null});
           if (error) throw error;
-          await load(cursor);
+          await load(offset);
           if (!data) status.textContent = '이미 처리된 신고입니다.';
         } catch {
           note.textContent = '신고 처리에 실패했습니다. 다시 시도하세요.';
         } finally {
           for (const control of actions.children) control.disabled = false;
+          noteInput.disabled = false;
         }
       });
     }
-    article.append(actions,note);
+    article.append(noteLabel,actions,note);
     return article;
   }
   refresh.addEventListener('click',()=>load());
-  next.addEventListener('click',()=>load(tail));
+  next.addEventListener('click',()=>load(offset+50));
   await load();
 }

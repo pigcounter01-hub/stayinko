@@ -1810,7 +1810,13 @@ function sharedReplyEntry(row,postId,nested) {
   const text = document.createElement('p');
   text.className = nested ? 'post-body thread-reply' : 'post-body thread-comment';
   text.textContent = row.body;
-  entry.append(text);
+  const reportReply = document.createElement('button');
+  reportReply.type = 'button';
+  reportReply.className = 'button outline small';
+  reportReply.dataset.reportKind = 'reply';
+  reportReply.dataset.reportId = row.id;
+  reportReply.textContent = t('Report reply');
+  entry.append(text,reportReply);
   if (!nested) {
     const detail = document.createElement('details');
     detail.className = 'thread-reply-box';

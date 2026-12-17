@@ -71,6 +71,23 @@ export async function mountDirectMessages(container) {
         const body = element('p',message.body);
         body.className = 'post-body';
         row.append(element('strong',message.sender_id===user.id ? 'You' : thread.nickname),body);
+        if (message.sender_id!==user.id) {
+          const report = element('button','Report message');
+          report.type = 'button';
+          report.className = 'button outline';
+          report.addEventListener('click',async ()=>{
+            report.disabled = true;
+            try {
+              const {reportContent} = await import('./content-reports.js');
+              await reportContent('message',message.id);
+            } catch {
+              status.textContent = 'Reporting is temporarily unavailable.';
+            } finally {
+              report.disabled = false;
+            }
+          });
+          row.append(report);
+        }
         return row;
       });
       if (append) log.prepend(...rows);

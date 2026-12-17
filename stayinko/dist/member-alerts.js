@@ -12,6 +12,7 @@ const titles = {
   meetup_approved:'Meetup membership approved',
   meetup_reminder:'Meetup starting within 24 hours',
   room_reconfirmation:'Room post reconfirmation needed',
+  report_result:'Your report was reviewed',
 };
 const dateFormat = new Intl.DateTimeFormat(undefined,{dateStyle:'medium',timeStyle:'short'});
 let connection;
@@ -42,6 +43,7 @@ function openLink(alert) {
     meetup_approved:'/meetups/?id='+id,
     meetup_reminder:'/meetups/?id='+id,
     room_reconfirmation:'/community/?cat=housing&post='+id,
+    report_result:'/alerts/',
   };
   link.href = paths[alert.kind] || '/reservations/#reservation-'+id;
   return link;

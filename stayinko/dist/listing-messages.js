@@ -129,6 +129,23 @@ export async function mountListingMessages(container, params) {
         const card = element('article','');
         card.className = 'card message-record';
         card.append(element('strong',row.sender_id === user.id ? 'You' : 'Other participant'),element('p',row.body));
+        if (row.sender_id !== user.id) {
+          const report = element('button','Report message');
+          report.type = 'button';
+          report.className = 'button outline';
+          report.addEventListener('click',async ()=>{
+            report.disabled = true;
+            try {
+              const {reportContent} = await import('./content-reports.js');
+              await reportContent('message',row.id);
+            } catch {
+              status.textContent = 'Reporting is temporarily unavailable.';
+            } finally {
+              report.disabled = false;
+            }
+          });
+          card.append(report);
+        }
         return card;
       }));
       status.textContent = data.length ? '' : 'No messages yet.';
