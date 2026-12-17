@@ -14,11 +14,11 @@ const contrast = (a,b) => {
   return (hi+0.05)/(lo+0.05);
 };
 
-test('warm orange theme tokens keep strong contrast', async () => {
+test('blue professional theme tokens keep strong contrast', async () => {
   const css = await read('dist/style.css');
   const token = name => css.match(new RegExp(`--${name}:(#[0-9A-Fa-f]{6})`))[1];
-  assert.equal(token('paper').toLowerCase(), '#fffaf4');
-  assert.equal(token('accent').toLowerCase(), '#e07b39');
+  assert.equal(token('paper').toLowerCase(), '#eef4ff');
+  assert.equal(token('accent').toLowerCase(), '#2563eb');
   // Body text on cream, white text on primary buttons, badge text on badge bg.
   assert.ok(contrast(token('text'), token('paper')) >= 7, 'body contrast');
   assert.ok(contrast('#FFFFFF', token('primary')) >= 4.5, 'button contrast');
