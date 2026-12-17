@@ -227,6 +227,14 @@ export async function setRoomPostClosed(id, closed) {
   if (error) throw error;
 }
 
+export async function reconfirmRoomPost(id) {
+  const remote = await communityConnection();
+  if (!remote?.user) throw new Error('Log in to manage your room post.');
+  const {data,error} = await remote.client.rpc('reconfirm_room_post',{p_post:id});
+  if (error) throw new Error('Could not reconfirm this room post. Please try again.');
+  return data;
+}
+
 export async function deleteSharedPost(post) {
   const remote = await communityConnection();
   if (!remote?.user || !post.owned) throw new Error('Permission denied');

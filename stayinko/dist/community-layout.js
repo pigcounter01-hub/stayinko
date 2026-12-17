@@ -1,3 +1,17 @@
+// 방 글 재확인 기간(베타 가정). DB의 room_reconfirmation_interval()과 함께 바꾼다.
+export const ROOM_RECONFIRMATION_DAYS = 14;
+
+export function roomReconfirmation(post, now = Date.now()) {
+  if (post?.post_details?.kind !== 'room' || post.review_status !== 'approved'
+      || post.post_details.status === 'taken') return null;
+  const dueAt = post.roomReview?.reconfirm_due_at
+    ? Date.parse(post.roomReview.reconfirm_due_at)
+    : Date.parse(post.room_reconfirmed_at || post.reviewed_at || post.created_at || '')
+      + ROOM_RECONFIRMATION_DAYS * 24 * 60 * 60 * 1000;
+  if (!Number.isFinite(dueAt)) return null;
+  return {dueAt, needed: post.roomReview?.reconfirmation_needed ?? dueAt <= now};
+}
+
 export const postTypes = {
   room: {label:'Room available', group:'housing', category:'Places to stay', topic:'Offering a room'},
   looking: {label:'Looking for a room', group:'housing', category:'Places to stay', topic:'Looking for a room'},
