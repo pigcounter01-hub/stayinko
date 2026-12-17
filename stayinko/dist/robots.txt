@@ -1,0 +1,24 @@
+# StayInKo robots.txt
+# Domain is not final yet (Cloudflare Pages planned). After the domain is set,
+# add a Sitemap line with the absolute sitemap URL here.
+User-agent: *
+Allow: /
+
+# First-version excluded scope: keep out of search results.
+Disallow: /meetups
+Disallow: /challenges
+Disallow: /partnerships
+Disallow: /reservations
+Disallow: /concierge
+
+# Private and account pages.
+Disallow: /operator
+Disallow: /my
+Disallow: /mypage
+Disallow: /messages
+Disallow: /direct-messages
+Disallow: /alerts
+Disallow: /login
+Disallow: /signup
+Disallow: /profile
+Disallow: /host

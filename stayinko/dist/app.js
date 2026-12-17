@@ -1188,7 +1188,27 @@ const routes = {
   '/terms': () => section(title('Terms of Service',t('StayInKo is a community for people newly arriving in Korea. In this version StayInKo does not collect payments, and there is no payment protection.')) + `<p>${t('Anyone may post a room, but the poster must attach evidence such as a lease or business registration, and the poster is responsible if the listing is false or misleading. An evidence-checked badge means an operator checked the document; it is not a guarantee of the room or the contract.')}</p><p>${t('Never send a deposit or advance payment before seeing the room and signing a contract. Keep contact in in-app messages, do not share contact details publicly, and report or block anyone who asks for advance payment. Operators may hide reported content and restrict accounts that break these rules.')}</p><p>${t('Help is provided by community members, not professionals, unless a qualification is shown. For visa, legal or medical matters, check with a qualified professional.')}</p>`),
 };
 
+function updateShareMeta() {
+  const postId = ['/','/community'].includes(path) ? params.get('post') : null;
+  const post = postId ? sharedPosts.find(item=>item.id===postId) : null;
+  if (!post?.subject) return;
+  document.title = `${post.subject} · StayInKo`;
+  const setMeta = (selector, value) => {
+    const element = document.head.querySelector(selector);
+    if (element) element.setAttribute('content', value);
+  };
+  setMeta('meta[property="og:title"]', document.title);
+  setMeta('meta[name="twitter:title"]', document.title);
+  const snippet = String(post.body || '').replace(/\s+/g,' ').trim().slice(0,180);
+  if (snippet) {
+    setMeta('meta[name="description"]', snippet);
+    setMeta('meta[property="og:description"]', snippet);
+    setMeta('meta[name="twitter:description"]', snippet);
+  }
+}
+
 function render() {
+  updateShareMeta();
   for (const element of content.querySelectorAll('[data-media-id][src]')) URL.revokeObjectURL(element.src);
   content.innerHTML = (Object.hasOwn(routes, path) ? routes[path] : missing)();
   if (path === '/community') {
@@ -1775,10 +1795,11 @@ content.addEventListener('click', async event => {
     const {id, postAction} = postControl.dataset;
     if (postAction === 'share') {
       const status = postControl.closest('.post-card').querySelector('[data-reaction-status]');
-      const url = new URL(communityPostUrl(posts().find(post=>post.shared && post.id===id) || {id}),location.origin).href;
+      const sharedPost = posts().find(post=>post.shared && post.id===id);
+      const url = new URL(communityPostUrl(sharedPost || {id}),location.origin).href;
       try {
         if (navigator.share) {
-          await navigator.share({title:'StayInKo post',url});
+          await navigator.share({title:sharedPost?.subject || 'StayInKo post',text:sharedPost?.subject || '',url});
           return;
         }
         await navigator.clipboard.writeText(url);
