@@ -138,6 +138,13 @@ member_alerts 2, member_follows 1, member_profiles 4, saved_community_posts 3
 
 특히 회원 간 직접 메시지와 회원 차단은 기획 v2 첫 버전 범위(앱 내 메시지 문의,
 신고·차단)라서, 적용할지 코드를 운영 기준으로 맞출지 결정이 필요하다.
+
+> 적용 대기(2026-12-17): 회원 차단·직접 메시지·알림 음소거를 넣는
+> `20261213032000_member_messages_blocks.sql`이 PR로 준비됐다. 운영에 적용하면
+> 위 목록에서 member_direct_messages·member_blocks·member_alert_mutes 테이블과
+> my_member_direct_threads·start_member_direct_thread·send_member_direct_message·
+> set_member_block·set_member_alert_mute RPC를 지우고, 마이그레이션 이력·테이블·
+> 함수·정책 수를 이 문서에 반영한다. 적용 전까지 이 문서의 기준은 바꾸지 않는다.
 모임·업적 관련 RPC는 제외 범위라 숨김 상태에서는 영향이 작다.
 
 ## 새 마이그레이션 작성 규칙
