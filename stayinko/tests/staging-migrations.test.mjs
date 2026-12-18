@@ -226,6 +226,36 @@ test('a fresh isolated database supports the core flows and enforces account bou
     for (const text of ['010-1234-5678','WhatsApp: test','https://open.kakao.com/o/test','+1 415 555 2671']) {
       await assert.rejects(db.query("insert into public.community_posts(body) values($1)",[text]),{code:'PT422'});
     }
+    // 보안 점검(039000): 제목·이메일·전각·한글 숫자·메신저·외부 링크·선입금
+    // 요구와 댓글·첨부 파일 이름까지 막고, 경고 문장은 허용한다.
+    for (const text of ['０１０-１２３４-５６７８','공일공 일이삼사 오육칠팔','mail me at a@example.com',
+      '카톡 아이디 abc','telegram @abc','see example.com/room','계약금 먼저 보내주세요']) {
+      await assert.rejects(db.query("insert into public.community_posts(body) values($1)",[text]),{code:'PT422'});
+    }
+    await assert.rejects(db.query(
+      "insert into public.community_posts(subject,body) values('010-1234-5678','Room')",
+    ),{code:'PT422'});
+    await assert.rejects(db.query(
+      "insert into public.community_posts(body,media) values('Room',$1::jsonb)",
+      [JSON.stringify([{path:guest+'/photo.jpg',type:'image/jpeg',name:'010-1234-5678.jpg'}])],
+    ),{code:'PT422'});
+    await assert.rejects(db.query(
+      "insert into public.community_replies(post_id,body) values($1,'카톡으로 연락주세요')",[photoPost],
+    ),{code:'PT422'});
+    await db.exec('reset role');
+    assert.equal((await db.query(
+      "select stayinko_private.has_blocked_public_content('선입금을 요구하는 사람은 신고하세요') as blocked",
+    )).rows[0].blocked,null);
+    assert.deepEqual((await db.query(
+      "select public,file_size_limit::int as file_size_limit from storage.buckets where id='housing-documents'",
+    )).rows,[{public:false,file_size_limit:8388608}]);
+    // 039000은 두 번 적용해도 같은 상태다.
+    await db.exec(await readFile(
+      new URL('20261213039000_security_contact_guard.sql',migrations),'utf8'));
+    await setActor(guest);
+    await assert.rejects(db.query(
+      "insert into public.community_posts(body) values('010-1234-5678')",
+    ),{code:'PT422'});
     const modernRequest = (await writeKind('Questions & help',{
       kind:'request',service:'moving',date:'2027-01-20',region:'Seoul',language:'English',budget:30000,
     })).rows[0].id;

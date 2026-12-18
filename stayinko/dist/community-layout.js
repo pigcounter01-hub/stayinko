@@ -36,8 +36,85 @@ export function normalizeCommunityCategory(value) {
   return Object.hasOwn(communityCategories,value) ? value : 'all';
 }
 
+// 외부 연락처·선입금 유도 차단. 프런트 검사와 DB 트리거
+// (20261213039000_security_contact_guard.sql)가 같은 규칙을 쓴다.
+// 전각 문자·보이지 않는 문자·한글 숫자 표기·구분자 변형 우회를 정규화해 막는다.
+const koreanDigits = {공:'0',영:'0',일:'1',이:'2',삼:'3',사:'4',오:'5',육:'6',칠:'7',팔:'8',구:'9'};
+
+function normalizedContactText(text) {
+  return String(text ?? '')
+    .normalize('NFKC')
+    .replace(/[​-‍﻿]/g,'');
+}
+
+// 한글 숫자 표기는 전화번호 검사에만 쓴다. 아이디 같은 낱말까지 바꾸면 안 된다.
+function digitizedContactText(text) {
+  return normalizedContactText(text)
+    .replace(/[공영일이삼사오육칠팔구]/g,digit => koreanDigits[digit]);
+}
+
+// 숫자 사이 구분자(공백·점·하이픈·밑줄·슬래시·괄호·쉼표)를 지워
+// "010 - 1234 - 5678", "0 1 0 1 2 3 4 5 6 7 8" 같은 표기도 전화번호로 본다.
+function compactDigits(text) {
+  let compact = text;
+  for (let pass = 0; pass < 16; pass++) {
+    const next = compact.replace(/(\d)[\s.\-_/(),·]+(?=\d)/g,'$1');
+    if (next === compact) break;
+    compact = next;
+  }
+  return compact;
+}
+
+const phonePattern = /(?:^|[^\d])(?:\+?82\(?0?\)?(?:1[016789]|[2-6]\d?)|0(?:1[016789]|[2-6]\d?))\d{7,8}(?:$|[^\d])|(?:^|[^\d])\+[1-9]\d{7,14}(?:$|[^\d])/;
+const emailPattern = /[a-z0-9._%+-]+\s*(?:@|\(at\)|\[at\]|\sat\s)\s*[a-z0-9-]+(?:\s*(?:\.|\(dot\)|\[dot\]|\sdot\s)\s*[a-z]{2,})+/i;
+const messengerPattern = /(?:kakao\s?talk|kakao|카카오톡|카톡|whats\s?app|왓츠앱|telegram|텔레그램|line|라인|instagram|인스타그램|인스타|facebook|페이스북|discord|디스코드|wechat|위챗|signal|시그널)\s*(?:id|아이디|번호|계정|[:：=@\/]|으로\s*(?:연락|문의|메시지)|로\s*(?:연락|문의|메시지)|연락|문의|추가|친구|dm|message|contact|add\s+me)/iu;
+const messengerHandlePattern = /(?:kakao\s?talk|kakao|카카오톡|카톡|whats\s?app|왓츠앱|telegram|텔레그램|instagram|인스타그램|인스타|discord|디스코드|wechat|위챗)(?:[a-z0-9._]{2,}|\s+@?[a-z0-9._]*\d[a-z0-9._]*)/iu;
+// 외부 링크는 연락 유도에 쓰이므로 글·댓글·메시지 본문에서는 모두 막는다.
+const linkPattern = /(?:https?:\/\/|www\.)[^\s]+|[a-z0-9-]+(?:\.[a-z0-9-]+)*\.(?:com|net|org|io|me|kr|co|gg|ly|gl|do|link|site|app|xyz|top|info|biz)(?:\/[^\s]*)?/i;
+
 export function hasPublicContact(text) {
-  return /(?:^|[^\d])(?:\+?82[ .-]?(?:\(0\)[ .-]?)?(?:1[016789]|[2-6]\d?)|0(?:1[016789]|[2-6]\d?))[ .-]?\d{3,4}[ .-]?\d{4}(?:$|[^\d])|(?:^|[^\d])\+[1-9]\d{0,2}(?:[ ().-]?\d){7,14}(?:$|[^\d])|(?:kakao(?:talk)?|카카오톡|카톡|whats[ -]?app|왓츠앱)\s*(?:id|아이디|번호|[:：=@]|\/)|(?:open\.kakao\.com|pf\.kakao\.com|(?:api\.)?whatsapp\.com|wa\.me)\//iu.test(text);
+  const normalized = normalizedContactText(text);
+  return phonePattern.test(compactDigits(digitizedContactText(text)))
+    || emailPattern.test(normalized)
+    || messengerPattern.test(normalized)
+    || messengerHandlePattern.test(normalized)
+    || linkPattern.test(normalized);
+}
+
+const advancePaymentPatterns = [
+  // 선입금·계약금·예약금·보증금을 먼저/미리 보내·입금하라는 요구
+  /(?:선입금|계약금|예약금|보증금|입금)[^.!?\n]{0,16}(?:먼저|미리|지금|오늘|보내|입금|송금|해\s?주세요|하세요|해야|필요|부탁)/u,
+  /(?:먼저|미리)[^.!?\n]{0,16}(?:선입금|계약금|예약금|보증금|입금|송금|보내)/u,
+  /계좌\s?(?:번호|로)[^.!?\n]{0,16}(?:입금|송금|보내|알려)/u,
+  /\b(?:send|pay|transfer|wire)\b[^.!?\n]{0,32}\b(?:deposit|payment|money)\b[^.!?\n]{0,24}\b(?:first|before|in advance|now|today)\b/i,
+  /\b(?:deposit|advance payment|prepayment)\b[^.!?\n]{0,24}\b(?:first|required|before|in advance)\b/i,
+  /\bpay in advance\b/i,
+];
+
+// "선입금을 요구하는 사람은 신고하세요", "Never send a deposit before…"
+// 같은 경고 문장은 요구가 아니므로 문장 단위로 제외한다.
+const advancePaymentWarning =
+  /(?:선입금|계약금|예약금|보증금|입금)[^.!?\n]{0,24}(?:요구|요청)[^.!?\n]{0,24}(?:신고|차단|주의)|(?:선입금|계약금|예약금|보증금|입금)[^.!?\n]{0,12}(?:하지\s?마|하면\s?안)|\b(?:never|do not|don't)\s+(?:send|pay|transfer|wire)\b/iu;
+
+export function hasAdvancePaymentRequest(text) {
+  const normalized = normalizedContactText(text);
+  return normalized.split(/(?<=[.!?\n])\s*/)
+    .some(sentence => !advancePaymentWarning.test(sentence)
+      && advancePaymentPatterns.some(pattern => pattern.test(sentence)));
+}
+
+// 막아야 하면 'contact' 또는 'prepayment', 아니면 null.
+export function blockedPublicContent(text) {
+  if (hasAdvancePaymentRequest(text)) return 'prepayment';
+  return hasPublicContact(text) ? 'contact' : null;
+}
+
+export const contactBlockedMessage = 'Remove contact details and use in-app messages.';
+export const prepaymentBlockedMessage =
+  'Advance payment requests are not allowed. Keep payment until you see the room and sign a contract.';
+
+export function blockedContentMessage(kind) {
+  return kind === 'prepayment' ? prepaymentBlockedMessage : contactBlockedMessage;
 }
 
 export function communityPostKind(post) {

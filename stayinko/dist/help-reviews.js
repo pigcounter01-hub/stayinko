@@ -1,5 +1,6 @@
 import {createDataClient} from './auth.js';
 import {interfaceLanguage,phrase} from './language.js';
+import {blockedContentMessage,blockedPublicContent} from './community-layout.js';
 
 const language = interfaceLanguage();
 const t = english => phrase(english,language);
@@ -108,6 +109,8 @@ export async function mountHelpReviews(container) {
 
   form.addEventListener('submit',async event => {
     event.preventDefault();
+    const blocked = blockedPublicContent(body.value);
+    if (blocked) { status.textContent = t(blockedContentMessage(blocked)); return; }
     submit.disabled = true;
     status.textContent = '';
     if (form.elements.reviewee) reviewee = form.elements.reviewee.value;
@@ -116,7 +119,7 @@ export async function mountHelpReviews(container) {
       p_rating:Number(rating.value),p_body:body.value.trim(),
     });
     if (error) {
-      status.textContent = error.code === '23505'
+      status.textContent = error.code === 'PT422' ? t(error.message) : error.code === '23505'
         ? t('You already reviewed this help post.')
         : t('Could not submit your review. Reply on the help post first, then try again.');
       submit.disabled = false;

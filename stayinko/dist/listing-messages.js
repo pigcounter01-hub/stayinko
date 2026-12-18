@@ -1,6 +1,7 @@
 import {createDataClient} from './auth.js';
 import {markConversationRead} from './unread-badges.js';
 import {interfaceLanguage,phrase} from './language.js';
+import {blockedContentMessage,blockedPublicContent} from './community-layout.js';
 
 const t = text => phrase(text,interfaceLanguage());
 
@@ -168,6 +169,8 @@ export async function mountListingMessages(container, params) {
     const result = composer.querySelector('output');
     const body = input.value.trim();
     if (!body || button.disabled || !canSend) return;
+    const blocked = blockedPublicContent(body);
+    if (blocked) { result.textContent = t(blockedContentMessage(blocked)); return; }
     button.disabled = true;
     result.textContent = t('Sending…');
     try {
@@ -177,7 +180,7 @@ export async function mountListingMessages(container, params) {
       result.textContent = t('Message sent.');
       await loadMessages();
     } catch (error) {
-      result.textContent = error?.code==='PT423' ? t('Your writing and messaging are temporarily restricted.') : t('Could not confirm delivery. Refresh the conversation before retrying.');
+      result.textContent = error?.code==='PT422' ? t(error.message) : error?.code==='PT423' ? t('Your writing and messaging are temporarily restricted.') : t('Could not confirm delivery. Refresh the conversation before retrying.');
     } finally {
       button.disabled = !canSend || changingBlock;
     }
