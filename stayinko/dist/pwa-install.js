@@ -19,7 +19,7 @@ export function mountPwaInstall(container) {
     const runningAsApp = installed || window.matchMedia('(display-mode: standalone)').matches || navigator.standalone === true;
     button.hidden = runningAsApp || !pendingInstall;
     instructions.hidden = runningAsApp || Boolean(pendingInstall);
-    if (runningAsApp) status.textContent = 'StayInKo is installed.';
+    if (runningAsApp) status.textContent = container.dataset.installedText || 'StayInKo is installed.';
   };
   button.addEventListener('click',async ()=>{
     const prompt = pendingInstall;
@@ -33,9 +33,9 @@ export function mountPwaInstall(container) {
         updateInstallPage(true);
         return;
       }
-      status.textContent = 'Installation was cancelled.';
+      status.textContent = container.dataset.cancelledText || 'Installation was cancelled.';
     } catch {
-      status.textContent = 'Could not open the install prompt. Use your browser’s install menu.';
+      status.textContent = container.dataset.failedText || 'Could not open the install prompt. Use your browser menu to install.';
     } finally {
       button.disabled = false;
     }

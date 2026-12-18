@@ -1167,13 +1167,13 @@ const routes = {
     <div data-invite-result><output aria-live="polite">${t('Loading…')}</output></div>
   </div>`),
   '/direct-messages': () => section(`<div class="narrow" data-direct-messages>${title('Member messages','Private conversations with other StayInKo members.')}<output aria-live="polite">Loading…</output></div>`),
-  '/install': () => section(`<div class="narrow" data-pwa-install>
-    ${title('Install StayInKo','Add StayInKo to your home screen for quicker access.')}
-    <button class="button" type="button" hidden>Install StayInKo</button>
+  '/install': () => section(`<div class="narrow" data-pwa-install data-installed-text="${t('StayInKo is installed.')}" data-cancelled-text="${t('Installation was cancelled.')}" data-failed-text="${t('Could not open the install prompt. Use your browser menu to install.')}">
+    ${title(t('Install StayInKo'),t('Add StayInKo to your home screen for quicker access.'))}
+    <button class="button" type="button" hidden>${t('Install StayInKo')}</button>
     <output aria-live="polite"></output>
-    <details open><summary>Install from your browser</summary>
-      <p>On iPhone or iPad, open StayInKo in Safari, tap Share, then Add to Home Screen.</p>
-      <p>On Android or desktop, open your browser menu and choose Install app or Add to Home screen if available.</p>
+    <details open><summary>${t('Install from your browser')}</summary>
+      <p>${t('On iPhone or iPad, open StayInKo in Safari, tap Share, then Add to Home Screen.')}</p>
+      <p>${t('On Android or desktop, open your browser menu and choose Install app or Add to Home screen if available.')}</p>
     </details>
   </div>`),
   '/meetups': comingSoon,
