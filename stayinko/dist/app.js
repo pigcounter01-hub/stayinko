@@ -4,6 +4,7 @@ import {mountPostTranslation} from './post-translation.js';
 import {interfaceLanguage,mountLanguageMenu,phrase} from './language.js';
 import {mountPwaInstall} from './pwa-install.js';
 import {draftOwner,mountComposerDraft} from './composer-drafts.js';
+import {friendlyError,guardSubmit,mountConnectionBanner,releaseSubmit} from './connection-status.js';
 import {applyRoomFiltersToParams,hasRoomFilters,matchesListingRoomFilters,matchesRoomFilters,parseRoomFilters,roomFilterCount,roomFilterKey,roomRentValue,sortRoomCards} from './room-filters.js';
 
 const content = document.querySelector('#content');
@@ -14,6 +15,10 @@ const language = path.startsWith('/operator') ? 'ko' : interfaceLanguage();
 if (path.startsWith('/operator')) document.body.classList.add('operator-page');
 const t = text => phrase(text,language);
 mountPostTranslation(content,language,t);
+mountConnectionBanner({t,onReconnect:()=>{
+  // 실패 안내가 떠 있는 화면은 다시 불러온다. 작성 중인 글은 건드리지 않는다.
+  if (document.querySelector('[data-retry-load]') && !document.querySelector('dialog[open]')) location.reload();
+}});
 if (!path.startsWith('/operator')) mountLanguageMenu(language,{showInHeader:path === '/'});
 
 const sectionByPath = {
@@ -399,7 +404,7 @@ let listingFailure = false;
 const listings = () => serverListings;
 
 function listingCards(items) {
-  if (listingFailure) return `<p class="empty" role="status">${t('Could not load listings. Refresh to try again.')}</p>`;
+  if (listingFailure) return `<div class="empty empty-state" role="status"><strong>${t('Could not load listings. Refresh to try again.')}</strong><div class="empty-actions"><button type="button" class="button outline" data-retry-load>${t('Try again')}</button></div></div>`;
   if (!items.length) return `<div class="empty"><strong>${t('No properties found')}</strong><p>${t('Try adjusting your filters or choosing another city.')}</p></div>`;
   return `<div class="grid">${items.map(item => `<a class="card listing" href="/property?id=${encodeURIComponent(item.id)}">${item.photos?.length ? `<img src="${escape(item.photos[0])}" alt="" loading="lazy" decoding="async">` : ''}<h3>${escape(item.name)}</h3><p>${escape(item.city)} · ₩${Number(item.price).toLocaleString()}/month</p></a>`).join('')}</div>`;
 }
@@ -978,7 +983,7 @@ function listingReviewSummary(item) {
 }
 
 function host() {
-  if (listingFailure) return section(title('Host Dashboard','Could not load listings. Refresh to try again.'));
+  if (listingFailure) return section(title('Host Dashboard','Could not load listings. Refresh to try again.') + `<div class="empty-actions"><button type="button" class="button outline" data-retry-load>${t('Try again')}</button></div>`);
   if (!ownListings) return section(title('Host Dashboard','Log in to manage your listings.') + link('/login/','Log in'));
   const cards = ownListings.map(item=>`<article class="card">
     <h2>${escape(item.name)}</h2>
@@ -997,7 +1002,7 @@ function host() {
 }
 
 function newProperty() {
-  if (listingFailure) return section(title('Listings unavailable','Refresh to try again.'));
+  if (listingFailure) return section(title('Listings unavailable','Refresh to try again.') + `<div class="empty-actions"><button type="button" class="button outline" data-retry-load>${t('Try again')}</button></div>`);
   if (!ownListings) return section(title('List your home','Log in to publish a listing.') + link('/login/','Log in'));
   const edit = params.get('edit');
   const item = ownListings.find(listing=>listing.id===edit);
@@ -1028,7 +1033,7 @@ function newProperty() {
 }
 
 function property() {
-  if (listingFailure) return section(title(t('Listing unavailable'),t('Refresh to try again.')));
+  if (listingFailure) return section(title(t('Listing unavailable'),t('Refresh to try again.')) + `<div class="empty-actions"><button type="button" class="button outline" data-retry-load>${t('Try again')}</button></div>`);
   const item = listings().find(listing => listing.id === params.get('id'));
   if (!item) return missing();
   return section(`${title(escape(item.name), escape(item.city))}<div class="card listing">
@@ -1453,10 +1458,13 @@ content.addEventListener('submit', async event => {
   const entry = Object.fromEntries(new FormData(event.target));
   if (mode === 'help-request' || mode === 'help-progress') {
     try { saveHelpActivity(mode,event.target,entry); }
-    catch (error) { event.target.querySelector('output').textContent = error.message; }
+    catch (error) { event.target.querySelector('output').textContent = friendlyError(error,t,navigator.onLine); }
     return;
   }
   if (mode === 'posts' || mode === 'comment') {
+    // 오프라인 제출은 막되 입력·임시저장은 그대로 둔다.
+    if (!guardSubmit(event.target,event.target.querySelector('output'),t,navigator.onLine)) return;
+    try {
     const id = event.target.dataset.id;
     const all = posts();
     const original = all.find(post => post.id === id);
@@ -1490,7 +1498,7 @@ content.addEventListener('submit', async event => {
             form.querySelector('output').textContent = t('Reply published.');
             await refreshSharedReplies(form.closest('[data-nested-replies], [data-shared-replies]'));
           } catch (error) {
-            form.querySelector('output').textContent = t(error.message);
+            form.querySelector('output').textContent = friendlyError(error,t,navigator.onLine);
           } finally {
             button.disabled = false;
           }
@@ -1651,7 +1659,7 @@ content.addEventListener('submit', async event => {
               (postTypes[kind]?.group || communityPostKind(original || fields)[0]) : path);
             return;
           } catch (error) {
-            form.querySelector('output').textContent = t(error.message);
+            form.querySelector('output').textContent = friendlyError(error,t,navigator.onLine);
             return;
           } finally {
             button.disabled = false;
@@ -1670,7 +1678,7 @@ content.addEventListener('submit', async event => {
             try {
               mediaModule.validateMedia(files, existing.length);
             } catch (error) {
-              event.target.querySelector('output').textContent = error.message;
+              event.target.querySelector('output').textContent = friendlyError(error,t,navigator.onLine);
               return;
             }
             added = await mediaModule.storeMedia(files);
@@ -1710,6 +1718,9 @@ content.addEventListener('submit', async event => {
       }
     }
     return;
+    } finally {
+      releaseSubmit(event.target);
+    }
   }
   if (mode === 'inquiry-stage') {
     const form = event.target;
@@ -1732,8 +1743,9 @@ content.addEventListener('submit', async event => {
   }
   if (mode === 'listings') {
     const form = event.target;
+    if (!guardSubmit(form,form.querySelector('output'),t,navigator.onLine)) return;
     const button = form.querySelector('button');
-    if (button.disabled) return;
+    if (button.disabled) { releaseSubmit(form); return; }
     button.disabled = true;
     form.querySelector('output').textContent = 'Saving listing…';
     try {
@@ -1741,8 +1753,10 @@ content.addEventListener('submit', async event => {
       await saveListing(form,entry,ownListings.find(item=>item.id===form.dataset.id)?.photo_paths);
       location.assign('/host/');
     } catch (error) {
-      form.querySelector('output').textContent = t(error.message);
+      form.querySelector('output').textContent = friendlyError(error,t,navigator.onLine);
       button.disabled = false;
+    } finally {
+      releaseSubmit(form);
     }
     return;
   }
@@ -1884,7 +1898,7 @@ content.addEventListener('click', async event => {
       await setListingPublished(visibility.dataset.listingVisibility, visibility.dataset.published !== 'true');
       location.reload();
     } catch (error) {
-      visibility.closest('article').querySelector('output').textContent = error.message;
+      visibility.closest('article').querySelector('output').textContent = friendlyError(error,t,navigator.onLine);
       visibility.disabled = false;
     }
     return;
@@ -1926,7 +1940,7 @@ content.addEventListener('click', async event => {
           postControl.setAttribute('aria-pressed',String(result.liked));
           postControl.querySelector('[data-like-count]').textContent = result.likes || '';
         } catch (error) {
-          status.textContent = t(error.message);
+          status.textContent = friendlyError(error,t,navigator.onLine);
         } finally {
           postControl.disabled = false;
         }
@@ -1949,7 +1963,7 @@ content.addEventListener('click', async event => {
           postControl.setAttribute('aria-pressed',String(next));
           if (!next && ['/my','/mypage'].includes(path)) location.reload();
         } catch (error) {
-          if (status) status.textContent = t(error.message);
+          if (status) status.textContent = friendlyError(error,t,navigator.onLine);
         } finally {
           postControl.disabled = false;
         }

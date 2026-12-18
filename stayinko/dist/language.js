@@ -1,5 +1,14 @@
 const storageKey = 'stayinko-interface-language';
 const korean = {
+  "You are offline. Check your connection and try again.":"오프라인 상태입니다. 연결을 확인한 뒤 다시 시도해 주세요.",
+  "Back online.":"다시 연결됐습니다.",
+  "Your session has expired. Log in again to continue.":"로그인이 만료됐습니다. 다시 로그인해 주세요.",
+  "Too many requests. Please wait a few minutes and try again.":"요청이 많습니다. 잠시 기다린 뒤 다시 시도해 주세요.",
+  "Something went wrong on our side. Please try again.":"문제가 발생했습니다. 다시 시도해 주세요.",
+  "The connection is taking too long. Please try again.":"연결이 오래 걸리고 있습니다. 다시 시도해 주세요.",
+  "Could not load the conversation. Try refreshing.":"대화를 불러오지 못했습니다. 새로고침해 주세요.",
+  "Your writing and messaging are temporarily restricted.":"글쓰기와 메시지가 일시적으로 제한됐습니다.",
+  "New messages are disabled for this conversation.":"이 대화에서는 새 메시지를 보낼 수 없습니다.",
   "Neighborhood":"동네",
   "Room filters":"방 글 필터",
   "e.g. Sinchon":"예: 신촌",
