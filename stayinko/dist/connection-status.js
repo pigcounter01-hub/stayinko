@@ -16,6 +16,10 @@ const FRIENDLY_PREFIXES = [
   'This conversation','This post','Choose a category','Use a link','Attach a lease',
   'Room posts accept','Post unavailable','Wait a few','Please wait','Check your email',
   'Your writing','New messages are disabled','This content is no longer',
+  'Publishing is unavailable','Your room post is saved privately','Choose up to five',
+  'Add up to','Each photo','Each video','Videos must be','Choose JPG',
+  'Enter the registration number','A photo could not be uploaded',
+  'Listing saved privately','Reaction saved',
 ];
 
 export function classifyError(error,online = true) {
@@ -29,7 +33,7 @@ export function classifyError(error,online = true) {
   if (error?.name === 'TimeoutError' || error?.name === 'AbortError'
       || message.includes('timed out') || message.includes('timeout')) return 'slow';
   if (error instanceof TypeError || message.includes('failed to fetch')
-      || message.includes('network') || message.includes('load failed')) return 'offline';
+      || message.includes('network') || /\bload failed\b/.test(message)) return 'offline';
   if (/^5\d\d$/.test(code)) return 'server';
   return 'unknown';
 }

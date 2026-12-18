@@ -1,5 +1,8 @@
 import {createDataClient} from './auth.js';
 import {markConversationRead} from './unread-badges.js';
+import {interfaceLanguage,phrase} from './language.js';
+
+const t = text => phrase(text,interfaceLanguage());
 
 const uuid = /^[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}$/i;
 const element = (tag,text) => {
@@ -11,13 +14,13 @@ const element = (tag,text) => {
 export async function mountListingMessages(container, params) {
   const status = container.querySelector('output');
   const client = await createDataClient();
-  if (!client) throw new Error('Messages are unavailable.');
+  if (!client) throw new Error(t('Messages are unavailable.'));
   const {data,error} = await client.auth.getSession();
   if (error) throw error;
   const user = data.session?.user;
   if (!user) {
-    status.textContent = 'Log in to read or send messages.';
-    const login = element('a','Log in');
+    status.textContent = t('Log in to read or send messages.');
+    const login = element('a',t('Log in'));
     login.href = '/login/';
     login.className = 'button outline';
     container.append(login);
@@ -26,10 +29,10 @@ export async function mountListingMessages(container, params) {
   const listing = params.get('listing');
   const thread = params.get('thread');
   if (listing && uuid.test(listing)) {
-    const start = element('button','Open conversation');
+    const start = element('button',t('Open conversation'));
     start.className = 'button';
     container.append(start);
-    status.textContent = 'Open a private conversation with the listing host.';
+    status.textContent = t('Open a private conversation with the listing host.');
     start.addEventListener('click',async () => {
       start.disabled = true;
       try {
@@ -37,7 +40,7 @@ export async function mountListingMessages(container, params) {
         if (error || !data) throw error || new Error('Conversation unavailable');
         location.replace('/messages/?thread='+encodeURIComponent(data));
       } catch {
-        status.textContent = 'You can only message the host of a published listing that you do not own.';
+        status.textContent = t('You can only message the host of a published listing that you do not own.');
         start.disabled = false;
       }
     });
@@ -50,7 +53,7 @@ export async function mountListingMessages(container, params) {
   if (threadsError) throw threadsError;
   status.textContent = '';
   if (!thread) {
-    if (!threads.length) status.textContent = 'No conversations yet. Open a housing listing to message its host.';
+    if (!threads.length) status.textContent = t('No conversations yet. Open a housing listing to message its host.');
     for (const item of threads) {
       const link = element('a',item.listing_title);
       link.href = '/messages/?thread='+encodeURIComponent(item.id);
@@ -61,20 +64,20 @@ export async function mountListingMessages(container, params) {
   }
   const item = threads.find(item=>item.id===thread);
   if (!item) {
-    status.textContent = 'This conversation is unavailable.';
+    status.textContent = t('This conversation is unavailable.');
     return;
   }
-  const back = element('a','All messages');
+  const back = element('a',t('All messages'));
   back.href = '/messages/';
   const heading = element('h2',item.listing_title);
   const history = element('div','');
-  const refresh = element('button','Refresh messages');
+  const refresh = element('button',t('Refresh messages'));
   refresh.type = 'button';
   refresh.className = 'button outline';
   const composer = document.createElement('form');
   composer.className = 'form card';
-  composer.innerHTML = '<label>Message<textarea required maxlength="2000" rows="3"></textarea></label><button class="button">Send message</button><output aria-live="polite"></output>';
-  const block = element('button','Block contact');
+  composer.innerHTML = `<label>${t('Message')}<textarea required maxlength="2000" rows="3"></textarea></label><button class="button">${t('Send message')}</button><output aria-live="polite"></output>`;
+  const block = element('button',t('Block contact'));
   block.type = 'button';
   block.className = 'button outline';
   const permissionNotice = element('p','');
@@ -91,20 +94,20 @@ export async function mountListingMessages(container, params) {
       if (error || !data?.[0]) throw error || new Error('Permission unavailable');
       blockedByMe = data[0].blocked_by_me;
       canSend = data[0].can_send;
-      block.textContent = blockedByMe ? 'Unblock contact' : 'Block contact';
-      permissionNotice.textContent = blockedByMe ? 'Contact blocked. New messages are disabled for both of you.'
-        : canSend ? '' : 'New messages are unavailable in this conversation.';
+      block.textContent = blockedByMe ? t('Unblock contact') : t('Block contact');
+      permissionNotice.textContent = blockedByMe ? t('Contact blocked. New messages are disabled for both of you.')
+        : canSend ? '' : t('New messages are unavailable in this conversation.');
       block.disabled = changingBlock;
     } catch {
       canSend = false;
       block.disabled = true;
-      permissionNotice.textContent = 'Could not verify messaging permissions. Try refreshing.';
+      permissionNotice.textContent = t('Could not verify messaging permissions. Try refreshing.');
     }
     send.disabled = !canSend || changingBlock;
   }
   block.addEventListener('click',async ()=>{
     if (changingBlock) return;
-    if (!blockedByMe && !window.confirm('Block new messages from this contact?')) return;
+    if (!blockedByMe && !window.confirm(t('Block new messages from this contact?'))) return;
     changingBlock = true;
     block.disabled = send.disabled = true;
     try {
@@ -112,7 +115,7 @@ export async function mountListingMessages(container, params) {
       if (error) throw error;
       await loadPermissions();
     } catch {
-      permissionNotice.textContent = 'Could not update the block. Try again.';
+      permissionNotice.textContent = t('Could not update the block. Try again.');
     } finally {
       changingBlock = false;
       block.disabled = false;
@@ -129,9 +132,9 @@ export async function mountListingMessages(container, params) {
       history.replaceChildren(...data.reverse().map(row=>{
         const card = element('article','');
         card.className = 'card message-record';
-        card.append(element('strong',row.sender_id === user.id ? 'You' : 'Other participant'),element('p',row.body));
+        card.append(element('strong',row.sender_id === user.id ? t('You') : t('Other participant')),element('p',row.body));
         if (row.sender_id !== user.id) {
-          const report = element('button','Report message');
+          const report = element('button',t('Report message'));
           report.type = 'button';
           report.className = 'button outline';
           report.addEventListener('click',async ()=>{
@@ -140,7 +143,7 @@ export async function mountListingMessages(container, params) {
               const {reportContent} = await import('./content-reports.js');
               await reportContent('message',row.id);
             } catch {
-              status.textContent = 'Reporting is temporarily unavailable.';
+              status.textContent = t('Reporting is temporarily unavailable.');
             } finally {
               report.disabled = false;
             }
@@ -149,10 +152,10 @@ export async function mountListingMessages(container, params) {
         }
         return card;
       }));
-      status.textContent = data.length ? '' : 'No messages yet.';
+      status.textContent = data.length ? '' : t('No messages yet.');
       markConversationRead(client,'listing',thread);
     } catch {
-      status.textContent = 'Could not load messages. Refresh to try again.';
+      status.textContent = t('Could not load messages. Refresh to try again.');
     } finally {
       refresh.disabled = false;
     }
@@ -166,15 +169,15 @@ export async function mountListingMessages(container, params) {
     const body = input.value.trim();
     if (!body || button.disabled || !canSend) return;
     button.disabled = true;
-    result.textContent = 'Sending…';
+    result.textContent = t('Sending…');
     try {
       const {error} = await client.from('listing_messages').insert({conversation_id:thread,body});
       if (error) throw error;
       composer.reset();
-      result.textContent = 'Message sent.';
+      result.textContent = t('Message sent.');
       await loadMessages();
     } catch (error) {
-      result.textContent = error?.code==='PT423' ? 'Your writing and messaging are temporarily restricted.' : 'Could not confirm delivery. Refresh the conversation before retrying.';
+      result.textContent = error?.code==='PT423' ? t('Your writing and messaging are temporarily restricted.') : t('Could not confirm delivery. Refresh the conversation before retrying.');
     } finally {
       button.disabled = !canSend || changingBlock;
     }

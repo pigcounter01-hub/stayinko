@@ -18,7 +18,7 @@ const titles = {
   room_reconfirmation:'Room post reconfirmation needed',
   report_result:'Your report was reviewed',
 };
-const dateFormat = new Intl.DateTimeFormat(undefined,{dateStyle:'medium',timeStyle:'short'});
+const dateFormat = new Intl.DateTimeFormat(interfaceLanguage()==='ko' ? 'ko-KR' : undefined,{dateStyle:'medium',timeStyle:'short'});
 let connection;
 
 async function connect() {
@@ -37,7 +37,7 @@ function node(tag,text,className) {
   return result;
 }
 function openLink(alert) {
-  const link = node('a',titles[alert.kind] || 'Account update','quiet-link');
+  const link = node('a',t(titles[alert.kind] || 'Account update'),'quiet-link');
   const id = encodeURIComponent(alert.target_id);
   const paths = {
     message:'/messages/?thread='+id,
@@ -64,7 +64,7 @@ async function rowsFor(client, limit) {
 
 export function mountAlertPreview(panel) {
   const status = panel.querySelector('p');
-  status.textContent = 'View recent StayInKo updates.';
+  status.textContent = t('View recent StayInKo updates.');
   status.setAttribute('role','status');
   const list = node('ul','','notification-preview');
   panel.insertBefore(list,panel.querySelector('a'));
@@ -72,11 +72,11 @@ export function mountAlertPreview(panel) {
   panel.addEventListener('toggle',async () => {
     if (!panel.matches(':popover-open') || loading) return;
     loading = true;
-    status.textContent = 'Loading notifications…';
+    status.textContent = t('Loading notifications…');
     try {
       const client = await getClient();
       if (!client) {
-        status.textContent = 'Log in to see your notifications.';
+        status.textContent = t('Log in to see your notifications.');
         return;
       }
       const rows = await rowsFor(client,3);
@@ -85,10 +85,10 @@ export function mountAlertPreview(panel) {
         li.append(openLink(alert),node('small',alert.title));
         return li;
       }));
-      status.textContent = rows.length ? 'Recent updates' : 'No notifications yet.';
+      status.textContent = rows.length ? t('Recent updates') : t('No notifications yet.');
       await refreshUnreadBadges(client);
     } catch {
-      status.textContent = 'Notifications are temporarily unavailable.';
+      status.textContent = t('Notifications are temporarily unavailable.');
     } finally {
       loading = false;
     }
@@ -100,11 +100,11 @@ function mountAlertPreferences(container,client) {
   const preferences = node('div','');
   const status = node('p','');
   status.setAttribute('role','status');
-  panel.append(node('summary','Notification preferences'),preferences,status);
+  panel.append(node('summary',t('Notification preferences')),preferences,status);
   container.append(panel);
   panel.addEventListener('toggle',async () => {
     if (!panel.open || preferences.childElementCount) return;
-    status.textContent = 'Loading preferences…';
+    status.textContent = t('Loading preferences…');
     try {
       const {data,error} = await client.from('member_alert_mutes').select('kind');
       if (error) throw error;
@@ -113,7 +113,7 @@ function mountAlertPreferences(container,client) {
         const label = node('label','');
         const input = document.createElement('input');
         Object.assign(input,{type:'checkbox',checked:!muted.has(kind)});
-        label.append(input,' '+titles[kind]);
+        label.append(input,' '+t(titles[kind]));
         const row = node('div','');
         row.append(label);
         preferences.append(row);
@@ -122,10 +122,10 @@ function mountAlertPreferences(container,client) {
           try {
             const {error:saveError} = await client.rpc('set_member_alert_mute',{p_kind:kind,p_muted:!input.checked});
             if (saveError) throw saveError;
-            status.textContent = 'Preference saved.';
+            status.textContent = t('Preference saved.');
           } catch {
             input.checked = !input.checked;
-            status.textContent = 'Could not save preference. Try again.';
+            status.textContent = t('Could not save preference. Try again.');
           } finally {
             input.disabled = false;
           }
@@ -133,7 +133,7 @@ function mountAlertPreferences(container,client) {
       }
       status.textContent = '';
     } catch {
-      status.textContent = 'Could not load preferences. Reopen to try again.';
+      status.textContent = t('Could not load preferences. Reopen to try again.');
     }
   });
 }
@@ -151,8 +151,8 @@ export async function mountAlerts(container) {
     return;
   }
   const list = node('div','','notification-list');
-  const refresh = node('button','Refresh','button outline');
-  const markAll = node('button','Mark all as read','button outline');
+  const refresh = node('button',t('Refresh'),'button outline');
+  const markAll = node('button',t('Mark all as read'),'button outline');
   refresh.type = markAll.type = 'button';
   markAll.hidden = true;
   const controls = node('div','','buttons');
@@ -164,7 +164,7 @@ export async function mountAlerts(container) {
     const article = node('article','','card');
     article.append(openLink(alert),node('p',alert.title),node('small',dateFormat.format(new Date(alert.created_at))));
     if (!alert.read_at) {
-      const button = node('button','Mark as read','button outline');
+      const button = node('button',t('Mark as read'),'button outline');
       button.type = 'button';
       button.addEventListener('click',async ()=>{
         button.disabled = true;
@@ -200,7 +200,7 @@ export async function mountAlerts(container) {
       status.textContent = '';
       markAll.hidden = !(rows.some(row=>!row.read_at) || counts.alerts > 0);
     } catch {
-      status.textContent = 'Could not load your notifications. Try refreshing.';
+      status.textContent = t('Could not load your notifications. Try refreshing.');
     } finally {
       refresh.disabled = markAll.disabled = false;
     }
@@ -213,7 +213,7 @@ export async function mountAlerts(container) {
       if (error) throw error;
       await load();
     } catch {
-      status.textContent = 'Could not mark notifications as read. Try again.';
+      status.textContent = t('Could not mark notifications as read. Try again.');
     }
   }
   refresh.addEventListener('click',load);
