@@ -21,7 +21,11 @@ export function communityConnection() {
   return connection ||= connect();
 }
 
-export async function loadSharedPosts(view,postId = null,keyword = '',category = null) {
+// 홈 보드 행이 실제로 쓰는 컬럼만 받는다. recommendation(최대 2048자) 등
+// 상세 화면 전용 컬럼은 홈 첫 화면에서 받지 않는다.
+const boardColumns = 'id,author_id,category,subject,body,topic,region,area,media,post_details,sponsored,review_status,created_at';
+
+export async function loadSharedPosts(view,postId = null,keyword = '',category = null,{limit = 100,board = false} = {}) {
   const remote = await communityConnection();
   if (!remote) return [];
   if (view && !remote.user) return [];
@@ -30,7 +34,7 @@ export async function loadSharedPosts(view,postId = null,keyword = '',category =
   let query = keyword || category ? remote.client.rpc('search_community_feed',{
     p_term:keyword,...(category ? {p_category:category} : {}),
   }) : direct
-    ? remote.client.from('community_posts').select('*').order('created_at',{ascending:false}).order('id',{ascending:false}).limit(100)
+    ? remote.client.from('community_posts').select(board ? boardColumns : '*').order('created_at',{ascending:false}).order('id',{ascending:false}).limit(limit)
     : remote.client.rpc('community_member_feed',{p_view:view});
   if (view === 'mine') query = query.eq('author_id',remote.user.id);
   if (postId !== null) query = query.eq('id',postId);
@@ -43,7 +47,7 @@ export async function loadSharedPosts(view,postId = null,keyword = '',category =
     storedMedia:row.media,
     media:row.media.filter(file => file && filePath.test(file.path) && Object.hasOwn(extensions,file.type)),
   }));
-  if (rows.length) await enrichSharedPosts(remote,rows,view);
+  if (rows.length) await enrichSharedPosts(remote,rows,view,board);
   return rows;
 }
 
@@ -59,7 +63,19 @@ async function signedMediaUrls(bucket,paths) {
   }
 }
 
-export async function enrichSharedPosts(remote,rows,view) {
+export async function enrichSharedPosts(remote,rows,view,board = false) {
+  if (board) {
+    // 홈 보드 행은 대표 사진 한 장만 보여준다. 반응·북마크·프로필·신뢰
+    // 배지 조회와 나머지 사진 서명은 상세·카드 화면에서만 필요하다.
+    if (!remote.user) return;
+    const covers = rows.map(row=>row.media.find(file=>file.type?.startsWith('image/'))).filter(Boolean);
+    const paths = [...new Set(covers.map(file=>file.path))];
+    if (!paths.length) return;
+    const {data} = await signedMediaUrls(remote.bucket,paths);
+    const urls = new Map((data || []).map(file=>[file.path,file.signedUrl]));
+    for (const file of covers) file.src = urls.get(file.path);
+    return;
+  }
   const postIds = rows.map(row=>row.id);
   const originalIds = [...new Set(rows.map(row=>row.quoteId).filter(Boolean))];
   const paths = [...new Set(rows.flatMap(row=>row.media.map(file=>file.path)))];
