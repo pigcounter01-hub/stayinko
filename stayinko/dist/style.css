@@ -989,3 +989,10 @@ a.operator-stat:hover,a.operator-stat:focus-visible{border-color:var(--primary)}
 .connection-banner{position:sticky;top:0;z-index:60;padding:.65rem 1rem;text-align:center;font-weight:600;background:var(--badge-bg);color:var(--badge-text);overflow-wrap:anywhere}
 .connection-banner.is-offline{background:var(--warning-bg);color:var(--ink)}
 @media (max-width:480px){.connection-banner{padding:.6rem .75rem;font-size:.92rem}}
+
+/* 내 데이터 내려받기 (마이페이지, 모바일 375px 가드) */
+.data-export{max-width:100%;box-sizing:border-box;overflow-wrap:anywhere}
+.data-export p{overflow-wrap:anywhere}
+.data-export .button{max-width:100%;white-space:normal;text-align:center}
+.data-export output{display:block;min-width:0;overflow-wrap:anywhere;margin-top:.5rem}
+.data-export output:empty{display:none}
