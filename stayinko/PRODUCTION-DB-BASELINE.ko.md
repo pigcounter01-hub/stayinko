@@ -1,7 +1,7 @@
 # 운영 DB 기준 (Production DB Baseline)
 
 - 최초 조사일: 2026-12-17 (읽기 전용 조사)
-- 갱신일: 2026-12-18 — 마이그레이션 20261213032000~20261213037000 운영 적용 기록 반영.
+- 갱신일: 2026-12-18 — 마이그레이션 20261213032000~20261213038000 운영 적용 기록 반영.
   이 갱신은 각 마이그레이션 파일과 적용·검증 기록을 근거로 했고, 운영 DB를 다시
   전수 조회한 것은 아니다. 개별 검증 기록이 없는 객체는 아래에 미확인으로 표시한다.
 - 프로젝트: Supabase StayInKo 운영, ref `wafbrhxhvsbcqiskybsk`
@@ -16,11 +16,11 @@
 
 2026-12-17 조사 시점: 저장소 `supabase/migrations/` 77건, 운영 이력
 (`supabase_migrations.schema_migrations`) 21건, 버전·이름이 정확히 일치하는 것은 17건이었다.
-이후 032000~037000 6건이 저장소에 추가되고 운영에 적용·이력 기록됐다는 기록이 있어,
-2026-12-18 기준 저장소 파일은 83건, 운영 이력은 27건으로 계산된다.
+이후 032000~038000 7건이 저장소에 추가되고 운영에 적용·이력 기록됐다는 기록이 있어,
+2026-12-18 기준 저장소 파일은 84건, 운영 이력은 28건으로 계산된다.
 이 총수는 파일·기록 기준 계산이며 운영 이력 전수 재조회는 미확인이다.
 
-### 2026-12-17~18 적용된 마이그레이션 032000~037000
+### 2026-12-17~18 적용된 마이그레이션 032000~038000
 
 | 버전 | 이름 | 운영 적용·검증 기록 | 파일 기준 새 객체 (개별 검증 없는 것은 미확인) |
 |---|---|---|---|
@@ -30,12 +30,13 @@
 | 20261213035000 | unread_counts | 2026-12-17 적용·이력 기록, mark_conversation_read·my_unread_counts 함수 확인 | 함수 my_unread_counts·mark_conversation_read, 컬럼 member_direct_threads.last_read_a/last_read_b·listing_conversations.guest_last_read_at/host_last_read_at(미확인), 인덱스 member_alerts_unread_recipient(미확인) |
 | 20261213036000 | room_post_filters | 2026-12-18 적용·확인 기록 (PR #40) | 함수 search_room_posts(text,text,bigint,bigint,date,text,boolean), 인덱스 community_posts_room_filter_idx(미확인). 전제 컬럼이 없으면 함수를 만들지 않는 조건부 파일이라, 함수 존재의 개별 검증 조회 기록은 미확인 |
 | 20261213037000 | help_post_filters | 2026-12-18 적용·이력 기록·search_help_posts 확인 (PR #42) | 함수 search_help_posts(text,text,text,text,text,text), 인덱스 community_posts_help_filter_idx(미확인) |
+| 20261213038000 | community_post_filters | 2026-12-18 적용·이력 기록·search_community_posts 확인 (PR #44) | 함수 search_community_posts(text,text,text,boolean,text), 인덱스 community_posts_community_filter_idx(미확인) |
 
 - PR #43(계정 기본 기능 점검·보완, 2026-12-18 병합)은 마이그레이션이 없다.
 - PR #44(커뮤니티 글 검색 필터, 2026-12-18 병합)의 마이그레이션
-  20261213038000_community_post_filters(search_community_posts)는 이 문서 갱신 시점에
-  운영 적용 기록이 없어 위 객체 목록에 넣지 않았다. 적용하면 이 문서를 다시 갱신한다.
-  동의 시각은 계정 메타데이터에 기록하므로 DB 객체 변경이 없다.
+  20261213038000_community_post_filters는 2026-12-18 운영에 적용·이력 기록됐고
+  search_community_posts 함수 존재를 검증 조회로 확인했다.
+  PR #43의 동의 시각은 계정 메타데이터에 기록하므로 DB 객체 변경이 없다.
 - 위 표의 미확인 객체는 마이그레이션 파일에 조건부·멱등으로 들어 있으나,
   운영에서 이름 단위로 조회해 확인한 기록이 없다는 뜻이다. 적용 실패 기록은 없다.
 
@@ -87,7 +88,7 @@
 
 ## 운영 객체 목록 (2026-12-17)
 
-### 테이블 26개 (037000까지 적용 반영, 파일·기록 기준 계산·전수 재조회 미확인)
+### 테이블 26개 (038000까지 적용 반영, 파일·기록 기준 계산·전수 재조회 미확인)
 
 - public: community_posts, community_replies, help_reviews, housing_listings,
   listing_conversations, listing_messages, listing_reservations, member_alerts,
@@ -100,7 +101,7 @@
 
 없는 것: operator_activity_log 등.
 
-### public 함수 63개 (037000까지 적용 반영, 파일·기록 기준 계산·전수 재조회 미확인)
+### public 함수 64개 (038000까지 적용 반영, 파일·기록 기준 계산·전수 재조회 미확인)
 
 account_deletion_request, advance_help_request, change_listing_reservation,
 community_member_feed, community_reactions, confirm_my_room_post_evidence_deletion,
@@ -124,7 +125,8 @@ profile_nickname_available, search_stayinko, submit_housing_review,
 operator_housing_reviews, approve_housing_listing, request_housing_review_changes,
 my_housing_review_statuses (이상 033000), operator_queue_summary (034000),
 my_unread_counts, mark_conversation_read (035000),
-search_room_posts (036000, 개별 검증 조회 미확인), search_help_posts (037000)
+search_room_posts (036000, 개별 검증 조회 미확인), search_help_posts (037000),
+search_community_posts (038000)
 
 ### stayinko_private 함수 18개 (파일 기준 계산·전수 재조회 미확인)
 
@@ -174,7 +176,7 @@ my_member_achievements, refresh_my_meetup_reminders, record_service_error.
 알림 화면 모임 알림 갱신 제거, 서비스 오류 기록 호출 제거),
 my-activity.js·discovery-suggestions.js 모듈은 남아 있으나 마운트되지 않는다.
 
-미확인: 032000~037000의 인덱스·컬럼·트리거·비공개 함수 중 위 표에 미확인으로
+미확인: 032000~038000의 인덱스·컬럼·트리거·비공개 함수 중 위 표에 미확인으로
 표시한 객체와 search_room_posts 함수는 운영에서 이름 단위로 재조회한 기록이 없다.
 다음 운영 DB 작업 때 읽기 전용 조회로 한 번에 확인하고 이 표시를 지운다.
 
