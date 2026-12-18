@@ -12,6 +12,9 @@ import {applyCommunityFiltersToParams,communityCategoryByKind,communityFilterCat
 const content = document.querySelector('#content');
 let params = new URLSearchParams(location.search);
 const path = location.pathname.replace(/\/$/, '') || '/';
+// 옛 별칭 경로는 커뮤니티 게시판으로 보낸다 (AGENTS.md 아키텍처 결정 1).
+const aliasPaths = {'/help':'/community/?cat=help-wanted','/housing':'/community/?cat=housing','/write':'/community/?compose=1','/search':'/community/'};
+if (aliasPaths[path]) location.replace(aliasPaths[path]);
 
 const language = path.startsWith('/operator') ? 'ko' : interfaceLanguage();
 if (path.startsWith('/operator')) document.body.classList.add('operator-page');
@@ -903,7 +906,7 @@ function renderCommunityFeed() {
   for (const post of foundPosts) {
     const [group,label] = communityPostKind(post);
     const details = post.post_details || {};
-    if (!linkedPost && (post.sponsored || samplePosts.some(sample=>sample.id===post.id))) continue;
+    if (post.sponsored || samplePosts.some(sample=>sample.id===post.id) && !linkedPost) continue;
     if (linkedListing || (linkedPost ? post.id !== linkedPost : category !== 'all' && group !== category)) continue;
     const roomKind = details.kind || (post.topic==='Looking for a room' ? 'looking' : post.topic==='Offering a room' ? 'room' : '');
     if (!linkedPost && details.status==='taken') continue;
@@ -1148,7 +1151,6 @@ function property() {
 }
 
 function operatorLoginPage() {
-  const showDemoLink = ['localhost','127.0.0.1'].includes(location.hostname);
   return section(`<div class="operator-login" lang="ko">
     <a class="operator-login-logo" href="/" aria-label="StayInKo home">stayinko</a>
     <div class="card operator-login-card">
@@ -1162,7 +1164,7 @@ function operatorLoginPage() {
         </fieldset>
         <output aria-live="polite"></output>
       </form>
-      <div class="account-links"><a href="/login/?reset=1">비밀번호 재설정</a>${showDemoLink ? '<a class="button outline" href="/operator/?demo=1">로그인 없이 관리자 데모 보기 (개발 환경)</a>' : ''}</div>
+      <div class="account-links"><a href="/login/?reset=1">비밀번호 재설정</a></div>
     </div>
   </div>`);
 }
@@ -1269,13 +1271,12 @@ function myPage() {
       <a href="/profile/">${t('Profile settings')}</a>
       <a href="/host">${t('My listings')}</a>
       <a href="/install/">${t('Install app')}</a>
-      <a href="/invite/">${t('Invite a friend')}</a>
 </nav>` +
     `<form class="form account-form" data-auth="logout" method="post" hidden><fieldset disabled><p>${t('Signed in as')} <strong data-session-email></strong></p><button class="button outline">${t('Log out')}</button></fieldset><output aria-live="polite"></output></form><section data-account-deletion hidden>
       <h3>${t('Account deletion')}</h3>
       <button type="button" class="button outline" disabled>${t('Request account deletion')}</button>
       <output aria-live="polite"></output>
-    </section><div class="buttons">${link('/login',t('Log in'),'outline')}${link('/signup',t('Create account'),'outline')}${link('/profile/',t('Profile settings'),'outline')}${link('/install/',t('Install app'),'outline')}${link('/invite/',t('Invite a friend'),'outline')}${link('/host',t('My listings'),'outline')}${link('/messages/',t('Messages'),'outline')}${link('/alerts/',t('Notifications'),'outline')}</div>`) +
+    </section><div class="buttons">${link('/login',t('Log in'),'outline')}${link('/signup',t('Create account'),'outline')}${link('/profile/',t('Profile settings'),'outline')}${link('/install/',t('Install app'),'outline')}${link('/host',t('My listings'),'outline')}${link('/messages/',t('Messages'),'outline')}${link('/alerts/',t('Notifications'),'outline')}</div>`) +
     section(`<div id="my-records">`
       + myGroup('my-rooms','My room posts',roomPosts,myEmpty.rooms)
       + myGroup('my-help','My help posts',helpPosts,myEmpty.help)
@@ -1323,11 +1324,7 @@ const routes = {
     </form>
   </div>`),
   '/partnerships': comingSoon,
-  '/invite': () => section(`<div class="narrow" data-friend-invite lang="${language}">
-    ${title(t('Invite a friend'))}
-    <button class="button outline" type="button" hidden>${t('Get my invite link')}</button>
-    <div data-invite-result><output aria-live="polite">${t('Loading…')}</output></div>
-  </div>`),
+  '/invite': comingSoon,
   '/direct-messages': () => section(`<div class="narrow" data-direct-messages>${title('Member messages','Private conversations with other StayInKo members.')}<output aria-live="polite">Loading…</output></div>`),
   '/install': () => section(`<div class="narrow" data-pwa-install data-installed-text="${t('StayInKo is installed.')}" data-cancelled-text="${t('Installation was cancelled.')}" data-failed-text="${t('Could not open the install prompt. Use your browser menu to install.')}">
     ${title(t('Install StayInKo'),t('Add StayInKo to your home screen for quicker access.'))}
@@ -1345,14 +1342,7 @@ const routes = {
   '/mypage': myPage, '/login': () => account(false), '/signup': () => account(true),
 
   '/operator/login':operatorLoginPage,
-  '/operator': () => params.get('demo')==='1' ? section(`<div class="operator-shell operator-console" lang="ko">
-    <aside class="operator-sidebar"><a class="operator-brand" href="/">stayinko</a>
-      <nav aria-label="데모 메뉴"><a href="/operator/?demo=1" aria-current="page">운영 대시보드</a><a href="/">일반 앱 둘러보기</a></nav>
-    </aside>
-    <div class="operator-workspace"><div class="operator-top"><p>샘플 데이터 · 읽기 전용</p><a class="button outline" href="/operator/login/">관리자 로그인</a></div>
-      <div class="operator-workspace-content"><h1>운영 대시보드 데모</h1><p>예시 데이터로 관리자 화면을 둘러볼 수 있습니다.</p><div data-operator-demo></div></div>
-    </div>
-  </div>`) : section(`<div class="operator-shell" lang="ko" data-help-operator>${title('운영 대시보드', 'StayInKo 운영 업무를 확인하고 처리합니다.')}<output aria-live="polite">연결 확인 중…</output></div>`),
+  '/operator': () => section(`<div class="operator-shell" lang="ko" data-help-operator>${title('운영 대시보드', 'StayInKo 운영 업무를 확인하고 처리합니다.')}<output aria-live="polite">연결 확인 중…</output></div>`),
   '/privacy': () => section(title('Privacy Policy',t('StayInKo stores your account email, profile, posts, messages, saved posts and notifications so the service can work. Published posts are visible to visitors; messages are visible only to their participants.')) + `<p>${t('Room evidence documents are private: only you and authorized operators can view them, and they are never shown publicly. We keep your evidence document until you delete your account or ask us to delete it, and delete it then. The review record (who checked it, when, and the result) may be kept after the file is deleted.')}</p><p>${t('Drafts you write are saved only in this browser for up to 7 days so you can restore them; photos and evidence documents are never saved in drafts.')} ${t('Operators can review reported content and its submitted reason to enforce community rules. If you delete your account, an operator deletes your account and your room post evidence documents.')}</p>`),
   '/terms': () => section(title('Terms of Service',t('StayInKo is a community for people newly arriving in Korea. In this version StayInKo does not collect payments, and there is no payment protection.')) + `<p>${t('Anyone may post a room, but the poster must attach evidence such as a lease or business registration, and the poster is responsible if the listing is false or misleading. An evidence-checked badge means an operator checked the document; it is not a guarantee of the room or the contract.')}</p><p>${t('Never send a deposit or advance payment before seeing the room and signing a contract. Keep contact in in-app messages, do not share contact details publicly, and report or block anyone who asks for advance payment. Operators may hide reported content and restrict accounts that break these rules.')}</p><p>${t('Help is provided by community members, not professionals, unless a qualification is shown. For visa, legal or medical matters, check with a qualified professional.')}</p>`),
 };
@@ -1474,9 +1464,6 @@ if ((alertPage || alertPreview) && !(path === '/operator' && params.get('demo')=
 }).catch(() => {
   if (alertPage) alertPage.querySelector('output').textContent = 'Notifications are temporarily unavailable.';
 });
-if (reservations) import('/listing-reservations.js').then(module => module.mountReservations(reservations,params)).catch(() => {
-  reservations.querySelector('output').textContent = 'Reservations could not load. Refresh to try again.';
-});
 const directMessages = content.querySelector('[data-direct-messages]');
 if (directMessages) import('/direct-messages.js').then(module=>module.mountDirectMessages(directMessages)).catch(()=>{
   directMessages.querySelector('output').textContent = 'Member messages are temporarily unavailable.';
@@ -1484,14 +1471,6 @@ if (directMessages) import('/direct-messages.js').then(module=>module.mountDirec
 const messages = content.querySelector('[data-listing-messages]');
 if (messages) import('/listing-messages.js').then(module => module.mountListingMessages(messages,params)).catch(() => {
   messages.querySelector('output').textContent = 'Messages could not load. Refresh to try again.';
-});
-const invite = content.querySelector('[data-friend-invite]');
-const pendingInvite = content.querySelector('[data-pending-invite]');
-if (invite || pendingInvite) import('/friend-invites.js').then(module=>{
-  if (pendingInvite) module.showPendingInvite(pendingInvite,language);
-  if (invite) return module.mountFriendInvite(invite,language);
-}).catch(()=>{
-  if (invite) invite.querySelector('output').textContent = t('Invitations are temporarily unavailable.');
 });
 
 const statusPage = content.querySelector('[data-help-status]');
@@ -1521,10 +1500,6 @@ if (accountDeletion) import('/account-deletion.js').then(module => module.mountA
 const partnerships = content.querySelector('[data-partnerships]');
 if (partnerships) import('/brand-partnerships.js').then(module=>module.mountBrandPartnerships(partnerships,language)).catch(()=>{
   partnerships.querySelector('output').textContent = t('Could not load partnership requests. Reload to try again.');
-});
-const operatorDemo = content.querySelector('[data-operator-demo]');
-if (operatorDemo) import('/operator-demo.js').then(module=>module.mountOperatorDemo(operatorDemo)).catch(()=>{
-  operatorDemo.textContent = '데모 화면을 불러오지 못했습니다.';
 });
 const operator = content.querySelector('[data-help-operator]');
 if (operator) import('/help-operator.js').then(module => module.mountOperator(operator)).catch(() => {

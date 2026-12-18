@@ -44,12 +44,10 @@ function openLink(alert) {
     post_like:'/?post='+id,
     post_reply:'/?post='+id+'#thread-'+id,
     member_follow:'/profile/',
-    meetup_approved:'/meetups/?id='+id,
-    meetup_reminder:'/meetups/?id='+id,
     room_reconfirmation:'/community/?cat=housing&post='+id,
     report_result:'/alerts/',
   };
-  link.href = paths[alert.kind] || '/reservations/#reservation-'+id;
+  link.href = paths[alert.kind] || '/alerts/';
   return link;
 }
 
@@ -111,7 +109,7 @@ function mountAlertPreferences(container,client) {
       const {data,error} = await client.from('member_alert_mutes').select('kind');
       if (error) throw error;
       const muted = new Set(data.map(row=>row.kind));
-      for (const kind of ['post_like','post_reply','member_follow','meetup_approved','meetup_reminder']) {
+      for (const kind of ['post_like','post_reply','member_follow']) {
         const label = node('label','');
         const input = document.createElement('input');
         Object.assign(input,{type:'checkbox',checked:!muted.has(kind)});
