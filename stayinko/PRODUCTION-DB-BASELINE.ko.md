@@ -1,7 +1,8 @@
 # 운영 DB 기준 (Production DB Baseline)
 
 - 최초 조사일: 2026-12-17 (읽기 전용 조사)
-- 갱신일: 2026-12-18 — 마이그레이션 20261213032000~20261213038000 운영 적용 기록 반영.
+- 갱신일: 2026-12-19 — 마이그레이션 20261213039000·20261213040000 운영 적용·검증 기록 반영
+  (이전 갱신: 2026-12-18, 20261213032000~20261213038000).
   이 갱신은 각 마이그레이션 파일과 적용·검증 기록을 근거로 했고, 운영 DB를 다시
   전수 조회한 것은 아니다. 개별 검증 기록이 없는 객체는 아래에 미확인으로 표시한다.
 - 프로젝트: Supabase StayInKo 운영, ref `wafbrhxhvsbcqiskybsk`
@@ -16,11 +17,11 @@
 
 2026-12-17 조사 시점: 저장소 `supabase/migrations/` 77건, 운영 이력
 (`supabase_migrations.schema_migrations`) 21건, 버전·이름이 정확히 일치하는 것은 17건이었다.
-이후 032000~038000 7건이 저장소에 추가되고 운영에 적용·이력 기록됐다는 기록이 있어,
-2026-12-18 기준 저장소 파일은 84건, 운영 이력은 28건으로 계산된다.
+이후 032000~040000 9건이 저장소에 추가되고 운영에 적용·이력 기록됐다는 기록이 있어,
+2026-12-19 기준 저장소 파일은 86건, 운영 이력은 30건으로 계산된다.
 이 총수는 파일·기록 기준 계산이며 운영 이력 전수 재조회는 미확인이다.
 
-### 2026-12-17~18 적용된 마이그레이션 032000~038000
+### 2026-12-17~19 적용된 마이그레이션 032000~040000
 
 | 버전 | 이름 | 운영 적용·검증 기록 | 파일 기준 새 객체 (개별 검증 없는 것은 미확인) |
 |---|---|---|---|
@@ -31,12 +32,23 @@
 | 20261213036000 | room_post_filters | 2026-12-18 적용·확인 기록 (PR #40) | 함수 search_room_posts(text,text,bigint,bigint,date,text,boolean), 인덱스 community_posts_room_filter_idx(미확인). 전제 컬럼이 없으면 함수를 만들지 않는 조건부 파일이라, 함수 존재의 개별 검증 조회 기록은 미확인 |
 | 20261213037000 | help_post_filters | 2026-12-18 적용·이력 기록·search_help_posts 확인 (PR #42) | 함수 search_help_posts(text,text,text,text,text,text), 인덱스 community_posts_help_filter_idx(미확인) |
 | 20261213038000 | community_post_filters | 2026-12-18 적용·이력 기록·search_community_posts 확인 (PR #44) | 함수 search_community_posts(text,text,text,boolean,text), 인덱스 community_posts_community_filter_idx(미확인) |
+| 20261213039000 | security_contact_guard | 2026-12-19 운영 적용·검증 완료 (PR #53 병합분). 트리거 7개(guard_blocked_public_content 6개 + validate_community_public_post 1개), housing-documents 버킷 public=false, 차단 판정 contact/prepayment/null 반환 확인 | 비공개 함수 has_blocked_public_content(text)·guard_blocked_public_content() 신규, validate_community_public_post()·can_read_housing_document(text) 재정의, 트리거 guard_blocked_public_content(community_replies·member_direct_messages·listing_messages·help_reviews·member_profiles·housing_listings), validate_community_public_post(community_posts), storage 정책 3종 "Hosts upload private housing evidence"(insert)·"Owners and operators read housing evidence"(select)·"Owners and operators delete housing evidence"(delete)(이름 단위 검증 기록은 미확인), 버킷 housing-documents 설정 public=false(확인)·file_size_limit 8388608·allowed_mime_types PDF/JPEG/PNG(미확인) |
+| 20261213040000 | spam_submission_guard | 2026-12-19 운영 적용·검증 완료 (PR #56 병합분). guard_submission_rate 트리거 5개, stayinko_private.submission_guard_events 테이블 확인 | 테이블 stayinko_private.submission_guard_events, 비공개 함수 guard_submission_rate() 신규, 트리거 guard_submission_rate(community_posts·community_replies·member_direct_messages·listing_messages·stayinko_private.content_reports), 인덱스 submission_guard_events_member_action_time·submission_guard_events_member_hash_time(미확인), 제약 submission_guard_events_action_check(미확인), 옛 제출 제한 트리거 community_post_submission_limit·community_reply_submission_limit·community_report_submission_limit 제거(파일 기준, 운영에 있었는지는 미확인) |
 
 - PR #43(계정 기본 기능 점검·보완, 2026-12-18 병합)은 마이그레이션이 없다.
 - PR #44(커뮤니티 글 검색 필터, 2026-12-18 병합)의 마이그레이션
   20261213038000_community_post_filters는 2026-12-18 운영에 적용·이력 기록됐고
   search_community_posts 함수 존재를 검증 조회로 확인했다.
+- PR #53(보안 점검, 병합)의 마이그레이션 20261213039000_security_contact_guard는
+  운영 적용·검증이 완료됐다. 검증된 것은 트리거 7개, housing-documents 버킷
+  public=false, has_blocked_public_content의 contact/prepayment/null 판정이다.
+  storage 정책 3종의 이름 단위 존재와 버킷 용량·허용 형식 값은 미확인이다.
   PR #43의 동의 시각은 계정 메타데이터에 기록하므로 DB 객체 변경이 없다.
+- PR #56(스팸·도배 방지, 병합)의 마이그레이션 20261213040000_spam_submission_guard는
+  운영 적용·검증이 완료됐다. 검증된 것은 guard_submission_rate 트리거 5개와
+  submission_guard_events 테이블이다. 인덱스 2개·action 체크 제약의 이름 단위 존재,
+  옛 제출 제한 트리거가 운영에 있었는지는 미확인이다. 기준 수치(글 10분 10개 등)는
+  베타 가정이라 실제 사용량을 보고 조정한다.
 - 위 표의 미확인 객체는 마이그레이션 파일에 조건부·멱등으로 들어 있으나,
   운영에서 이름 단위로 조회해 확인한 기록이 없다는 뜻이다. 적용 실패 기록은 없다.
 
@@ -88,7 +100,7 @@
 
 ## 운영 객체 목록 (2026-12-17)
 
-### 테이블 26개 (038000까지 적용 반영, 파일·기록 기준 계산·전수 재조회 미확인)
+### 테이블 27개 (040000까지 적용 반영, 파일·기록 기준 계산·전수 재조회 미확인)
 
 - public: community_posts, community_replies, help_reviews, housing_listings,
   listing_conversations, listing_messages, listing_reservations, member_alerts,
@@ -97,11 +109,11 @@
 - stayinko_private: account_deletion_audit, account_deletion_requests, community_likes,
   community_photo_reviews, content_reports, help_operators, help_requests,
   housing_inquiries, listing_message_blocks, listing_review_documents(033000),
-  room_post_review_documents
+  room_post_review_documents, submission_guard_events(040000)
 
 없는 것: operator_activity_log 등.
 
-### public 함수 64개 (038000까지 적용 반영, 파일·기록 기준 계산·전수 재조회 미확인)
+### public 함수 64개 (040000까지 적용 반영, 파일·기록 기준 계산·전수 재조회 미확인)
 
 account_deletion_request, advance_help_request, change_listing_reservation,
 community_member_feed, community_reactions, confirm_my_room_post_evidence_deletion,
@@ -128,7 +140,7 @@ my_unread_counts, mark_conversation_read (035000),
 search_room_posts (036000, 개별 검증 조회 미확인), search_help_posts (037000),
 search_community_posts (038000)
 
-### stayinko_private 함수 18개 (파일 기준 계산·전수 재조회 미확인)
+### stayinko_private 함수 21개 (040000까지 적용 반영, 파일·기록 기준 계산·전수 재조회 미확인)
 
 can_read_community_photo, can_read_housing_document, can_review_community_photo,
 can_review_report_attachment, community_media_is_attached, enforce_room_post_review,
@@ -136,11 +148,20 @@ is_community_photo, is_report_attachment, is_unused_community_upload_path,
 keep_moderated_listing_hidden, notify_listing_reservation, notify_new_listing_message,
 queue_community_photos, track_community_post_edit, validate_community_public_post,
 validate_community_repost,
-require_top_level_reply_parent, enforce_listing_review (이상 033000, 개별 검증 조회 미확인)
+require_top_level_reply_parent, enforce_listing_review (이상 033000, 개별 검증 조회 미확인),
+has_blocked_public_content, guard_blocked_public_content (이상 039000 신규),
+guard_submission_rate (040000 신규).
+validate_community_public_post와 can_read_housing_document는 039000에서 재정의됐다.
 
 ### storage 버킷 4개 (전부 비공개)
 
 community-media, housing-documents, housing-photos, profile-photos
+
+housing-documents는 039000 적용 후 public=false를 검증 조회로 확인했다.
+file_size_limit 8388608(8MB)·allowed_mime_types(application/pdf, image/jpeg,
+image/png)는 마이그레이션 파일 기준이며 운영 값의 개별 확인은 미확인이다.
+storage.objects 정책 3종(본인 폴더 업로드, 본인·운영자 열람, 본인·운영자 삭제)은
+039000 파일 기준이며 이름 단위 검증 기록은 미확인이다.
 
 ### community_posts
 
@@ -176,8 +197,10 @@ my_member_achievements, refresh_my_meetup_reminders, record_service_error.
 알림 화면 모임 알림 갱신 제거, 서비스 오류 기록 호출 제거),
 my-activity.js·discovery-suggestions.js 모듈은 남아 있으나 마운트되지 않는다.
 
-미확인: 032000~038000의 인덱스·컬럼·트리거·비공개 함수 중 위 표에 미확인으로
-표시한 객체와 search_room_posts 함수는 운영에서 이름 단위로 재조회한 기록이 없다.
+미확인: 032000~040000의 인덱스·컬럼·트리거·비공개 함수·storage 정책 중 위 표에
+미확인으로 표시한 객체와 search_room_posts 함수는 운영에서 이름 단위로 재조회한
+기록이 없다. 039000 트리거 7개와 버킷 public=false, 차단 판정, 040000
+guard_submission_rate 트리거 5개와 submission_guard_events 테이블은 확인됐다.
 다음 운영 DB 작업 때 읽기 전용 조회로 한 번에 확인하고 이 표시를 지운다.
 
 ## 새 마이그레이션 작성 규칙
