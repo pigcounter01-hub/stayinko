@@ -9,10 +9,45 @@ export const RATE_MESSAGE = 'Too many requests. Please wait a few minutes and tr
 export const SERVER_MESSAGE = 'Something went wrong on our side. Please try again.';
 export const SLOW_MESSAGE = 'The connection is taking too long. Please try again.';
 
+// 스팸·도배 방지(서버 PT429) 안내. detail이 없는 옛 서버 응답도
+// 종류별 짧은 시간 안내로 폴백해 마이그레이션 전에도 깨지지 않는다.
+const SPAM_MESSAGES = {
+  post: {
+    short: 'You’ve posted several times recently. Wait a few minutes and try again.',
+    daily: 'You’ve reached today’s post limit. Please try again later.',
+    duplicate: 'This looks like the same post as a recent one. Please wait before posting it again.',
+  },
+  reply: {
+    short: 'You’ve replied several times recently. Wait a few minutes and try again.',
+    daily: 'You’ve reached today’s reply limit. Please try again later.',
+    duplicate: 'This looks like the same reply as a recent one. Please wait before posting it again.',
+  },
+  message: {
+    short: 'You’ve sent several messages recently. Wait a few minutes and try again.',
+    daily: 'You’ve reached today’s message limit. Please try again later.',
+    duplicate: 'You’ve sent several messages recently. Wait a few minutes and try again.',
+  },
+  report: {
+    short: 'You’ve sent several reports recently. Wait before trying again.',
+    daily: 'You’ve reached today’s report limit. Please try again later.',
+    duplicate: 'You’ve sent several reports recently. Wait before trying again.',
+  },
+};
+
+export function spamGuardMessage(error,kind = 'post') {
+  if (String(error?.code ?? '') !== 'PT429') return null;
+  const messages = SPAM_MESSAGES[kind] || SPAM_MESSAGES.post;
+  const detail = String(error?.details ?? error?.detail ?? '');
+  if (detail.endsWith('_daily_limit')) return messages.daily;
+  if (detail.endsWith('_duplicate')) return messages.duplicate;
+  return messages.short;
+}
+
 // 이미 쉬운 문구로 만든 오류만 그대로 보여준다. 그 외 원문은 숨긴다.
 const FRIENDLY_PREFIXES = [
   'Could not','Remove contact','Advance payment requests','Complete the required','Add text','Verify your email',
-  'Log in to','You’ve posted','You’ve replied','Your reply','Your reaction',
+  'Log in to','You’ve posted','You’ve replied','You’ve sent several',
+  'You’ve reached','This looks like','Your reply','Your reaction',
   'This conversation','This post','Choose a category','Use a link','Attach a lease',
   'Room posts accept','Post unavailable','Wait a few','Please wait','Check your email',
   'Your writing','New messages are disabled','This content is no longer',
