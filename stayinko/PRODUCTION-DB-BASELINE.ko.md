@@ -1,6 +1,9 @@
 # 운영 DB 기준 (Production DB Baseline)
 
-- 조사일: 2026-12-17 (읽기 전용 조사)
+- 최초 조사일: 2026-12-17 (읽기 전용 조사)
+- 갱신일: 2026-12-18 — 마이그레이션 20261213032000~20261213037000 운영 적용 기록 반영.
+  이 갱신은 각 마이그레이션 파일과 적용·검증 기록을 근거로 했고, 운영 DB를 다시
+  전수 조회한 것은 아니다. 개별 검증 기록이 없는 객체는 아래에 미확인으로 표시한다.
 - 프로젝트: Supabase StayInKo 운영, ref `wafbrhxhvsbcqiskybsk`
 - 조사 시점 행 수: `community_posts` 0건, `auth.users` 1명, 운영자(`stayinko_private.help_operators`) 1명
 - 이 문서에는 비밀 키와 개인정보를 넣지 않는다. publishable key 등 공개 설정은 `dist/auth-config.json`을 본다.
@@ -9,10 +12,29 @@
 운영에 직접 적용됐고, 저장소에만 있는 마이그레이션도 많다. 새 DB 변경을 만들 때는
 이 문서를 먼저 확인한다.
 
-## 마이그레이션 대조 (2026-12-17)
+## 마이그레이션 대조 (2026-12-17 조사, 2026-12-18 갱신)
 
-저장소 `supabase/migrations/` 77건, 운영 이력(`supabase_migrations.schema_migrations`) 21건.
-버전·이름이 정확히 일치하는 것은 17건이다.
+2026-12-17 조사 시점: 저장소 `supabase/migrations/` 77건, 운영 이력
+(`supabase_migrations.schema_migrations`) 21건, 버전·이름이 정확히 일치하는 것은 17건이었다.
+이후 032000~037000 6건이 저장소에 추가되고 운영에 적용·이력 기록됐다는 기록이 있어,
+2026-12-18 기준 저장소 파일은 83건, 운영 이력은 27건으로 계산된다.
+이 총수는 파일·기록 기준 계산이며 운영 이력 전수 재조회는 미확인이다.
+
+### 2026-12-17~18 적용된 마이그레이션 032000~037000
+
+| 버전 | 이름 | 운영 적용·검증 기록 | 파일 기준 새 객체 (개별 검증 없는 것은 미확인) |
+|---|---|---|---|
+| 20261213032000 | member_messages_blocks | 2026-12-17 적용·이력 기록, 테이블 4개·함수 6개 검증 조회 완료 | 테이블 member_blocks·member_alert_mutes·member_direct_threads·member_direct_messages, 함수 community_member_visible·set_member_block·set_member_follow·set_member_alert_mute·start_member_direct_thread·my_member_direct_threads·send_member_direct_message 등, 인덱스 member_blocks_reverse·member_direct_threads_a/b·member_direct_messages_history(미확인), member_alerts.activity_key 컬럼(미확인) |
+| 20261213033000 | first_version_missing_rpc | 2026-12-17 적용·이력 기록, 함수 7개 확인 | 테이블 stayinko_private.listing_review_documents, 함수 profile_nickname_available·search_stayinko·submit_housing_review·operator_housing_reviews·approve_housing_listing·request_housing_review_changes·my_housing_review_statuses, 비공개 함수 require_top_level_reply_parent·enforce_listing_review(미확인), 트리거 community_replies_check_parent·enforce_listing_review(미확인), 인덱스 member_profiles_nickname_ci·community_replies_thread_order(미확인), 컬럼 community_replies.parent_id·housing_listings.photo_paths/moderation_hidden/reviewed_at/reviewed_by·listing_review_documents.review_note(미확인) |
+| 20261213034000 | operator_queue_summary | 2026-12-17 적용·이력 기록·함수 확인 | 함수 operator_queue_summary |
+| 20261213035000 | unread_counts | 2026-12-17 적용·이력 기록, mark_conversation_read·my_unread_counts 함수 확인 | 함수 my_unread_counts·mark_conversation_read, 컬럼 member_direct_threads.last_read_a/last_read_b·listing_conversations.guest_last_read_at/host_last_read_at(미확인), 인덱스 member_alerts_unread_recipient(미확인) |
+| 20261213036000 | room_post_filters | 2026-12-18 적용·확인 기록 (PR #40) | 함수 search_room_posts(text,text,bigint,bigint,date,text,boolean), 인덱스 community_posts_room_filter_idx(미확인). 전제 컬럼이 없으면 함수를 만들지 않는 조건부 파일이라, 함수 존재의 개별 검증 조회 기록은 미확인 |
+| 20261213037000 | help_post_filters | 2026-12-18 적용·이력 기록·search_help_posts 확인 (PR #42) | 함수 search_help_posts(text,text,text,text,text,text), 인덱스 community_posts_help_filter_idx(미확인) |
+
+- PR #43(계정 기본 기능 점검·보완, 2026-12-18 병합)은 마이그레이션이 없다.
+  동의 시각은 계정 메타데이터에 기록하므로 DB 객체 변경이 없다.
+- 위 표의 미확인 객체는 마이그레이션 파일에 조건부·멱등으로 들어 있으나,
+  운영에서 이름 단위로 조회해 확인한 기록이 없다는 뜻이다. 적용 실패 기록은 없다.
 
 ### 운영에만 있는 이력 4건
 
@@ -31,10 +53,10 @@
 
 - **첫 버전 범위인데 운영 객체가 없는 것 (적용 여부 판단 필요)**
   - 20261213015000 profile_nickname_availability — 닉네임 중복 확인.
-    아래 033000 적용 대기 참조
+    옛 파일은 적용하지 않았고 033000이 profile_nickname_available을 만들었다(2026-12-17 적용·확인)
   - 20261212021000 listing_review_documents, 20261212020000 gate_listing_publication,
     20261212060000 housing_review_feedback — 호스트 매물 검수 흐름.
-    아래 033000 적용 대기 참조
+    옛 파일은 적용하지 않았고 033000이 listing_review_documents와 검수 RPC 5종을 넣었다
   - 회원 차단·직접 메시지·알림 음소거는 20261213032000으로 운영에 적용됐다
     (2026-12-17, 이력 기록과 테이블 4개·함수 6개 검증 조회 완료)
 - **운영에 이미 있는 객체와 겹쳐 보이는 것 (중복 적용 주의)**
@@ -62,7 +84,7 @@
 
 ## 운영 객체 목록 (2026-12-17)
 
-### 테이블 25개 (032000 적용 반영)
+### 테이블 26개 (037000까지 적용 반영, 파일·기록 기준 계산·전수 재조회 미확인)
 
 - public: community_posts, community_replies, help_reviews, housing_listings,
   listing_conversations, listing_messages, listing_reservations, member_alerts,
@@ -70,12 +92,12 @@
   member_follows, member_profiles, saved_community_posts
 - stayinko_private: account_deletion_audit, account_deletion_requests, community_likes,
   community_photo_reviews, content_reports, help_operators, help_requests,
-  housing_inquiries, listing_message_blocks, room_post_review_documents
+  housing_inquiries, listing_message_blocks, listing_review_documents(033000),
+  room_post_review_documents
 
-없는 것: operator_activity_log, listing_review_documents 등.
-(listing_review_documents는 아래 033000 적용 대기)
+없는 것: operator_activity_log 등.
 
-### public 함수 51개 (032000 적용 반영)
+### public 함수 63개 (037000까지 적용 반영, 파일·기록 기준 계산·전수 재조회 미확인)
 
 account_deletion_request, advance_help_request, change_listing_reservation,
 community_member_feed, community_reactions, confirm_my_room_post_evidence_deletion,
@@ -94,16 +116,22 @@ set_listing_message_block, set_member_follow, start_listing_conversation,
 submit_content_report, submit_help_request, submit_help_review, submit_housing_inquiry,
 submit_room_post_review, community_member_visible, my_member_direct_threads,
 send_member_direct_message, set_member_alert_mute, set_member_block,
-start_member_direct_thread
+start_member_direct_thread,
+profile_nickname_available, search_stayinko, submit_housing_review,
+operator_housing_reviews, approve_housing_listing, request_housing_review_changes,
+my_housing_review_statuses (이상 033000), operator_queue_summary (034000),
+my_unread_counts, mark_conversation_read (035000),
+search_room_posts (036000, 개별 검증 조회 미확인), search_help_posts (037000)
 
-### stayinko_private 함수 16개
+### stayinko_private 함수 18개 (파일 기준 계산·전수 재조회 미확인)
 
 can_read_community_photo, can_read_housing_document, can_review_community_photo,
 can_review_report_attachment, community_media_is_attached, enforce_room_post_review,
 is_community_photo, is_report_attachment, is_unused_community_upload_path,
 keep_moderated_listing_hidden, notify_listing_reservation, notify_new_listing_message,
 queue_community_photos, track_community_post_edit, validate_community_public_post,
-validate_community_repost
+validate_community_repost,
+require_top_level_reply_parent, enforce_listing_review (이상 033000, 개별 검증 조회 미확인)
 
 ### storage 버킷 4개 (전부 비공개)
 
@@ -131,28 +159,21 @@ member_direct_messages 1
 
 ## 코드가 전제하지만 운영에 없는 객체 (위험)
 
-`dist/` 코드가 호출하지만 2026-12-17 운영에 없는 것들이다. 해당 화면은 운영에서
-오류가 나거나 비어 보일 수 있어, 배포 전 실제 계정 검증에서 먼저 확인한다.
+2026-12-17 조사에서 첫 버전 범위인데 운영에 없던 객체는 033000으로 해소됐다:
+listing_review_documents 테이블과 profile_nickname_available, search_stayinko,
+approve_housing_listing, operator_housing_reviews, my_housing_review_statuses,
+request_housing_review_changes, submit_housing_review 함수 7개가 운영에 적용·확인됐다.
 
-- 테이블: listing_review_documents (호스트 매물 검수 문서)
-- 첫 버전 RPC: profile_nickname_available, search_stayinko,
-  approve_housing_listing, operator_housing_reviews, my_housing_review_statuses,
-  request_housing_review_changes, submit_housing_review
-- 제외 범위 RPC: my_activity_summary, my_stayinko_activity,
-  my_discovery_suggestions, my_member_achievements, refresh_my_meetup_reminders,
-  record_service_error
-
-회원 차단·직접 메시지는 032000으로 해결됐다. 제외 범위 RPC는 만들지 않으며,
-도달 가능한 화면에서의 호출은 프런트에서 막았다(검색 화면 추천 마운트 제거,
-알림 화면 모임 알림 갱신 제거, 서비스 오류 기록 호출 제거).
+남은 것은 제외 범위 RPC 6종뿐이며 의도적으로 만들지 않았다:
+my_activity_summary, my_stayinko_activity, my_discovery_suggestions,
+my_member_achievements, refresh_my_meetup_reminders, record_service_error.
+도달 가능한 화면에서의 호출은 프런트에서 막았고(검색 화면 추천 마운트 제거,
+알림 화면 모임 알림 갱신 제거, 서비스 오류 기록 호출 제거),
 my-activity.js·discovery-suggestions.js 모듈은 남아 있으나 마운트되지 않는다.
 
-> 적용 대기(2026-12-17): 닉네임 확인·통합 검색·호스트 매물 검수와
-> 프로필/매물/댓글 컬럼 보장을 넣는
-> `20261213033000_first_version_missing_rpc.sql`이 PR로 준비됐다. 운영에 적용하면
-> 위 목록에서 listing_review_documents 테이블과 첫 버전 RPC 7개를 지우고,
-> 마이그레이션 이력(22→23건)·테이블(25→26개)·함수(51→58개) 수를 이 문서에
-> 반영한다. 적용 전까지 이 문서의 기준은 바꾸지 않는다.
+미확인: 032000~037000의 인덱스·컬럼·트리거·비공개 함수 중 위 표에 미확인으로
+표시한 객체와 search_room_posts 함수는 운영에서 이름 단위로 재조회한 기록이 없다.
+다음 운영 DB 작업 때 읽기 전용 조회로 한 번에 확인하고 이 표시를 지운다.
 
 ## 새 마이그레이션 작성 규칙
 
