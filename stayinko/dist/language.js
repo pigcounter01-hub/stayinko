@@ -268,6 +268,7 @@ const korean = {
   "Be the first to post":"첫 게시물을 올려 보세요",
   "Need a guaranteed helper? Book local help →":"확정된 도움이 필요하세요? 현지 도움 예약 →",
   "Remove contact details and use in-app messages.":"연락처를 삭제하고 앱 안의 메시지를 이용해 주세요.",
+  "Advance payment requests are not allowed. Keep payment until you see the room and sign a contract.":"선입금 요구는 허용되지 않습니다. 방을 직접 확인하고 계약서에 서명한 뒤에 결제하세요.",
   "Verify your email before offering help.":"도움을 제공하려면 먼저 이메일을 인증해 주세요.",
   "Yes":"예",
   "No":"아니요",

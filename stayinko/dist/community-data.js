@@ -256,8 +256,12 @@ export async function writeSharedPost(remote, fields, files, existing, replaceAt
     }
     const result = await request.select('id').maybeSingle();
     if (result.error?.code==='PT403') throw new Error('Verify your email before offering help.');
-    if (result.error?.code==='PT422') throw new Error(result.error.message === 'Room posts accept JPG, PNG, or WebP photos.'
-      ? result.error.message : 'Remove contact details and use in-app messages.');
+    if (result.error?.code==='PT422') throw new Error([
+      'Room posts accept JPG, PNG, or WebP photos.',
+      'Remove contact details and use in-app messages.',
+      'Advance payment requests are not allowed. Keep payment until you see the room and sign a contract.',
+    ].includes(result.error.message) ? result.error.message
+      : 'Remove contact details and use in-app messages.');
     if (result.error?.code==='PT423') throw new Error('Your writing and messaging are temporarily restricted.');
     if (result.error?.code === 'PT429') throw new Error('You’ve posted several times recently. Wait a few minutes and try again.');
     if (result.error) throw new Error(existing ? 'Could not save your changes. Check your connection and permissions.'
@@ -355,6 +359,10 @@ export async function addSharedReply(postId,body,parentId = null) {
   const {client,user} = await communityConnection();
   if (!user) throw new Error('Log in to reply.');
   const {error} = await client.from('community_replies').insert({post_id:postId,body,parent_id:parentId});
+  if (error?.code==='PT422') throw new Error([
+    'Remove contact details and use in-app messages.',
+    'Advance payment requests are not allowed. Keep payment until you see the room and sign a contract.',
+  ].includes(error.message) ? error.message : 'Remove contact details and use in-app messages.');
   if (error?.code==='PT423') throw new Error('Your writing and messaging are temporarily restricted.');
   if (error?.code === 'PT429') throw new Error('You’ve replied several times recently. Wait a few minutes and try again.');
   if (error) throw new Error('Your reply could not be saved. Try again.');

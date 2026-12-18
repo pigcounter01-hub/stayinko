@@ -1,5 +1,5 @@
 import {mountRoomPhotoEditor} from './room-photo-editor.js';
-import {cityFromNeighborhood,communityCategories,communityPostKind,communityPostUrl,hasPublicContact,normalizeCommunityCategory,postTypes,roomReconfirmation} from './community-layout.js';
+import {blockedContentMessage,blockedPublicContent,cityFromNeighborhood,communityCategories,communityPostKind,communityPostUrl,normalizeCommunityCategory,postTypes,roomReconfirmation} from './community-layout.js';
 import {mountPostTranslation} from './post-translation.js';
 import {interfaceLanguage,mountLanguageMenu,phrase} from './language.js';
 import {mountPwaInstall} from './pwa-install.js';
@@ -69,9 +69,9 @@ const read = (key, fallback = []) => {
   catch { return fallback; }
 };
 const save = (key, value) => localStorage.setItem(key, JSON.stringify(value));
-const link = (href, label, type = '') => `<a class="button ${type}" href="${href}">${label}</a>`;
+const link = (href, label, type = '') => `<a class="button ${escape(type)}" href="${escape(href)}">${escape(label)}</a>`;
 const title = (heading, description = '', eyebrow = '') =>
-  `<div class="heading">${eyebrow ? `<span class="eyebrow">${eyebrow}</span>` : ''}<h2>${heading}</h2>${description ? `<p>${description}</p>` : ''}</div>`;
+  `<div class="heading">${eyebrow ? `<span class="eyebrow">${escape(eyebrow)}</span>` : ''}<h2>${escape(heading)}</h2>${description ? `<p>${escape(description)}</p>` : ''}</div>`;
 const section = (body, variant = '') => `<section class="section ${variant}"><div class="wrap">${body}</div></section>`;
 
 // 빈 상태 안내: 짧은 설명과 다음 행동을 함께 보여준다.
@@ -102,7 +102,7 @@ const guideIcons = {
 };
 
 function guideIcon(name) {
-  return `<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="${guideIcons[name]}"></path></svg>`;
+  return `<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="${guideIcons[name] || ''}"></path></svg>`;
 }
 
 const samplePrice = value => '₩' + Number(value).toLocaleString('en-US');
@@ -209,13 +209,16 @@ function replyForm(postId, parentIndex) {
 function postMedia(entries) {
   if (!entries?.length) return '';
   return `<div class="post-media">${entries.map((file,index) => {
-    const source = file.src && (file.src.startsWith('/assets/') || file.path)
-      ? `src="${escape(file.src)}"`
+    const safeSrc = typeof file.src === 'string'
+      && (/^\/assets\//.test(file.src) || /^https:\/\//.test(file.src) || /^blob:/.test(file.src))
+      ? file.src : '';
+    const source = safeSrc
+      ? `src="${escape(safeSrc)}"`
       : `data-media-id="${escape(file.id)}"`;
     const position = ['left','center','right'].includes(file.position) ? ' post-photo-'+file.position : '';
     return `<figure class="${position ? 'post-photo-tile'+position : ''}">${file.type.startsWith('image/')
       ? `<img ${source} alt="${t('Post photo')} ${index+1}" loading="lazy" decoding="async">`
-      : `<video ${source} ${file.poster ? `poster="${escape(file.poster)}"` : ''} controls playsinline preload="metadata" aria-label="${t('Post video')} ${index+1}"></video>`
+      : `<video ${source} ${file.poster && /^https:\/\//.test(file.poster) ? `poster="${escape(file.poster)}"` : ''} controls playsinline preload="metadata" aria-label="${t('Post video')} ${index+1}"></video>`
     }</figure>`;
   }).join('')}</div>`;
 }
@@ -228,7 +231,7 @@ const postIcons = {
 };
 
 function postIcon(name) {
-  return `<svg viewBox="0 0 24 24" width="21" height="21" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="${postIcons[name]}"></path></svg>`;
+  return `<svg viewBox="0 0 24 24" width="21" height="21" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="${postIcons[name] || ''}"></path></svg>`;
 }
 
 function recommendedUrl(value) {
@@ -289,11 +292,11 @@ function postFeed(items, {manage = false, cards = false, badges = false, photoGr
     const badgesHtml = badges ? `<div class="post-meta"><strong class="chip">${t(categoryLabel)}${badge === categoryLabel ? '' : ' · '+escape(t(badge))}</strong>${post.sponsored ? `<span class="chip">${t('Sponsored')}</span>` : ''}${roomReviewLabel && (post.review_status==='approved' || post.owned) ? `<span class="chip">${t(roomReviewLabel)}</span>` : ''}</div>` : '';
     return `<article class="post-card${homeCard ? ' home-post-card' : ''}${photoCard ? ' community-photo-card' : ''}">
       ${photoCard ? `<a class="community-cover" href="${postUrl}" aria-label="${escape(post.subject || t('Open post'))}">${postMedia([cover])}${badgesHtml}${sample ? `<span class="community-sample-label">${t('Sample post')}</span>` : ''}</a>` : ''}
-      ${photoCard ? '' : `<span class="post-avatar ${sample ? 'sample-avatar' : ''}" aria-hidden="true">${escape(author[0])}</span>`}
+      ${photoCard ? '' : `<span class="post-avatar ${sample ? 'sample-avatar' : ''}" aria-hidden="true">${escape(author[0] || 'S')}</span>`}
       <div class="post-content">
       ${photoCard ? '' : badgesHtml}
       ${photoCard && post.subject ? `<h3><a href="${postUrl}">${escape(post.subject)}</a></h3>` : ''}
-      <div class="post-byline">${photoCard ? `<span class="post-avatar ${sample ? 'sample-avatar' : ''}" aria-hidden="true">${escape(author[0])}</span>` : ''}<strong>${escape(author)}${authorCity ? ' · '+escape(authorCity) : ''}</strong>${post.authorTrust?.email_verified ? `<span class="chip trust-badge" title="${t('Email verified')}">✓ ${t('Email verified')}</span>` : ''}${post.authorTrust?.review_count > 0 ? `<span class="chip trust-badge">★ ${Number(post.authorTrust.average_rating).toFixed(1)} (${post.authorTrust.review_count})</span>` : ''}${homeCard ? postTime : ''}
+      <div class="post-byline">${photoCard ? `<span class="post-avatar ${sample ? 'sample-avatar' : ''}" aria-hidden="true">${escape(author[0] || 'S')}</span>` : ''}<strong>${escape(author)}${authorCity ? ' · '+escape(authorCity) : ''}</strong>${post.authorTrust?.email_verified ? `<span class="chip trust-badge" title="${t('Email verified')}">✓ ${t('Email verified')}</span>` : ''}${post.authorTrust?.review_count > 0 ? `<span class="chip trust-badge">★ ${Number(post.authorTrust.average_rating).toFixed(1)} (${Number(post.authorTrust.review_count) || 0})</span>` : ''}${homeCard ? postTime : ''}
         ${badges && post.edited_at ? `<small>${t('edited')}</small>` : ''}
         ${canEdit ? `<a class="quiet-link" href="${discussion}?cat=${group}&amp;edit=${encodeURIComponent(post.id)}#post-editor">${t('Edit post')}</a>` : ''}
         ${canEdit || (homeCard && canReport) ? `<details class="post-more">
@@ -327,7 +330,7 @@ function postFeed(items, {manage = false, cards = false, badges = false, photoGr
       ${recommendation ? `<p><a class="quiet-link" href="${escape(recommendation)}" target="_blank" rel="noopener noreferrer">${t('Recommended link')}</a></p>` : ''}
       ${post.quoteId || post.is_repost ? quotedPost(post.originalPost || originals.get(post.quoteId)) : ''}
       <div class="post-actions">
-        <button type="button" class="post-icon" data-post-action="like" data-id="${id}" aria-label="${t('Like post')}" title="${t('Like post')}" aria-pressed="${liked}">${postIcon('like')}<span data-like-count>${post.likes || ''}</span></button>
+        <button type="button" class="post-icon" data-post-action="like" data-id="${id}" aria-label="${t('Like post')}" title="${t('Like post')}" aria-pressed="${liked}">${postIcon('like')}<span data-like-count>${Number(post.likes) || ''}</span></button>
         <a class="post-icon" href="${escape(communityPostUrl(post))}" aria-label="${t('Replies')}" title="${t('Replies')}">${postIcon('reply')}${replyCount ? `<span aria-hidden="true">${replyCount}</span>` : ''}</a>
         <a class="post-icon" href="${discussion}?cat=${group}&amp;quote=${encodeURIComponent(post.id)}#post-editor" aria-label="${t('Repost or quote')}" title="${t('Repost or quote')}">${postIcon('quote')}</a>
         ${post.shared ? `<button type="button" class="post-icon" data-post-action="share" data-id="${id}" aria-label="${t('Share post')}" title="${t('Share post')}"><svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><path d="M12 15V3m-4 4 4-4 4 4M5 12v8h14v-8"/></svg></button>` : ''}
@@ -415,7 +418,7 @@ function listingCards(items) {
 }
 
 const options = (values, selected = '') => values.map(([value, label]) =>
-  `<option value="${escape(value)}" ${selected === value ? 'selected' : ''}>${label}</option>`).join('');
+  `<option value="${escape(value)}" ${selected === value ? 'selected' : ''}>${escape(label)}</option>`).join('');
 const cityOptions = selected => options(cities.map(city => [city, city]), selected);
 const typeOptions = selected => options(categories.slice(0,3).concat(categories.slice(5,6)).map(([name, query]) => [query.split('=')[1], t(name)]), selected);
 
@@ -462,15 +465,15 @@ function helpActivity() {
   const captions = {requested:'Requested', accepted:'Accepted', completed:'Completed', reviewed:'Reviewed'};
   const nextActions = {requested:'Simulate helper acceptance', accepted:'Mark as completed', completed:'Save feedback'};
   return `<div class="help-activity">${entries.slice().reverse().map(item=>`<article class="card help-request-item">
-    <div class="row"><h3>${escape(item.name)}</h3><span class="record-badge">${captions[item.status]}</span></div>
-    <p>${escape(item.city)} · ${escape(item.date)} · ${item.hours} hr</p>
+    <div class="row"><h3>${escape(item.name)}</h3><span class="record-badge">${captions[item.status] || ''}</span></div>
+    <p>${escape(item.city)} · ${escape(item.date)} · ${Number(item.hours) || 0} hr</p>
     <p>${samplePrice(item.rate * item.hours)} estimated · Demo price</p>
     <p class="post-body">${escape(item.details)}</p>
-    ${item.status==='reviewed' ? `<p><strong>Your demo feedback</strong><br>${item.rating}/5 · ${escape(item.feedback)}</p>` :
+    ${item.status==='reviewed' ? `<p><strong>Your demo feedback</strong><br>${Number(item.rating) || 0}/5 · ${escape(item.feedback)}</p>` :
       `<form class="form" data-mode="help-progress" data-id="${escape(item.id)}">
         ${item.status==='completed' ? `<label>Rating<select name="rating" required>${options([1,2,3,4,5].map(value=>[String(value),`${value} / 5`]),'5')}</select></label>
           <label>Feedback (optional)<textarea name="feedback" rows="2" maxlength="500"></textarea></label>` : ''}
-        <button class="button outline">${nextActions[item.status]}</button><output aria-live="polite"></output>
+        <button class="button outline">${nextActions[item.status] || ''}</button><output aria-live="polite"></output>
       </form>`}
   </article>`).join('')}</div>`;
 }
@@ -514,7 +517,7 @@ function postComposer(board, category) {
   const topics = board === 'help' ? helpTopics : board === 'housing' ? housingTopics : [];
   return `<dialog class="post-editor" id="post-editor" aria-labelledby="post-editor-title">
     <div class="composer-heading"><h2 id="post-editor-title">${editing ? t('Edit post') : quote ? t('Quote a post') : board === 'help' ? t('Ask for help') : board === 'housing' ? t('New housing post') : t('New post')}</h2><button type="button" class="chip" data-close-composer aria-label="${t('Close composer')}">${t('Close')}</button></div>
-    <form class="form" data-mode="posts" data-board="${board}" data-id="${escape(editing?.id)}" data-quote-id="${escape(quote?.id)}">
+    <form class="form" data-mode="posts" data-board="${escape(board)}" data-id="${escape(editing?.id)}" data-quote-id="${escape(quote?.id)}">
       ${quote ? quotedPost(quote) : ''}
       ${fixedCategory ? `<input type="hidden" name="category" value="${escape(fixedCategory)}">` : `<label>${t('Category')}<select name="category">${options(postCategories.map(value => [value, t(value)]), editing?.category || quote?.category || category || 'General')}</select></label>`}
       ${topics.length ? `<label>${t(board === 'help' ? 'Help category' : 'Housing category')}<select name="topic" required><option value="">${t('Choose a category')}</option>${options(topics.map(value=>[value,t(value)]),editing?.topic)}</select></label>
@@ -647,6 +650,7 @@ function communityEditor(kind = null) {
   const quote = params.has('quote') && posts().find(post=>post.id===params.get('quote'));
   if (!kind && editing && !editing.post_details?.kind) return postComposer('community');
   kind ||= editing?.post_details?.kind || 'general';
+  if (!Object.hasOwn(postTypes,kind)) kind = 'general';
   const type = postTypes[kind];
   const details = editing?.post_details || {};
   const field = (name,label,attributes='',inputType='text',value=details[name],required=true) =>
@@ -710,7 +714,7 @@ function communityEditor(kind = null) {
   const bodyLabel = {room:'Description',looking:'Description',request:'One-line description',offer:'One-line description',travel:'Post',food:'Post',language:'Post',beauty:'Post',question:'Your question',general:'Post'};
   return `<dialog class="post-editor" id="post-editor" aria-labelledby="post-editor-title">
     <div class="composer-heading"><h2 id="post-editor-title">${t(editing ? 'Edit post' : quote ? 'Quote a post' : type.label)}</h2><button type="button" class="chip" data-close-composer aria-label="${t('Close composer')}">${t('Close')}</button></div>
-    <form class="form" data-mode="posts" data-post-kind="${kind}" data-id="${escape(editing?.id)}" data-quote-id="${escape(quote?.id)}">
+    <form class="form" data-mode="posts" data-post-kind="${escape(kind)}" data-id="${escape(editing?.id)}" data-quote-id="${escape(quote?.id)}">
       ${quote ? quotedPost(quote) : ''}
       ${kind === 'room' ? `<p>${t('Your room post stays private until an operator checks your evidence. It becomes public after approval.')}</p>` : ''}
       ${kind === 'request' ? `<p>${t('This post is public and other members can answer.')}</p>` : ''}
@@ -1080,7 +1084,7 @@ const listingReviewLabels = {
 function listingReviewSummary(item) {
   const review = item?.review;
   if (!review) return '';
-  return `<p><strong>${t(listingReviewLabels[review.status])}</strong></p>${
+  return `<p><strong>${t(listingReviewLabels[review.status] || 'Pending review')}</strong></p>${
     review.review_note ? `<p class="post-body">${escape(review.review_note)}</p>` : ''}`;
 }
 
@@ -1093,7 +1097,7 @@ function host() {
     ${listingReviewSummary(item)}
     <div class="buttons">
       ${link('/host/properties/new/?edit='+encodeURIComponent(item.id),t('Edit listing'),'outline')}
-      <button class="button outline" type="button" data-listing-visibility="${escape(item.id)}" data-published="${item.published}" ${!item.published && !item.reviewed_at ? 'disabled' : ''}>${t(item.published ? 'Hide listing' : item.reviewed_at ? 'Publish listing' : 'Awaiting approval')}</button>
+      <button class="button outline" type="button" data-listing-visibility="${escape(item.id)}" data-published="${Boolean(item.published)}" ${!item.published && !item.reviewed_at ? 'disabled' : ''}>${t(item.published ? 'Hide listing' : item.reviewed_at ? 'Publish listing' : 'Awaiting approval')}</button>
     </div><output aria-live="polite"></output>
   </article>`).join('');
   const legacy = read('stayinko-listings');
@@ -1117,10 +1121,10 @@ function newProperty() {
       <label>${t('Property title')}<input name="name" required maxlength="100" value="${escape(item?.name)}"></label>
       <label>${t('City')}<select name="city" required>${cityOptions(item?.city)}</select></label>
       <label>${t('Property type')}<select name="type" required>${typeOptions(item?.type)}</select></label>
-      <label>${t('Monthly rent (₩)')}<input type="number" name="price" min="1" max="100000000" required value="${item?.price ?? ''}"></label>
-      <label>${t('Deposit (₩)')}<input type="number" name="deposit" min="0" max="1000000000" required value="${item?.deposit ?? ''}"></label>
+      <label>${t('Monthly rent (₩)')}<input type="number" name="price" min="1" max="100000000" required value="${Number(item?.price) || ''}"></label>
+      <label>${t('Deposit (₩)')}<input type="number" name="deposit" min="0" max="1000000000" required value="${item?.deposit == null ? '' : Number(item.deposit) || 0}"></label>
       <label>${t('Nearest station')}<input name="station" maxlength="80" value="${escape(item?.station)}"></label>
-      <label>${t('Minimum stay (months)')}<input type="number" name="minMonths" min="1" max="36" required value="${item?.min_months ?? 1}"></label>
+      <label>${t('Minimum stay (months)')}<input type="number" name="minMonths" min="1" max="36" required value="${Number(item?.min_months) || 1}"></label>
       <label>${t('Nearby university')}<input name="university" maxlength="80" value="${escape(item?.university)}"></label>
       <label>${t('Description')}<textarea name="description" rows="4" maxlength="2000" required>${escape(item?.description)}</textarea></label>
       <label><span><input type="checkbox" name="shortStay" ${item?.shortStay ? 'checked' : ''}> ${t('Available for short stays')}</span></label>
@@ -1138,10 +1142,10 @@ function property() {
   if (listingFailure) return section(title(t('Listing unavailable'),t('Refresh to try again.')) + `<div class="empty-actions"><button type="button" class="button outline" data-retry-load>${t('Try again')}</button></div>`);
   const item = listings().find(listing => listing.id === params.get('id'));
   if (!item) return missing();
-  return section(`${title(escape(item.name), escape(item.city))}<div class="card listing">
+  return section(`${title(item.name, item.city)}<div class="card listing">
     ${item.photos?.length ? `<div class="listing-gallery">${item.photos.map((src,index)=>`<img src="${escape(src)}" alt="${escape(item.name)} ${t('Photo')} ${index+1}" loading="${index ? 'lazy' : 'eager'}"${index ? '' : ' fetchpriority="high"'} decoding="async">`).join('')}</div>` :
       item.photo_paths?.length ? `<p><a href="/login/">${t('Log in')}</a>${t(' to view listing photos.')}</p>` : ''}
-    <h3>₩${Number(item.price).toLocaleString()}${language === 'ko' ? '/월' : '/month'}</h3><p>${t('Deposit')} ₩${Number(item.deposit).toLocaleString()} · ${t('Minimum stay')} ${item.min_months}${language === 'ko' ? '개월' : ' month(s)'}</p>
+    <h3>₩${Number(item.price).toLocaleString()}${language === 'ko' ? '/월' : '/month'}</h3><p>${t('Deposit')} ₩${Number(item.deposit).toLocaleString()} · ${t('Minimum stay')} ${Number(item.min_months) || ''}${language === 'ko' ? '개월' : ' month(s)'}</p>
     ${item.station ? `<p>${t('Nearest station')}: ${escape(item.station)}</p>` : ''}
     <p>${escape(item.description)}</p><div class="buttons">
     <button class="button outline" type="button" data-report-kind="listing" data-report-id="${escape(item.id)}">${t('Report listing')}</button>
@@ -1544,13 +1548,20 @@ content.addEventListener('submit', async event => {
     const all = posts();
     const original = all.find(post => post.id === id);
     const body = entry.body.trim();
-    if (mode==='posts' && [body,entry.subject,entry.region].some(value=>value && hasPublicContact(value))) {
-      event.target.querySelector('output').textContent = t('Remove contact details and use in-app messages.');
-      return;
-    }
     const attachmentPlan = mode === 'posts' ? event.target.roomPhotoPlan || null : null;
     const files = mode === 'posts' ? (attachmentPlan ? attachmentPlan.filter(part=>part.file).map(part=>part.file)
       : [...(event.target.elements.media?.files || [])]) : [];
+    // 글·댓글의 모든 텍스트 필드와 첨부 파일 이름까지 검사한다.
+    // 필드를 나눠 적는 우회를 막기 위해 이어 붙인 값도 함께 본다.
+    const textValues = Object.entries(entry)
+      .filter(([name,value]) => name !== 'recommendation' && typeof value === 'string')
+      .map(([,value]) => value);
+    const blocked = [...textValues, textValues.join(' '), ...files.map(file => file.name)]
+      .map(value => blockedPublicContent(value)).find(Boolean);
+    if (blocked) {
+      event.target.querySelector('output').textContent = t(blockedContentMessage(blocked));
+      return;
+    }
     const subject = entry.subject?.trim();
     const replaceAttachments = mode === 'posts' && Boolean(original && entry.replaceAttachments);
     const quoteTarget = mode === 'posts' && all.find(post=>post.id===event.target.dataset.quoteId);
@@ -1818,6 +1829,12 @@ content.addEventListener('submit', async event => {
   }
   if (mode === 'listings') {
     const form = event.target;
+    const listingBlocked = [entry.name,entry.station,entry.university,entry.description]
+      .map(value => blockedPublicContent(value)).find(Boolean);
+    if (listingBlocked) {
+      form.querySelector('output').textContent = t(blockedContentMessage(listingBlocked));
+      return;
+    }
     if (!guardSubmit(form,form.querySelector('output'),t,navigator.onLine)) return;
     const button = form.querySelector('button');
     if (button.disabled) { releaseSubmit(form); return; }

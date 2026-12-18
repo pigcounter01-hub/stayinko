@@ -11,7 +11,7 @@ export const SLOW_MESSAGE = 'The connection is taking too long. Please try again
 
 // 이미 쉬운 문구로 만든 오류만 그대로 보여준다. 그 외 원문은 숨긴다.
 const FRIENDLY_PREFIXES = [
-  'Could not','Remove contact','Complete the required','Add text','Verify your email',
+  'Could not','Remove contact','Advance payment requests','Complete the required','Add text','Verify your email',
   'Log in to','You’ve posted','You’ve replied','Your reply','Your reaction',
   'This conversation','This post','Choose a category','Use a link','Attach a lease',
   'Room posts accept','Post unavailable','Wait a few','Please wait','Check your email',

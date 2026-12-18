@@ -2,6 +2,7 @@ import {preparePhotoUpload} from './photo-upload.js';
 import {createDataClient} from './auth.js';
 import {mountMemberTrust} from './help-reviews.js';
 import {interfaceLanguage,phrase} from './language.js';
+import {blockedContentMessage,blockedPublicContent} from './community-layout.js';
 
 const t = text => phrase(text,interfaceLanguage());
 
@@ -313,6 +314,9 @@ export async function mountMemberProfile(container) {
     try {
       const fields = new FormData(form);
       const values = Object.fromEntries(['nickname','bio','country','city','language','visibility'].map(name=>[name,fields.get(name).trim()]));
+      const blocked = [values.nickname,values.bio,values.country,values.city]
+        .map(value => blockedPublicContent(value)).find(Boolean);
+      if (blocked) { status.textContent = t(blockedContentMessage(blocked)); return; }
       values.interests = fields.getAll('interests');
       const photo = fields.get('photo');
       if (photo?.name) {
@@ -336,7 +340,7 @@ export async function mountMemberProfile(container) {
       }
       const {error:saveError} = await save.select('nickname').single();
       if (saveError) {
-        status.textContent = saveError.code === '23505' ? t('This nickname is already taken, or a profile was created in another tab. Reload or choose another nickname.') : t('Could not save your profile. Please try again.');
+        status.textContent = saveError.code === 'PT422' ? t(saveError.message) : saveError.code === '23505' ? t('This nickname is already taken, or a profile was created in another tab. Reload or choose another nickname.') : t('Could not save your profile. Please try again.');
         return;
       }
       exists = true;
