@@ -18,21 +18,14 @@ export async function mountOperator(container) {
     login.className = 'button outline';
     login.href = '/operator/login/';
     login.textContent = '관리자 로그인';
-    const demo = document.createElement('a');
-    demo.className = 'button outline';
-    demo.href = '/operator/?demo=1';
-    demo.textContent = '관리자 데모 보기';
-    container.append(login,demo);
+    container.append(login);
     return;
   }
 
   const selectedQueue = new URLSearchParams(location.search).get('queue');
   const housing = selectedQueue === 'housing';
-  const dashboard = !['help','housing','deletions','members','partnerships','activity','reports','reviews','room-reviews','photos','errors'].includes(selectedQueue);
+  const dashboard = !['help','housing','deletions','reports','reviews','room-reviews','photos'].includes(selectedQueue);
   const deletions = selectedQueue === 'deletions';
-  const members = selectedQueue === 'members';
-  const partnerships = selectedQueue === 'partnerships';
-  const activity = selectedQueue === 'activity';
   const reports = selectedQueue === 'reports';
   const reviews = selectedQueue === 'reviews';
   const sidebar = document.createElement('aside');
@@ -52,11 +45,7 @@ export async function mountOperator(container) {
     ['방 글 증빙 심사','/operator/?queue=room-reviews',selectedQueue==='room-reviews','▣'],
     ['Help 요청','/operator/?queue=help',selectedQueue==='help','?'],
     ['주거 문의','/operator/?queue=housing',housing,'▤'],
-    ['회원 관리','/operator/?queue=members',members,'♙'],
     ['탈퇴 요청','/operator/?queue=deletions',deletions,'↳'],
-    ['브랜드 협업','/operator/?queue=partnerships',partnerships,'◇'],
-    ['관리 기록','/operator/?queue=activity',activity,'◷'],
-    ['서버 오류','/operator/?queue=errors',selectedQueue==='errors','!'],
   ];
   for (const [label,href,active,symbol] of menu) {
     const tab = document.createElement('a');
@@ -111,28 +100,6 @@ export async function mountOperator(container) {
     controls.remove();
     const {mountOperatorDashboard} = await import('./operator-dashboard.js');
     return mountOperatorDashboard(results,client,status);
-  }
-  if (partnerships) {
-    controls.remove();
-    const {mountPartnershipQueue} = await import('./brand-partnerships.js');
-    return mountPartnershipQueue(results,client,status);
-  }
-  if (selectedQueue==='errors') {
-    controls.remove();
-    const {mountOperatorErrors} = await import('./operator-errors.js');
-    return mountOperatorErrors(results,client,status);
-  }
-  if (activity) {
-    controls.remove();
-    results.remove();
-    const {mountOperatorActivity} = await import('./operator-activity.js');
-    return mountOperatorActivity(container,client,status);
-  }
-  if (members) {
-    controls.remove();
-    results.remove();
-    const {mountOperatorMembers} = await import('./operator-members.js');
-    return mountOperatorMembers(container,client,status);
   }
   if (deletions) {
     controls.remove();
