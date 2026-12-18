@@ -6,13 +6,18 @@ const socialCallback = '/login/?social=1';
 const socialConsent = 'stayinko-social-consent';
 const providers = {google:'Google',apple:'Apple',kakao:'Kakao'};
 const emailAcknowledgments = {
-  signup:'If the address is eligible, check your inbox for a confirmation link.',
+  signup:'If the address is eligible, check your inbox for a confirmation link. If you already have an account, log in or reset your password instead.',
   resend:'If the address is eligible, check your inbox for a new confirmation link.',
   reset:'If an account exists for that email, you will receive a reset link.',
 };
 const privateAccountErrors = new Set(['user_already_exists','email_exists','user_not_found','email_not_found']);
 
 const consentVersion = 'preview-2026-11-28';
+// 동의 기록: 버전과 동의 시각을 함께 남긴다(가입·소셜 공통).
+const consentRecord = () => ({
+  accepted_policy_version:consentVersion,
+  accepted_policy_at:new Date().toISOString(),
+});
 
 let sdkPromise;
 let configPromise;
@@ -98,18 +103,25 @@ async function mountSocialSignIn(form,auth,status,t) {
   const enabled = Object.keys(providers).filter(provider=>external?.[provider] === true);
   if (!enabled.length) return;
 
-  const policy = document.createElement('label');
+  const policy = document.createElement('div');
+  policy.className = 'account-consent';
   const consent = document.createElement('input');
   consent.type = 'checkbox';
-  policy.append(consent,' '+t('I agree to the')+' ');
+  consent.id = 'social-consent';
+  const consentLabel = document.createElement('label');
+  consentLabel.htmlFor = 'social-consent';
+  consentLabel.textContent = t('I agree to the');
+  const consentText = document.createElement('span');
+  consentText.append(consentLabel,' ');
+  policy.append(consent,consentText);
   for (const [label,href] of [['Terms of Service','/terms/'],['Privacy Policy','/privacy/']]) {
     const link = document.createElement('a');
     link.href = href;
     link.target = '_blank';
     link.rel = 'noopener';
     link.textContent = t(label);
-    if (href === '/privacy/') policy.append(' '+t('and')+' ');
-    policy.append(link);
+    if (href === '/privacy/') consentText.append(' '+t('and')+' ');
+    consentText.append(link);
   }
   panel.prepend(policy);
   const buttons = enabled.map(provider=>panel.querySelector(`[data-provider="${provider}"]`));
@@ -144,7 +156,7 @@ export async function sendAuthRequest(auth, mode, values, origin, operator = fal
       result = await auth.signUp({
         email, password, options:{
           emailRedirectTo:origin + confirmationPath,
-          data:{display_name:values.get('name')?.trim(), accepted_policy_version:consentVersion},
+          data:{display_name:values.get('name')?.trim(), ...consentRecord()},
         },
       });
       break;
@@ -160,6 +172,10 @@ export async function sendAuthRequest(auth, mode, values, origin, operator = fal
       result = await auth.resetPasswordForEmail(email,{redirectTo:origin + '/login/?recovery=1'});
       break;
     case 'recovery':
+      if (values.get('password-confirm') !== null
+        && values.get('password-confirm') !== password) {
+        return 'The two passwords do not match.';
+      }
       result = await auth.updateUser({password});
       break;
     case 'logout':
@@ -181,6 +197,7 @@ export async function sendAuthRequest(auth, mode, values, origin, operator = fal
       invalid_credentials:'Check your email and password, then try again.',
       email_not_confirmed:'Confirm your email before signing in. You can request another confirmation email below.',
       weak_password:'Choose a stronger password.',
+      same_password:'Choose a password you have not used for this account.',
       email_address_invalid:'Enter a valid email address.',
       email_address_not_authorized:'We cannot deliver account emails to this address right now.',
       email_provider_disabled:'Email sign-in is temporarily unavailable.',
@@ -239,8 +256,9 @@ export async function mountAccount(container,language='en') {
     const {session} = data;
     if (mode === 'login' && !operatorForm && query.has('social')) {
       if (session && !callbackFailed && sessionStorage.getItem(socialConsent) === consentVersion) {
-        if (session.user.user_metadata?.accepted_policy_version !== consentVersion) {
-          const update = await auth.updateUser({data:{accepted_policy_version:consentVersion}});
+        if (session.user.user_metadata?.accepted_policy_version !== consentVersion
+          || !session.user.user_metadata?.accepted_policy_at) {
+          const update = await auth.updateUser({data:consentRecord()});
           if (update.error) {
             await auth.signOut({scope:'local'});
             sessionStorage.removeItem(socialConsent);
@@ -282,9 +300,18 @@ export async function mountAccount(container,language='en') {
       const values = new FormData(form);
       fields.disabled = true;
       status.textContent = '';
+      let keepDisabled = false;
       try {
         const notice = await sendAuthRequest(auth,form.dataset.auth,values,location.origin,operatorForm);
-        if (notice) status.textContent = t(notice);
+        if (!notice && form.dataset.auth === 'recovery') {
+          keepDisabled = true;
+          status.textContent = t('Your password has been changed.');
+          const account = document.createElement('a');
+          account.className = 'quiet-link';
+          account.href = '/mypage/';
+          account.textContent = t('Open My Page');
+          status.after(account);
+        } else if (notice) status.textContent = t(notice);
         else {
           const operatorLogin = operatorForm || (form.dataset.auth === 'login' && new URLSearchParams(location.search).get('next') === 'operator');
           location.assign(operatorLogin ? '/operator/' : form.dataset.auth === 'logout' ? '/login/' : '/mypage/');
@@ -292,7 +319,7 @@ export async function mountAccount(container,language='en') {
       } catch {
         status.textContent = operatorForm ? '연결이 끊겼습니다. 다시 시도해 주세요.' : t('The connection was interrupted. Please try again.');
       } finally {
-        fields.disabled = false;
+        fields.disabled = keepDisabled;
       }
     });
     fields.disabled = false;

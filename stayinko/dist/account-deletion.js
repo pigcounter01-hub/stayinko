@@ -14,7 +14,10 @@ export async function mountAccountDeletion(section) {
   const output = section.querySelector('output');
   const note = document.createElement('p');
   note.textContent = t('When your account is deleted, your room post evidence documents are deleted too.');
+  const accessNote = document.createElement('p');
+  accessNote.textContent = t('You can cancel this request until an operator processes it. After deletion, you cannot log in with this account again.');
   section.insertBefore(note,button);
+  section.insertBefore(accessNote,button);
   section.hidden = false;
 
   let requestedAt = null;
