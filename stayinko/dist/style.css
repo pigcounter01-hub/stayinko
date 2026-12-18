@@ -524,8 +524,8 @@ a[data-nav="messages"],a[data-nav="alerts"]{position:relative}
 .notification-preview{padding:0;list-style:none}
 .notification-preview:empty{display:none}
 .notification-preview li,.notification-list article{margin-block:.65rem}
-.notification-preview small,.notification-list small{display:block}
-.notification-list p{margin:.35rem 0}
+.notification-preview small,.notification-list small{display:block;overflow-wrap:anywhere}
+.notification-list p{margin:.35rem 0;overflow-wrap:anywhere}
 .notification-list button{margin-top:.5rem}
 
 .report-card{margin-block:.7rem}

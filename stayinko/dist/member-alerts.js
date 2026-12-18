@@ -1,3 +1,4 @@
+import {alertBody,alertContext} from './alert-text.js';
 import {createDataClient} from './auth.js';
 import {interfaceLanguage,phrase} from './language.js';
 import {refreshUnreadBadges} from './unread-badges.js';
@@ -54,10 +55,14 @@ function openLink(alert) {
 async function rowsFor(client, limit) {
   await client.rpc('refresh_my_room_reconfirmation_alerts').abortSignal(AbortSignal.timeout(3000)).then(()=>{},()=>{});
 
-  const {data,error} = await client.from('member_alerts')
-    .select('id,kind,target_id,title,read_at,created_at')
+  // activity_key는 신고 결과(숨김·반려·복구) 구분에만 쓴다. 컬럼이 없는 옛 DB에서도
+  // 알림 목록이 깨지지 않게, 조회가 실패하면 activity_key 없이 다시 조회한다.
+  const query = columns => client.from('member_alerts')
+    .select(columns)
     .order('created_at',{ascending:false}).order('id',{ascending:false}).limit(limit)
     .abortSignal(AbortSignal.timeout(5000));
+  let {data,error} = await query('id,kind,target_id,title,activity_key,read_at,created_at');
+  if (error) ({data,error} = await query('id,kind,target_id,title,read_at,created_at'));
   if (error) throw error;
   return data;
 }
@@ -82,7 +87,13 @@ export function mountAlertPreview(panel) {
       const rows = await rowsFor(client,3);
       list.replaceChildren(...rows.map(alert=>{
         const li = node('li','');
-        li.append(openLink(alert),node('small',alert.title));
+        const language = interfaceLanguage();
+        // 미리보기는 한 줄만: 신고 결과는 결과 문구를, 나머지는 대상 제목을 먼저 보여준다.
+        const detail = alert.kind === 'report_result'
+          ? alertBody(alert,language)
+          : alertContext(alert,language) || alertBody(alert,language);
+        li.append(openLink(alert));
+        if (detail) li.append(node('small',detail));
         return li;
       }));
       status.textContent = rows.length ? t('Recent updates') : t('No notifications yet.');
@@ -162,7 +173,15 @@ export async function mountAlerts(container) {
 
   function card(alert) {
     const article = node('article','','card');
-    article.append(openLink(alert),node('p',alert.title),node('small',dateFormat.format(new Date(alert.created_at))));
+    const language = interfaceLanguage();
+    article.append(openLink(alert));
+    const body = alertBody(alert,language);
+    const context = alertContext(alert,language);
+    if (body) article.append(node('p',body));
+    if (context) article.append(node('p',context));
+    // 모르는 종류의 옛 알림은 본문이 없으므로 제목 원문이라도 그대로 보여준다.
+    if (!body && !context && alert.title) article.append(node('p',alert.title));
+    article.append(node('small',dateFormat.format(new Date(alert.created_at))));
     if (!alert.read_at) {
       const button = node('button',t('Mark as read'),'button outline');
       button.type = 'button';
