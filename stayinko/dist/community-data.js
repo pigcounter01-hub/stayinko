@@ -1,6 +1,7 @@
 import {preparePhotoUpload,isStaticPhoto} from './photo-upload.js';
 import {createDataClient} from './auth.js';
 import {validateMedia} from './post-media.js';
+import {spamGuardMessage} from './connection-status.js';
 
 const extensions = {
   'image/jpeg':'jpg','image/png':'png','image/webp':'webp','image/gif':'gif',
@@ -279,7 +280,7 @@ export async function writeSharedPost(remote, fields, files, existing, replaceAt
     ].includes(result.error.message) ? result.error.message
       : 'Remove contact details and use in-app messages.');
     if (result.error?.code==='PT423') throw new Error('Your writing and messaging are temporarily restricted.');
-    if (result.error?.code === 'PT429') throw new Error('You’ve posted several times recently. Wait a few minutes and try again.');
+    if (result.error?.code === 'PT429') throw new Error(spamGuardMessage(result.error,'post'));
     if (result.error) throw new Error(existing ? 'Could not save your changes. Check your connection and permissions.'
       : 'Could not publish the post. Check your connection and permissions.');
     if (!result.data) throw new Error('This post changed or was removed. Reopen it before saving.');
@@ -380,7 +381,7 @@ export async function addSharedReply(postId,body,parentId = null) {
     'Advance payment requests are not allowed. Keep payment until you see the room and sign a contract.',
   ].includes(error.message) ? error.message : 'Remove contact details and use in-app messages.');
   if (error?.code==='PT423') throw new Error('Your writing and messaging are temporarily restricted.');
-  if (error?.code === 'PT429') throw new Error('You’ve replied several times recently. Wait a few minutes and try again.');
+  if (error?.code === 'PT429') throw new Error(spamGuardMessage(error,'reply'));
   if (error) throw new Error('Your reply could not be saved. Try again.');
 }
 
