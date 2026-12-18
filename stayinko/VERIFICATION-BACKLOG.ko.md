@@ -297,3 +297,8 @@
 - `BACKUP-RESTORE.ko.md`와 `scripts/backup-supabase.sh`·`scripts/restore-supabase.sh`를 추가했다. 무료 플랜은 자동 일일 백업·시점 복원이 없고 DB 백업에 Storage 파일이 포함되지 않는 한계, CLI 덤프 3파일(역할·스키마·데이터) 백업, 새 프로젝트 우선 복원 순서, 검증 체크리스트를 정리했다. 비밀 키는 문서·스크립트에 넣지 않고 환경변수로만 받으며, 복원 스크립트는 확인 플래그와 운영 ref 가드로 운영 덮어쓰기를 막는다. 백업 폴더는 `.gitignore`로 저장소 업로드를 막았다.
 - 아직 안 한 것: 실제 백업 실행, Storage 파일 복사, 격리 프로젝트 복원과 행·파일 대조. 접속 문자열이 필요해 운영자 실행 또는 안전한 전달 방법 확정 후 진행한다. 자동 주기 백업도 만들지 않았다.
 - 기존 표의 "로컬 백업·복구" 항목은 로컬 Docker 볼륨 기준이라 이 항목과 별개로 남긴다.
+
+## 운영 DB 기준 문서 038000 반영
+
+- 마이그레이션 20261213038000_community_post_filters는 2026-12-18 운영 적용·이력 기록·search_community_posts 검증 조회까지 완료됐고, `PRODUCTION-DB-BASELINE.ko.md`의 적용 대기 표시를 적용 완료로 갱신했다(저장소 파일 84건·운영 이력 28건·public 함수 64개로 계산 갱신).
+- 인덱스 community_posts_community_filter_idx는 이름 단위 검증 기록이 없어 미확인으로 남긴다.
