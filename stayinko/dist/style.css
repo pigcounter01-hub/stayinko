@@ -969,7 +969,7 @@ a.operator-stat:hover,a.operator-stat:focus-visible{border-color:var(--primary)}
 .help-review small{display:block;color:var(--muted)}
 
 /* 방 글 검색 필터 (블루 전문형, 모바일 접기/펼치기) */
-.room-filters{border:1px solid var(--border);border-radius:.75rem;background:var(--surface);margin:.6rem 0}
+.room-filters,.help-filters{border:1px solid var(--border);border-radius:.75rem;background:var(--surface);margin:.6rem 0;max-width:100%;box-sizing:border-box}
 .room-filters summary{display:flex;align-items:center;gap:.5rem;min-height:44px;padding:.6rem .9rem;cursor:pointer;font-weight:700;color:var(--text)}
 .room-filter-count{display:inline-flex;align-items:center;justify-content:center;min-width:1.4rem;height:1.4rem;padding:0 .35rem;border-radius:999px;background:var(--badge-bg);color:var(--badge-text);font-size:.8rem}
 .room-filter-form{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,11rem),1fr));gap:.7rem;padding:0 .9rem .9rem}
@@ -979,7 +979,7 @@ a.operator-stat:hover,a.operator-stat:focus-visible{border-color:var(--primary)}
 .room-filter-check span{display:flex;align-items:center;gap:.45rem;min-height:44px}
 .room-filter-check input{width:auto;min-height:auto}
 .room-filter-form .buttons{display:flex;flex-wrap:wrap;gap:.5rem;align-items:end}
-@media (max-width:480px){.room-filter-form{grid-template-columns:1fr 1fr}.room-filter-form .buttons{grid-column:1/-1}}
+@media (max-width:480px){.room-filter-form{grid-template-columns:1fr 1fr}.room-filter-form .buttons{grid-column:1/-1}.help-filters .room-filter-form label{min-width:0}.help-filters input,.help-filters select{max-width:100%}}
 
 .connection-banner{position:sticky;top:0;z-index:60;padding:.65rem 1rem;text-align:center;font-weight:600;background:var(--badge-bg);color:var(--badge-text);overflow-wrap:anywhere}
 .connection-banner.is-offline{background:var(--warning-bg);color:var(--ink)}

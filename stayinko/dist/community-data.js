@@ -139,6 +139,31 @@ export async function loadRoomPosts(filters, keyword = '') {
   return rows;
 }
 
+// 도움 글 필터 서버 조회. 마이그레이션 20261213037000 적용 전이면
+// RPC가 없으므로 기존 카테고리 검색으로 되돌아가고, 화면 매칭이 거른다.
+export async function loadHelpPosts(filters, keyword = '', category = 'help-wanted') {
+  const remote = await communityConnection();
+  if (!remote) return [];
+  const {data,error} = await remote.client.rpc('search_help_posts',{
+    p_term:keyword,
+    p_kind:category === 'help-offered' ? 'offer' : 'request',
+    p_service:filters.service,
+    p_region:filters.region,
+    p_language:filters.language,
+    p_sort:filters.sort,
+  }).abortSignal(AbortSignal.timeout(5500));
+  if (error) return loadSharedPosts(null,null,keyword,category);
+  const rows = data.reverse().map(row=>({
+    ...row, shared:true, viewerSignedIn:Boolean(remote.user),
+    owned:row.author_id === remote.user?.id, createdAt:row.created_at,
+    quoteId:row.quote_id,
+    storedMedia:row.media,
+    media:row.media.filter(file => file && filePath.test(file.path) && Object.hasOwn(extensions,file.type)),
+  }));
+  if (rows.length) await enrichSharedPosts(remote,rows,null);
+  return rows;
+}
+
 export async function setSharedBookmark(id,saved) {
   const remote = await communityConnection();
   if (!remote?.user) throw new Error('Log in to save posts to your account.');

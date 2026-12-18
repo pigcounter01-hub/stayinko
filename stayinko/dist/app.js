@@ -6,6 +6,7 @@ import {mountPwaInstall} from './pwa-install.js';
 import {draftOwner,mountComposerDraft} from './composer-drafts.js';
 import {friendlyError,guardSubmit,mountConnectionBanner,releaseSubmit} from './connection-status.js';
 import {applyRoomFiltersToParams,hasRoomFilters,matchesListingRoomFilters,matchesRoomFilters,parseRoomFilters,roomFilterCount,roomFilterKey,roomRentValue,sortRoomCards} from './room-filters.js';
+import {applyHelpFiltersToParams,hasHelpFilters,helpFilterCount,helpFilterKey,helpKindForCategory,helpPriceValue,helpServiceValuesByKind,matchesHelpFilters,parseHelpFilters,sortHelpCards} from './help-filters.js';
 
 const content = document.querySelector('#content');
 let params = new URLSearchParams(location.search);
@@ -573,6 +574,20 @@ function communityPage() {
         </div>
       </form>
     </details>
+    <details class="room-filters help-filters" data-help-filters-panel hidden>
+      <summary>${t('Help filters')}<span class="room-filter-count" data-help-filter-count hidden></span></summary>
+      <form class="room-filter-form" data-help-filters>
+        <label>${t('Help type')}<select name="helpKind">${options([['request',t('Help Wanted')],['offer',t('Help Offered')]])}</select></label>
+        <label>${t('Service')}<select name="helpService"><option value="">${t('All services')}</option>${options([...services.map(([name,,id])=>[id,t(name)]),['moving',t('Moving')],['tutoring',t('Tutoring')],['other',t('Other')]])}</select></label>
+        <label>${t('Region or online')}<input name="helpRegion" maxlength="80" placeholder="${t('e.g. Sinchon or online')}"></label>
+        <label>${t('Language')}<input name="helpLanguage" maxlength="80" placeholder="${t('e.g. English')}"></label>
+        <label>${t('Sort help posts')}<select name="helpSort">${options([['newest',t('Newest first')],['oldest',t('Oldest first')],['priceAsc',t('Lowest price first')],['priceDesc',t('Highest price first')]])}</select></label>
+        <div class="buttons">
+          <button class="button">${t('Apply filters')}</button>
+          <button type="button" class="button outline" data-clear-help-filters>${t('Clear filters')}</button>
+        </div>
+      </form>
+    </details>
     <div class="community-feed" data-community-feed></div>
     <button type="button" class="button compose-trigger community-fab" data-open-composer aria-label="${t('Create a post')}">+</button>
     <dialog id="community-type-sheet" class="post-editor" aria-labelledby="community-type-title">
@@ -724,12 +739,19 @@ function communityBoardRow(post) {
   </article>`;
 }
 
-function communityEmptyState(category, term, housingView, roomFilters = null) {
+function communityEmptyState(category, term, housingView, roomFilters = null, helpFilters = null) {
   if (category === 'housing' && housingView !== 'looking' && roomFilters && hasRoomFilters(roomFilters)) {
     return emptyState('No rooms match these filters.',
       'Try widening the rent or deposit limit, or clear the filters to see every room.',
       composeActions('/community/?cat=housing&compose=room','Post a room',
         link('/community/?cat=housing',t('Clear filters'),'outline')), evidenceNote);
+  }
+  if (['help-wanted','help-offered'].includes(category) && helpFilters && hasHelpFilters(helpFilters)) {
+    return emptyState('No help posts match these filters.',
+      'Try a different service, region, or language, or clear the filters to see every help post.',
+      composeActions('/community/?cat=' + category + '&compose=' + helpKindForCategory(category),
+        category === 'help-offered' ? 'Offer help' : 'Ask for help',
+        link('/community/?cat=' + category,t('Clear filters'),'outline')));
   }
   if (term) return emptyState('No results for this search.',
     'Try a different keyword, or ask the community directly.',
@@ -788,6 +810,23 @@ function renderCommunityFeed() {
     badge.hidden = count === 0;
     badge.textContent = count ? String(count) : '';
   }
+  const helpFilters = parseHelpFilters(params);
+  const helpKind = helpKindForCategory(category);
+  const helpPanel = content.querySelector('[data-help-filters-panel]');
+  if (helpPanel) {
+    helpPanel.hidden = !helpKind;
+    if (helpKind && hasHelpFilters(helpFilters)) helpPanel.open = true;
+    const form = helpPanel.querySelector('[data-help-filters]');
+    form.elements.helpKind.value = helpKind || 'request';
+    form.elements.helpService.value = helpFilters.service;
+    form.elements.helpRegion.value = helpFilters.region;
+    form.elements.helpLanguage.value = helpFilters.language;
+    form.elements.helpSort.value = helpFilters.sort;
+    const count = helpFilterCount(helpFilters);
+    const badge = helpPanel.querySelector('[data-help-filter-count]');
+    badge.hidden = count === 0;
+    badge.textContent = count ? String(count) : '';
+  }
   const housingToggle = content.querySelector('[data-housing-toggle]');
   housingToggle.hidden = category !== 'housing';
   for (const button of housingToggle.querySelectorAll('button')) {
@@ -818,7 +857,8 @@ function renderCommunityFeed() {
     !panel.elements.short.checked || item.shortStay,
   ].every(Boolean);
   const cards = [];
-  const filterKey = roomFilterActive ? roomFilterKey(roomFilters) : '';
+  const filterKey = roomFilterActive && hasRoomFilters(roomFilters) ? 'room:' + roomFilterKey(roomFilters)
+    : helpKind && hasHelpFilters(helpFilters) ? 'help:' + helpKind + ':' + helpFilterKey(helpFilters) : '';
   const foundPosts = !linkedPost && communitySearchRows?.term === term && communitySearchRows.category === category
       && (communitySearchRows.filterKey || '') === filterKey
     ? [...localPosts(),...communitySearchRows.posts] : posts();
@@ -834,11 +874,13 @@ function renderCommunityFeed() {
         && roomKind === 'room' && !matchesRoomFilters(post,roomFilters)) continue;
     if (!linkedPost && roomFilterActive && hasRoomFilters(roomFilters)
         && roomKind !== 'room') continue;
+    if (!linkedPost && helpKind && hasHelpFilters(helpFilters)
+        && !matchesHelpFilters(post,helpFilters,helpKind)) continue;
     if (!linkedPost && (!matchesCity(post.region,post.area,details.region,details.where,...(details.regions || [])) || !matchesKeyword(term,group,label,post.category,post.topic,post.subject,post.body,post.region,post.area,...Object.values(details))
         || !housingMatches({city:cityFromNeighborhood(post.region || post.area,cities) || post.region,type:details.women_only ? 'women_only' : details.room_type || post.propertyType || details.propertyType,
           noDeposit:details.deposit === 0,university:details.university || post.university,shortStay:post.shortStay || details.min_months===1}))) continue;
     const html = linkedPost ? postFeed([post],{manage:true,badges:true}) : communityBoardRow(post);
-    cards.push({date:post.createdAt || '',rent:roomRentValue(post),html});
+    cards.push({date:post.createdAt || '',rent:roomRentValue(post),price:helpPriceValue(post),html});
   }
   if (!linkedPost && ['all','housing'].includes(category) && (category!=='housing' || housingView!=='looking')) {
     const foundListings = !linkedListing && term && communitySearchRows?.term === term ? communitySearchRows.listings : listings();
@@ -850,14 +892,16 @@ function renderCommunityFeed() {
       cards.push({date:item.created_at || '',rent:Number.isFinite(Number(item.price)) ? Number(item.price) : null,html:communityListingCard(item)});
     }
   }
-  const sorted = roomFilterActive ? sortRoomCards(cards,roomFilters) : cards.sort((a,b)=>b.date.localeCompare(a.date));
+  const sorted = roomFilterActive ? sortRoomCards(cards,roomFilters)
+    : helpKind ? sortHelpCards(cards,helpFilters) : cards.sort((a,b)=>b.date.localeCompare(a.date));
   for (const element of feed.querySelectorAll('[data-media-id][src]')) URL.revokeObjectURL(element.src);
   feed.innerHTML = sorted.length ? sorted.map(item=>item.html).join('') :
     linkedPost || linkedListing
       ? `<div class="empty empty-state" role="status"><strong>${t('This post is unavailable or has been removed.')}</strong><div class="empty-actions">${link('/community/',t('Browse community posts'))}</div></div>`
       : communityLoadFailure
         ? `<div class="empty empty-state" role="status"><strong>${t('Could not load posts. Refresh to try again.')}</strong><div class="empty-actions"><button type="button" class="button outline" data-retry-load>${t('Try again')}</button></div></div>`
-        : communityEmptyState(category, term, housingView, roomFilterActive ? roomFilters : null);
+        : communityEmptyState(category, term, housingView, roomFilterActive ? roomFilters : null,
+            helpKind ? helpFilters : null);
   const media = [...feed.querySelectorAll('[data-media-id]')];
   if (media.length) import('/post-media.js').then(module=>module.showMedia(media));
   const reviewBoxes = [...feed.querySelectorAll('[data-help-reviews]')];
@@ -873,15 +917,21 @@ async function refreshCommunitySearch() {
   const roomFilters = parseRoomFilters(params);
   const roomFilterActive = category === 'housing' && params.get('housingView') !== 'looking'
     && hasRoomFilters(roomFilters);
-  const filterKey = roomFilterActive ? roomFilterKey(roomFilters) : '';
-  if ((!term && category==='all' && !roomFilterActive)
+  const helpFilters = parseHelpFilters(params);
+  const helpKind = helpKindForCategory(category);
+  const helpFilterActive = Boolean(helpKind) && hasHelpFilters(helpFilters);
+  const filterKey = roomFilterActive ? 'room:' + roomFilterKey(roomFilters)
+    : helpFilterActive ? 'help:' + helpKind + ':' + helpFilterKey(helpFilters) : '';
+  if ((!term && category==='all' && !roomFilterActive && !helpFilterActive)
       || (communitySearchRows?.term===term && communitySearchRows.category===category
         && (communitySearchRows.filterKey || '') === filterKey)) return;
-  const [{loadSharedPosts,loadRoomPosts},{loadListings}] = await Promise.all([
+  const [{loadSharedPosts,loadRoomPosts,loadHelpPosts},{loadListings}] = await Promise.all([
     import('/community-data.js'),import('/listing-data.js'),
   ]);
   const [postsResult,listingsResult] = await Promise.allSettled([
-    roomFilterActive ? loadRoomPosts(roomFilters,term) : loadSharedPosts(null,null,term,category),
+    roomFilterActive ? loadRoomPosts(roomFilters,term)
+      : helpFilterActive ? loadHelpPosts(helpFilters,term,category)
+      : loadSharedPosts(null,null,term,category),
     term ? loadListings({keyword:term}) : listings(),
   ]);
   if (sequence !== communitySearchSequence) return;
@@ -1838,6 +1888,10 @@ content.addEventListener('click', async event => {
     changeCommunityFilters(query=>applyRoomFiltersToParams(query,parseRoomFilters(new URLSearchParams())));
     return;
   }
+  if (event.target.closest('[data-clear-help-filters]')) {
+    changeCommunityFilters(query=>applyHelpFiltersToParams(query,parseHelpFilters(new URLSearchParams())));
+    return;
+  }
   const housingView = event.target.closest('[data-housing-view]')?.dataset.housingView;
   if (housingView) {
     changeCommunityFilters(query=>{
@@ -1848,7 +1902,14 @@ content.addEventListener('click', async event => {
   }
   const helpView = event.target.closest('[data-help-view]')?.dataset.helpView;
   if (helpView) {
-    changeCommunityFilters(query=>query.set('cat',helpView));
+    changeCommunityFilters(query=>{
+      query.set('cat',helpView);
+      const filters = parseHelpFilters(query);
+      if (filters.service
+          && !helpServiceValuesByKind[helpKindForCategory(helpView)].includes(filters.service)) {
+        query.delete('helpService');
+      }
+    });
     return;
   }
   const categoryButton = event.target.closest('[data-community-category]');
@@ -2125,6 +2186,25 @@ if (path === '/community' && (params.has('quote') || params.has('edit') || param
 }
 
 content.addEventListener('change', event => {
+  const helpFilterForm = event.target.closest('[data-help-filters]');
+  if (helpFilterForm) {
+    const data = new FormData(helpFilterForm);
+    changeCommunityFilters(query=>{
+      const kind = data.get('helpKind') === 'offer' ? 'offer' : 'request';
+      query.set('cat',kind === 'offer' ? 'help-offered' : 'help-wanted');
+      const filters = parseHelpFilters(new URLSearchParams({
+        helpService:String(data.get('helpService') || ''),
+        helpRegion:String(data.get('helpRegion') || ''),
+        helpLanguage:String(data.get('helpLanguage') || ''),
+        helpSort:String(data.get('helpSort') || ''),
+      }));
+      if (filters.service && !helpServiceValuesByKind[kind].includes(filters.service)) {
+        filters.service = '';
+      }
+      applyHelpFiltersToParams(query,filters);
+    });
+    return;
+  }
   const roomFilterForm = event.target.closest('[data-room-filters]');
   if (roomFilterForm) {
     const data = new FormData(roomFilterForm);
