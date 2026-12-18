@@ -936,24 +936,25 @@ test('a fresh isolated database supports the core flows and enforces account bou
     const spammer = '55555555-5555-4555-8555-555555555555';
     await db.exec('reset role');
     await db.query('insert into auth.users(id) values($1)',[spammer]);
-    const publish = () => db.query(
-      "insert into public.community_posts(body) values('Rate limit test post') returning id",
+    const publish = (suffix='') => db.query(
+      "insert into public.community_posts(body) values('Rate limit test post '||$1) returning id",
+      [suffix],
     );
     await setActor(spammer);
-    for (let index=0;index<8;index++) {
-      const created = (await publish()).rows[0].id;
+    for (let index=0;index<10;index++) {
+      const created = (await publish(String(index))).rows[0].id;
       await db.query('delete from public.community_posts where id=$1',[created]);
     }
-    await assert.rejects(publish(),{code:'PT429'});
+    await assert.rejects(publish('over'),{code:'PT429',detail:'post_short_limit'});
     await setActor(newcomer);
-    assert.equal((await publish()).rows.length,1);
+    assert.equal((await publish('other')).rows.length,1);
     await db.exec('reset role');
     await db.query(
-      "update stayinko_private.community_submission_limits set accepted_at=array[now()-interval '6 minutes'] where member_id=$1 and action='post'",
+      "update stayinko_private.submission_guard_events set accepted_at=now()-interval '11 minutes' where member_id=$1 and action='post'",
       [spammer],
     );
     await setActor(spammer);
-    assert.equal((await publish()).rows.length,1);
+    assert.equal((await publish('after-window')).rows.length,1);
     await assert.rejects(db.query('select * from public.operator_activity_log()'),{code:'42501'});
     await setActor(host);
     const auditLog = (await db.query('select * from public.operator_activity_log()')).rows;

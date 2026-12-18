@@ -1,7 +1,7 @@
 import {createDataClient} from './auth.js';
 import {interfaceLanguage,phrase} from './language.js';
 import {markConversationRead} from './unread-badges.js';
-import {friendlyError,OFFLINE_MESSAGE} from './connection-status.js';
+import {friendlyError,OFFLINE_MESSAGE,spamGuardMessage} from './connection-status.js';
 import {blockedContentMessage,blockedPublicContent} from './community-layout.js';
 
 const t = text => phrase(text,interfaceLanguage());
@@ -167,7 +167,7 @@ export async function mountDirectMessages(container) {
         form.reset();
         await load();
       } catch (error) {
-        status.textContent = error?.code==='PT422' ? t(error.message) : error?.code==='PT423' ? t('Your writing and messaging are temporarily restricted.') : error?.code==='42501' ? t('New messages are disabled for this conversation.') : friendlyError(error,t,navigator.onLine);
+        status.textContent = error?.code==='PT422' ? t(error.message) : error?.code==='PT423' ? t('Your writing and messaging are temporarily restricted.') : error?.code==='PT429' ? t(spamGuardMessage(error,'message')) : error?.code==='42501' ? t('New messages are disabled for this conversation.') : friendlyError(error,t,navigator.onLine);
       } finally {
         send.disabled = message.readOnly = false;
       }

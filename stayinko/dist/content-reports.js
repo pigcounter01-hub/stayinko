@@ -1,5 +1,6 @@
 import {createDataClient} from './auth.js';
 import {interfaceLanguage,phrase} from './language.js';
+import {spamGuardMessage} from './connection-status.js';
 
 const t = text => phrase(text,interfaceLanguage());
 
@@ -47,7 +48,7 @@ export async function reportContent(kind,id) {
       }
       const {data,error} = await client.rpc('submit_content_report',{p_kind:kind,p_target:id,p_reason:reason.value});
       if (error?.code === 'PT429') {
-        output.textContent = t('You’ve sent several reports recently. Wait before trying again.');
+        output.textContent = t(spamGuardMessage(error,'report'));
         return;
       }
       if (error) {
