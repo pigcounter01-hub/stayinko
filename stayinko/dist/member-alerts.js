@@ -74,7 +74,7 @@ export function mountAlertPreview(panel) {
   const list = node('ul','','notification-preview');
   panel.insertBefore(list,panel.querySelector('a'));
   let loading = false;
-  panel.addEventListener('toggle',async () => {
+  const loadPreview = async () => {
     if (!panel.matches(':popover-open') || loading) return;
     loading = true;
     status.textContent = t('Loading notifications…');
@@ -103,7 +103,10 @@ export function mountAlertPreview(panel) {
     } finally {
       loading = false;
     }
-  });
+  };
+  panel.addEventListener('toggle',loadPreview);
+  // 모듈을 늦게 불러오는 동안 패널이 이미 열려 있으면 바로 채운다.
+  if (panel.matches(':popover-open')) void loadPreview();
 }
 
 function mountAlertPreferences(container,client) {

@@ -1,7 +1,7 @@
 // StayInKo service worker: static shell cache + offline fallback.
 // Bump CACHE_VERSION on every deploy that changes cached files so old
 // caches are deleted on activation.
-const CACHE_VERSION = 'stayinko-v6';
+const CACHE_VERSION = 'stayinko-v7';
 const STATIC_CACHE = `${CACHE_VERSION}-static`;
 const PRECACHE = [
   '/',
@@ -51,7 +51,7 @@ self.addEventListener('fetch', event => {
     return;
   }
 
-  const isStatic = /\.(?:css|js|svg|png|jpg|jpeg|webp|woff2?)$/.test(url.pathname);
+  const isStatic = /\.(?:css|js|svg|png|jpg|jpeg|webp|gif|woff2?|ttf)$/.test(url.pathname);
   if (!isStatic) return;
   event.respondWith(
     caches.match(request).then(cached => {

@@ -409,6 +409,7 @@ function matchesKeyword(term, ...fields) {
 let serverListings = [];
 let ownListings = null;
 let listingFailure = false;
+let listingsLoaded = false;
 const listings = () => serverListings;
 
 function listingCards(items) {
@@ -977,8 +978,9 @@ async function refreshCommunitySearch() {
   const filterKey = roomFilterActive ? 'room:' + roomFilterKey(roomFilters)
     : helpFilterActive ? 'help:' + helpKind + ':' + helpFilterKey(helpFilters)
     : communityFilterActive ? 'community:' + communityFilterKey(communityFilters) : '';
-  if ((!term && category==='all' && !roomFilterActive && !helpFilterActive && !communityFilterActive)
-      || (communitySearchRows?.term===term && communitySearchRows.category===category
+  const needListings = ['all','housing'].includes(category) && !listingsLoaded;
+  if ((!term && category==='all' && !roomFilterActive && !helpFilterActive && !communityFilterActive && !needListings)
+      || (!needListings && communitySearchRows?.term===term && communitySearchRows.category===category
         && (communitySearchRows.filterKey || '') === filterKey)) return;
   const [{loadSharedPosts,loadRoomPosts,loadHelpPosts,loadCommunityPosts},{loadListings}] = await Promise.all([
     import('/community-data.js'),import('/listing-data.js'),
@@ -988,9 +990,13 @@ async function refreshCommunitySearch() {
       : helpFilterActive ? loadHelpPosts(helpFilters,term,category)
       : communityFilterActive ? loadCommunityPosts(communityFilters,term,category)
       : loadSharedPosts(null,null,term,category),
-    term ? loadListings({keyword:term}) : listings(),
+    term ? loadListings({keyword:term}) : needListings ? loadListings() : listings(),
   ]);
   if (sequence !== communitySearchSequence) return;
+  if (needListings && listingsResult.status === 'fulfilled') {
+    serverListings = listingsResult.value;
+    listingsLoaded = true;
+  }
   communitySearchRows = {
     term,category,filterKey,
     posts:postsResult.status === 'fulfilled' ? postsResult.value : sharedPosts,
@@ -1396,7 +1402,10 @@ const loadCommunity = async () => {
       sharedPosts = [...byId.values()].sort((a,b)=>a.createdAt.localeCompare(b.createdAt));
     } else {
       const target = params.get('edit') || (['/','/community'].includes(path) ? params.get('post') || params.get('quote') : null);
-      const recent = await loadSharedPosts(target ? null : mode);
+      // 홈 기본 화면은 보드 행만 그리므로 최근 50건·보드 컬럼·대표 사진만 받는다.
+      const homeBoard = path === '/' && !target && !mode && !params.has('category');
+      const recent = await loadSharedPosts(target ? null : mode,null,'',null,
+        homeBoard ? {limit:50,board:true} : {});
       if (target && !recent.some(post=>post.id===target)) recent.push(...await loadSharedPosts(null,target));
       sharedPosts = recent;
     }
@@ -1408,12 +1417,17 @@ const loadCommunity = async () => {
 const loadHousing = async () => {
   const hostPage = ['/host','/host/properties/new'].includes(path);
   if (!hostPage && !['/community','/discover','/property','/my','/mypage'].includes(path)) return;
+  // 매물 카드는 전체·방 카테고리에서만 그린다. 도움·커뮤니티 카테고리로
+  // 들어오면 매물 100건과 사진 서명을 받지 않고, 필요해질 때
+  // refreshCommunitySearch가 뒤늦게 불러온다.
+  if (path === '/community' && !params.get('listing')
+      && !['all','housing'].includes(normalizeCommunityCategory(params.get('cat')))) return;
   try {
     const {loadListings} = await import('/listing-data.js');
     const id = path === '/property' ? params.get('id') || '' : path === '/host/properties/new' ? params.get('edit') : path === '/community' ? params.get('listing') : null;
     const items = await loadListings({owner:hostPage,id});
     if (hostPage) ownListings = items;
-    else serverListings = items;
+    else { serverListings = items; listingsLoaded = true; }
   } catch {
     listingFailure = true;
   }
@@ -1459,15 +1473,32 @@ const explore = content.querySelector('[data-explore-search]');
 if (explore) import('/explore-search.js').then(module=>module.mountExploreSearch(explore,language)).catch(()=>{
   explore.querySelector('[data-explore-status]').textContent = t('Search is unavailable. Refresh to try again.');
 });
-import('/unread-badges.js').then(module=>module.mountUnreadBadges()).catch(()=>{});
+// 배지와 알림 미리보기는 첫 화면 내용보다 급하지 않다. 브라우저가 한가할
+// 때 불러와 첫 렌더·목록 조회와 대역폭을 다투지 않게 한다. 알림 패널을
+// 먼저 열면 그때 바로 불러온다.
+const whenIdle = callback => 'requestIdleCallback' in window
+  ? requestIdleCallback(callback,{timeout:2000}) : setTimeout(callback,500);
+whenIdle(() => import('/unread-badges.js').then(module=>module.mountUnreadBadges()).catch(()=>{}));
 const alertPage = content.querySelector('[data-member-alerts]');
 const alertPreview = document.querySelector('#notifications-panel');
-if ((alertPage || alertPreview) && !(path === '/operator' && params.get('demo')==='1')) import('/member-alerts.js').then(module => {
-  if (alertPreview) module.mountAlertPreview(alertPreview);
-  if (alertPage) return module.mountAlerts(alertPage);
-}).catch(() => {
-  if (alertPage) alertPage.querySelector('output').textContent = t('Notifications are temporarily unavailable.');
-});
+if ((alertPage || alertPreview) && !(path === '/operator' && params.get('demo')==='1')) {
+  let alertsLoading = false;
+  const loadAlerts = () => {
+    if (alertsLoading) return;
+    alertsLoading = true;
+    import('/member-alerts.js').then(module => {
+      if (alertPreview) module.mountAlertPreview(alertPreview);
+      if (alertPage) return module.mountAlerts(alertPage);
+    }).catch(() => {
+      if (alertPage) alertPage.querySelector('output').textContent = t('Notifications are temporarily unavailable.');
+    });
+  };
+  if (alertPage) loadAlerts();
+  else {
+    alertPreview.addEventListener('toggle',loadAlerts,{once:true});
+    whenIdle(loadAlerts);
+  }
+}
 const directMessages = content.querySelector('[data-direct-messages]');
 if (directMessages) import('/direct-messages.js').then(module=>module.mountDirectMessages(directMessages)).catch(()=>{
   directMessages.querySelector('output').textContent = t('Member messages are temporarily unavailable.');

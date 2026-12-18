@@ -9,3 +9,9 @@
 
 /manifest.ko.webmanifest
   Cache-Control: no-cache
+
+/assets/*
+  Cache-Control: public, max-age=86400
+
+/vendor/supabase-2.119.2.js
+  Cache-Control: public, max-age=31536000, immutable
