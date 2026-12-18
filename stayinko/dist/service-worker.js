@@ -1,7 +1,7 @@
 // StayInKo service worker: static shell cache + offline fallback.
 // Bump CACHE_VERSION on every deploy that changes cached files so old
 // caches are deleted on activation.
-const CACHE_VERSION = 'stayinko-v5';
+const CACHE_VERSION = 'stayinko-v6';
 const STATIC_CACHE = `${CACHE_VERSION}-static`;
 const PRECACHE = [
   '/',
@@ -11,6 +11,7 @@ const PRECACHE = [
   '/language.js',
   '/connection-status.js',
   '/manifest.webmanifest',
+  '/manifest.ko.webmanifest',
   '/assets/app-icon.svg',
   '/assets/app-icon-maskable.svg'
 ];

@@ -1,5 +1,10 @@
 const storageKey = 'stayinko-interface-language';
 const korean = {
+  "You are offline":"오프라인 상태입니다",
+  "StayInKo could not reach the network. Check your connection and try again.":"StayInKo가 네트워크에 연결하지 못했습니다. 연결을 확인한 뒤 다시 시도해 주세요.",
+  "Never send a deposit or advance payment before seeing the room and signing a contract.":"방을 직접 확인하고 계약서에 서명하기 전에는 보증금이나 선입금을 보내지 마세요.",
+  "StayInKo — Rooms, help and community in Seoul":"StayInKo — 서울의 방·도움·커뮤니티",
+  "Evidence-checked rooms, local help and community for international students who just arrived in Korea.":"한국에 막 도착한 외국인 유학생을 위한 증빙 확인 방·현지 도움·커뮤니티입니다.",
   "You are offline. Check your connection and try again.":"오프라인 상태입니다. 연결을 확인한 뒤 다시 시도해 주세요.",
   "Back online.":"다시 연결됐습니다.",
   "Your session has expired. Log in again to continue.":"로그인이 만료됐습니다. 다시 로그인해 주세요.",
@@ -1019,7 +1024,21 @@ export function formatMeetupTime(timestamp,language) {
   }).format(new Date(timestamp))+' KST';
 }
 
+// manifest는 정적 파일이라 언어별로 나눠 둔다. 한국어면 한국어 manifest를
+// 가리키게 링크를 바꾼다. 설치 이름·설명은 설치 시점에 정해지므로, 이미 설치한
+// 앱의 이름은 언어를 바꿔도 브라우저가 갱신하지 않을 수 있다.
+export function manifestHref(language) {
+  return language==='ko' ? '/manifest.ko.webmanifest' : '/manifest.webmanifest';
+}
+
+export function applyManifestLanguage(language,root=document) {
+  const link = root.querySelector('link[rel="manifest"]');
+  if (link) link.href = manifestHref(language);
+  return Boolean(link);
+}
+
 export function mountLanguageMenu(language,{showInHeader=false} = {}) {
+  applyManifestLanguage(language);
   const menu = document.querySelector('#menu-panel');
   if (!menu) return;
   const label = document.createElement('label');

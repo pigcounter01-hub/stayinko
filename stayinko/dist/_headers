@@ -6,3 +6,6 @@
 
 /manifest.webmanifest
   Cache-Control: no-cache
+
+/manifest.ko.webmanifest
+  Cache-Control: no-cache
