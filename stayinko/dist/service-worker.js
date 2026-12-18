@@ -1,25 +1,66 @@
-const cacheName = 'stayinko-shell-v29';
-const offlinePage = '/offline.html';
-const assets = ['/style.css','/assets/app-icon-192.png'];
+// StayInKo service worker: static shell cache + offline fallback.
+// Bump CACHE_VERSION on every deploy that changes cached files so old
+// caches are deleted on activation.
+const CACHE_VERSION = 'stayinko-v1';
+const STATIC_CACHE = `${CACHE_VERSION}-static`;
+const PRECACHE = [
+  '/',
+  '/offline.html',
+  '/style.css',
+  '/app.js',
+  '/language.js',
+  '/manifest.webmanifest',
+  '/assets/app-icon.svg',
+  '/assets/app-icon-maskable.svg'
+];
+// Never cache: auth config, API calls, or anything cross-origin.
+const NEVER_CACHE = ['/auth-config.json'];
 
-self.addEventListener('install',event=>{
-  event.waitUntil(caches.open(cacheName).then(cache=>cache.addAll([offlinePage,...assets])));
+self.addEventListener('install', event => {
+  event.waitUntil(
+    caches.open(STATIC_CACHE)
+      .then(cache => cache.addAll(PRECACHE))
+      .then(() => self.skipWaiting())
+  );
 });
 
-self.addEventListener('activate',event=>{
-  event.waitUntil(caches.keys().then(names=>Promise.all(
-    names.filter(name=>name.startsWith('stayinko-shell-') && name!==cacheName).map(name=>caches.delete(name)),
-  )));
+self.addEventListener('activate', event => {
+  event.waitUntil(
+    caches.keys()
+      .then(keys => Promise.all(keys.filter(key => key !== STATIC_CACHE).map(key => caches.delete(key))))
+      .then(() => self.clients.claim())
+  );
 });
 
-self.addEventListener('fetch',event=>{
+self.addEventListener('fetch', event => {
   const {request} = event;
+  if (request.method !== 'GET') return;
   const url = new URL(request.url);
-  if (request.method!=='GET' || url.origin!==self.location.origin) return;
-  const navigation = request.mode==='navigate';
-  if (!navigation && !assets.includes(url.pathname)) return;
-  event.respondWith(fetch(request).catch(async ()=>{
-    const cache = await caches.open(cacheName);
-    return await cache.match(navigation ? offlinePage : url.pathname) || Response.error();
-  }));
+  if (url.origin !== self.location.origin) return;
+  if (NEVER_CACHE.includes(url.pathname)) return;
+
+  if (request.mode === 'navigate') {
+    event.respondWith(
+      fetch(request).catch(async () => {
+        const cache = await caches.open(STATIC_CACHE);
+        return (await cache.match(request)) || cache.match('/offline.html');
+      })
+    );
+    return;
+  }
+
+  const isStatic = /\.(?:css|js|svg|png|jpg|jpeg|webp|woff2?)$/.test(url.pathname);
+  if (!isStatic) return;
+  event.respondWith(
+    caches.match(request).then(cached => {
+      const network = fetch(request).then(response => {
+        if (response.ok) {
+          const copy = response.clone();
+          caches.open(STATIC_CACHE).then(cache => cache.put(request, copy));
+        }
+        return response;
+      }).catch(() => cached);
+      return cached || network;
+    })
+  );
 });

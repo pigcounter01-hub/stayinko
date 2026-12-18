@@ -1,15 +1,41 @@
 {
-  "id": "/",
-  "name": "StayInKo",
+  "name": "StayInKo — Rooms, help and community in Seoul",
   "short_name": "StayInKo",
-  "description": "Discover Korea through travel tips, housing and community.",
+  "description": "Evidence-checked rooms, local help and community for international students who just arrived in Korea.",
+  "lang": "en",
   "start_url": "/",
   "scope": "/",
   "display": "standalone",
-  "background_color": "#fffaf3",
-  "theme_color": "#fffaf3",
+  "background_color": "#eef4ff",
+  "theme_color": "#1d4ed8",
   "icons": [
-    {"src": "/assets/app-icon-192.png", "sizes": "192x192", "type": "image/png"},
-    {"src": "/assets/app-icon-512.png", "sizes": "512x512", "type": "image/png"}
+    {
+      "src": "/assets/app-icon.svg",
+      "sizes": "192x192",
+      "type": "image/svg+xml",
+      "purpose": "any"
+    },
+    {
+      "src": "/assets/app-icon.svg",
+      "sizes": "512x512",
+      "type": "image/svg+xml",
+      "purpose": "any"
+    },
+    {
+      "src": "/assets/app-icon-maskable.svg",
+      "sizes": "512x512",
+      "type": "image/svg+xml",
+      "purpose": "maskable"
+    }
+  ],
+  "shortcuts": [
+    {
+      "name": "Community",
+      "url": "/community/"
+    },
+    {
+      "name": "My",
+      "url": "/my/"
+    }
   ]
 }

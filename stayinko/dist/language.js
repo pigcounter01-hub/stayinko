@@ -1,5 +1,13 @@
 const storageKey = 'stayinko-interface-language';
 const korean = {
+  "Install StayInKo":"StayInKo 설치",
+  "Add StayInKo to your home screen for quicker access.":"홈 화면에 StayInKo를 추가하면 더 빠르게 열 수 있습니다.",
+  "Install from your browser":"브라우저에서 설치하기",
+  "On iPhone or iPad, open StayInKo in Safari, tap Share, then Add to Home Screen.":"iPhone·iPad에서는 Safari에서 StayInKo를 열고 공유를 누른 뒤 홈 화면에 추가를 선택하세요.",
+  "On Android or desktop, open your browser menu and choose Install app or Add to Home screen if available.":"Android·데스크톱에서는 브라우저 메뉴에서 앱 설치 또는 홈 화면에 추가를 선택하세요.",
+  "StayInKo is installed.":"StayInKo가 설치되어 있습니다.",
+  "Installation was cancelled.":"설치가 취소됐습니다.",
+  "Could not open the install prompt. Use your browser menu to install.":"설치 창을 열지 못했습니다. 브라우저 메뉴에서 설치해 주세요.",
   "Post photo":"글 사진",
   "Post video":"글 동영상",
   "Room posts are checked against private evidence documents before they go public.":"방 글은 공개 전에 비공개 증빙 문서로 확인합니다.",
