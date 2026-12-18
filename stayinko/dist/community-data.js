@@ -113,6 +113,32 @@ export async function enrichSharedPosts(remote,rows,view) {
   }
 }
 
+// 방 글 필터 서버 조회. 마이그레이션 20261213036000 적용 전이면
+// RPC가 없으므로 기존 카테고리 검색으로 되돌아가고, 화면 매칭이 거른다.
+export async function loadRoomPosts(filters, keyword = '') {
+  const remote = await communityConnection();
+  if (!remote) return [];
+  const {data,error} = await remote.client.rpc('search_room_posts',{
+    p_term:keyword,
+    p_neighborhood:filters.neighborhood,
+    p_max_rent:filters.maxRent,
+    p_max_deposit:filters.maxDeposit,
+    p_available_by:filters.availableBy,
+    p_room_type:filters.roomType,
+    p_evidence_only:filters.evidenceOnly,
+  }).abortSignal(AbortSignal.timeout(5500));
+  if (error) return loadSharedPosts(null,null,keyword,'housing');
+  const rows = data.reverse().map(row=>({
+    ...row, shared:true, viewerSignedIn:Boolean(remote.user),
+    owned:row.author_id === remote.user?.id, createdAt:row.created_at,
+    quoteId:row.quote_id,
+    storedMedia:row.media,
+    media:row.media.filter(file => file && filePath.test(file.path) && Object.hasOwn(extensions,file.type)),
+  }));
+  if (rows.length) await enrichSharedPosts(remote,rows,null);
+  return rows;
+}
+
 export async function setSharedBookmark(id,saved) {
   const remote = await communityConnection();
   if (!remote?.user) throw new Error('Log in to save posts to your account.');
