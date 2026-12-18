@@ -1131,13 +1131,14 @@ function account(signUp) {
   const resendLink = `<a href="/login/?resend=1">${t('Resend confirmation email')}</a>`;
   const backLink = `<a href="/login">${t('Back to login')}</a>`;
   const signupLink = `<a href="/signup">${t('Create an account')}</a>`;
-  const resetLink = `<a href="/login?reset=1">${t('Forgot password?')}</a>`;
+  const resetLink = `<a href="/login/?reset=1">${t('Forgot password?')}</a>`;
   const password = `<label>${t(mode === 'recovery' ? 'New password' : 'Password')}<input name="password" type="password" autocomplete="${mode === 'login' ? 'current-password' : 'new-password'}" ${mode !== 'login' ? 'minlength="8"' : ''} required></label>`;
   const fields = `
     ${signUp ? `<label>${t('Display name')}<input name="name" autocomplete="nickname" maxlength="60" required></label>` : ''}
     ${mode !== 'recovery' ? `<label>${t('Email')}<input name="email" type="email" autocomplete="username" required></label>` : ''}
     ${['signup','login','recovery'].includes(mode) ? password : ''}
-    ${signUp ? `<div class="account-consent"><input id="consent" type="checkbox" name="consent" value="yes" required><label for="consent">${t('I agree to the')} <a href="/terms" target="_blank" rel="noopener">${t('Terms of Service')}</a> ${t('and')} <a href="/privacy" target="_blank" rel="noopener">${t('Privacy Policy')}</a>.</label></div>` : ''}
+    ${mode === 'recovery' ? `<label>${t('Confirm new password')}<input name="password-confirm" type="password" autocomplete="new-password" minlength="8" required></label>` : ''}
+    ${signUp ? `<div class="account-consent"><input id="consent" type="checkbox" name="consent" value="yes" required><span><label for="consent">${t('I agree to the')}</label> <a href="/terms" target="_blank" rel="noopener">${t('Terms of Service')}</a> ${t('and')} <a href="/privacy" target="_blank" rel="noopener">${t('Privacy Policy')}</a>.</span></div>` : ''}
   `;
   const social = ['login','signup'].includes(mode);
   return `<div class="auth-screen" lang="${language}">
@@ -1164,7 +1165,7 @@ function account(signUp) {
       ${mode === 'login' ? `<div class="auth-reset-link">${resetLink}</div>` : ''}
       ${social ? `<a class="button outline guest-browse" href="/">${t('Browse without logging in')}</a>` : ''}
       <div class="account-links">
-        ${mode === 'login' ? signupLink+resendLink : backLink+(mode === 'signup' ? resendLink : '')}
+        ${mode === 'login' ? signupLink+resendLink : backLink+(mode === 'signup' ? resendLink+resetLink : '')}
       </div>
     </section>
   </div>`;

@@ -191,6 +191,10 @@ button.chip,a.chip,label.chip{min-height:44px;display:inline-flex;align-items:ce
 .account-form[hidden]{display:none}
 .account-form fieldset{display:grid;gap:1rem;padding:0;border:0;min-inline-size:0;margin:0}
 .account-consent{display:flex;align-items:flex-start;gap:.6rem;font-size:.9rem;line-height:1.6}
+.account-consent span{flex:1;min-width:0;overflow-wrap:anywhere}
+.social-sign-in .account-consent{margin-bottom:.5rem;text-align:left}
+.social-sign-in .account-consent input{width:auto;margin:.25rem 0 0;flex:none}
+.social-sign-in .account-consent label{display:inline;font-weight:500}
 .account-form .account-consent input{width:auto;margin:.25rem 0 0}
 .account-form .account-consent label{display:block;font-weight:500}
 .account-links{display:flex;flex-wrap:wrap;gap:.75rem 1.1rem;margin-top:1rem}
