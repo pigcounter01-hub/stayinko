@@ -32,6 +32,9 @@
 | 20261213037000 | help_post_filters | 2026-12-18 적용·이력 기록·search_help_posts 확인 (PR #42) | 함수 search_help_posts(text,text,text,text,text,text), 인덱스 community_posts_help_filter_idx(미확인) |
 
 - PR #43(계정 기본 기능 점검·보완, 2026-12-18 병합)은 마이그레이션이 없다.
+- PR #44(커뮤니티 글 검색 필터, 2026-12-18 병합)의 마이그레이션
+  20261213038000_community_post_filters(search_community_posts)는 이 문서 갱신 시점에
+  운영 적용 기록이 없어 위 객체 목록에 넣지 않았다. 적용하면 이 문서를 다시 갱신한다.
   동의 시각은 계정 메타데이터에 기록하므로 DB 객체 변경이 없다.
 - 위 표의 미확인 객체는 마이그레이션 파일에 조건부·멱등으로 들어 있으나,
   운영에서 이름 단위로 조회해 확인한 기록이 없다는 뜻이다. 적용 실패 기록은 없다.
