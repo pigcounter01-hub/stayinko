@@ -3,6 +3,7 @@ import {interfaceLanguage,phrase} from './language.js';
 import {spamGuardMessage} from './connection-status.js';
 
 const t = text => phrase(text,interfaceLanguage());
+const ko = text => phrase(text,'ko');
 
 const reasons = {fake_room:'Fake room listing',prepayment:'Asking for advance payment',spam:'Spam',misleading:'Misleading or scam',harassment:'Harassment',privacy:'Personal information',other:'Other'};
 export const reasonsKo = {fake_room:'허위 방 글',prepayment:'선입금 요구',spam:'스팸',misleading:'허위 정보·사기',harassment:'괴롭힘',privacy:'개인정보',other:'기타'};
@@ -66,8 +67,9 @@ export async function reportContent(kind,id) {
 }
 
 async function previewMedia(client, report, host) {
-  const raw = ['reply','message'].includes(report.kind) ? [] : report.kind === 'post' ? report.original.media : report.kind === 'member'
-    ? [{path:report.original.photo_path,type:'image/jpeg'}] : (report.original.photos || []).map(path=>({path,type:'image/jpeg'}));
+  const original = report.original || {};
+  const raw = ['reply','message'].includes(report.kind) ? [] : report.kind === 'post' ? original.media : report.kind === 'member'
+    ? [{path:original.photo_path,type:'image/jpeg'}] : (original.photos || []).map(path=>({path,type:'image/jpeg'}));
   const validPath = report.kind === 'member' ? /^[a-f0-9-]{36}\/[a-f0-9-]{36}$/i : objectPath;
   const media = (raw || []).filter(file=>file && typeof file.path === 'string' && validPath.test(file.path));
   if (!media.length) {
@@ -117,7 +119,7 @@ export async function mountReportQueue(container,client,status) {
   const reportId = /^[0-9a-f-]{36}$/i.test(requested || '') ? requested : null;
   let offset = 0;
   const dateFormat = new Intl.DateTimeFormat('ko-KR',{dateStyle:'medium',timeStyle:'short'});
-  async function load(nextOffset = 0) {
+  async function load(nextOffset = 0,message = '') {
     refresh.disabled = next.disabled = true;
     status.textContent = '신고를 불러오는 중…';
     try {
@@ -131,10 +133,15 @@ export async function mountReportQueue(container,client,status) {
         return;
       }
       if (error) throw error;
+      const rows = data || [];
+      // 처리로 목록이 줄거나 정확히 50건이라 다음 페이지가 비면 빈 화면에 갇히지 않게 이전 페이지를 다시 보여준다.
+      if (!rows.length && !reportId && nextOffset > 0) {
+        return await load(Math.max(0,nextOffset - 50),message || ko('No more items to show.'));
+      }
       offset = nextOffset;
-      list.replaceChildren(...data.map(card));
-      next.hidden = reportId || data.length < 50;
-      status.textContent = data.length ? '' : '표시할 신고가 없습니다.';
+      list.replaceChildren(...rows.map(card));
+      next.hidden = reportId || rows.length < 50;
+      status.textContent = message || (rows.length ? '' : '표시할 신고가 없습니다.');
     } catch {
       status.textContent = '신고를 불러오지 못했습니다. 다시 시도하세요.';
     } finally {
@@ -194,6 +201,7 @@ export async function mountReportQueue(container,client,status) {
       button.type = 'button';
       actions.append(button);
       button.addEventListener('click',async ()=>{
+        if (decision === 'dismissed' && !window.confirm(ko('Dismiss this report? This cannot be undone here.'))) return;
         if (decision === 'hidden' && !window.confirm('이 콘텐츠를 공개 화면에서 숨길까요?')) return;
         if (decision === 'restored' && !window.confirm('이 콘텐츠를 다시 공개할까요?')) return;
         for (const control of actions.children) control.disabled = true;
@@ -202,8 +210,8 @@ export async function mountReportQueue(container,client,status) {
           const {data,error} = await client.rpc('decide_content_report',
             {p_report:report.id,p_decision:decision,p_note:noteInput.value.trim() || null});
           if (error) throw error;
-          await load(offset);
-          if (!data) status.textContent = '이미 처리된 신고입니다.';
+          const done = {dismissed:'Report dismissed.',hidden:'Content hidden from public view.',restored:'Content restored to public view.'};
+          await load(offset,data ? ko(done[decision]) : '이미 처리된 신고입니다.');
         } catch {
           note.textContent = '신고 처리에 실패했습니다. 다시 시도하세요.';
         } finally {
