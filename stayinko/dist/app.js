@@ -4,6 +4,7 @@ import {mountPostTranslation} from './post-translation.js';
 import {interfaceLanguage,mountLanguageMenu,phrase} from './language.js';
 import {mountPwaInstall} from './pwa-install.js';
 import {draftOwner,mountComposerDraft} from './composer-drafts.js';
+import {applyRoomFiltersToParams,hasRoomFilters,matchesListingRoomFilters,matchesRoomFilters,parseRoomFilters,roomFilterCount,roomFilterKey,roomRentValue,sortRoomCards} from './room-filters.js';
 
 const content = document.querySelector('#content');
 let params = new URLSearchParams(location.search);
@@ -551,6 +552,22 @@ function communityPage() {
       ${[['room','Rooms available'],['looking','Looking for a room']].map(([value,label])=>
         `<button type="button" class="chip" data-housing-view="${value}" aria-pressed="false">${t(label)}</button>`).join('')}
     </div>
+    <details class="room-filters" data-room-filters-panel hidden>
+      <summary>${t('Room filters')}<span class="room-filter-count" data-room-filter-count hidden></span></summary>
+      <form class="room-filter-form" data-room-filters>
+        <label>${t('Neighborhood')}<input name="neighborhood" maxlength="80" placeholder="${t('e.g. Sinchon')}"></label>
+        <label>${t('Max monthly rent (KRW)')}<input name="maxRent" type="number" min="0" max="100000000" step="10000" inputmode="numeric" placeholder="800000"></label>
+        <label>${t('Max deposit (KRW)')}<input name="maxDeposit" type="number" min="0" max="100000000" step="100000" inputmode="numeric" placeholder="5000000"></label>
+        <label>${t('Available by')}<input name="availableBy" type="date"></label>
+        <label>${t('Room type')}<select name="roomType"><option value="">${t('All types')}</option>${options(Object.entries(roomTypes).map(([value,label])=>[value,t(label)]))}</select></label>
+        <label>${t('Sort rooms')}<select name="roomSort">${options([['newest',t('Newest first')],['rentAsc',t('Lowest rent first')],['rentDesc',t('Highest rent first')]])}</select></label>
+        <label class="room-filter-check"><span><input type="checkbox" name="evidenceOnly"> ${t('Evidence checked only')}</span></label>
+        <div class="buttons">
+          <button class="button">${t('Apply filters')}</button>
+          <button type="button" class="button outline" data-clear-room-filters>${t('Clear filters')}</button>
+        </div>
+      </form>
+    </details>
     <div class="community-feed" data-community-feed></div>
     <button type="button" class="button compose-trigger community-fab" data-open-composer aria-label="${t('Create a post')}">+</button>
     <dialog id="community-type-sheet" class="post-editor" aria-labelledby="community-type-title">
@@ -702,7 +719,13 @@ function communityBoardRow(post) {
   </article>`;
 }
 
-function communityEmptyState(category, term, housingView) {
+function communityEmptyState(category, term, housingView, roomFilters = null) {
+  if (category === 'housing' && housingView !== 'looking' && roomFilters && hasRoomFilters(roomFilters)) {
+    return emptyState('No rooms match these filters.',
+      'Try widening the rent or deposit limit, or clear the filters to see every room.',
+      composeActions('/community/?cat=housing&compose=room','Post a room',
+        link('/community/?cat=housing',t('Clear filters'),'outline')), evidenceNote);
+  }
   if (term) return emptyState('No results for this search.',
     'Try a different keyword, or ask the community directly.',
     composeActions('/community/?cat=' + category + '&compose=1','Create a post',
@@ -741,6 +764,25 @@ function renderCommunityFeed() {
   feed.classList.toggle('community-board-list',!linkedPost && !linkedListing);
   const panel = content.querySelector('[data-community-housing]');
   const housingView = params.get('housingView');
+  const roomFilters = parseRoomFilters(params);
+  const roomFilterActive = category === 'housing' && housingView !== 'looking';
+  const roomPanel = content.querySelector('[data-room-filters-panel]');
+  if (roomPanel) {
+    roomPanel.hidden = !roomFilterActive;
+    if (roomFilterActive && hasRoomFilters(roomFilters)) roomPanel.open = true;
+    const form = roomPanel.querySelector('[data-room-filters]');
+    form.elements.neighborhood.value = roomFilters.neighborhood;
+    form.elements.maxRent.value = roomFilters.maxRent ?? '';
+    form.elements.maxDeposit.value = roomFilters.maxDeposit ?? '';
+    form.elements.availableBy.value = roomFilters.availableBy || '';
+    form.elements.roomType.value = roomFilters.roomType;
+    form.elements.roomSort.value = roomFilters.roomSort;
+    form.elements.evidenceOnly.checked = roomFilters.evidenceOnly;
+    const count = roomFilterCount(roomFilters);
+    const badge = roomPanel.querySelector('[data-room-filter-count]');
+    badge.hidden = count === 0;
+    badge.textContent = count ? String(count) : '';
+  }
   const housingToggle = content.querySelector('[data-housing-toggle]');
   housingToggle.hidden = category !== 'housing';
   for (const button of housingToggle.querySelectorAll('button')) {
@@ -771,7 +813,9 @@ function renderCommunityFeed() {
     !panel.elements.short.checked || item.shortStay,
   ].every(Boolean);
   const cards = [];
+  const filterKey = roomFilterActive ? roomFilterKey(roomFilters) : '';
   const foundPosts = !linkedPost && communitySearchRows?.term === term && communitySearchRows.category === category
+      && (communitySearchRows.filterKey || '') === filterKey
     ? [...localPosts(),...communitySearchRows.posts] : posts();
   for (const post of foundPosts) {
     const [group,label] = communityPostKind(post);
@@ -781,28 +825,34 @@ function renderCommunityFeed() {
     const roomKind = details.kind || (post.topic==='Looking for a room' ? 'looking' : post.topic==='Offering a room' ? 'room' : '');
     if (!linkedPost && details.status==='taken') continue;
     if (!linkedPost && category==='housing' && housingView && roomKind!==housingView) continue;
+    if (!linkedPost && roomFilterActive && hasRoomFilters(roomFilters)
+        && roomKind === 'room' && !matchesRoomFilters(post,roomFilters)) continue;
+    if (!linkedPost && roomFilterActive && hasRoomFilters(roomFilters)
+        && roomKind !== 'room') continue;
     if (!linkedPost && (!matchesCity(post.region,post.area,details.region,details.where,...(details.regions || [])) || !matchesKeyword(term,group,label,post.category,post.topic,post.subject,post.body,post.region,post.area,...Object.values(details))
         || !housingMatches({city:cityFromNeighborhood(post.region || post.area,cities) || post.region,type:details.women_only ? 'women_only' : details.room_type || post.propertyType || details.propertyType,
           noDeposit:details.deposit === 0,university:details.university || post.university,shortStay:post.shortStay || details.min_months===1}))) continue;
     const html = linkedPost ? postFeed([post],{manage:true,badges:true}) : communityBoardRow(post);
-    cards.push({date:post.createdAt || '',html});
+    cards.push({date:post.createdAt || '',rent:roomRentValue(post),html});
   }
   if (!linkedPost && ['all','housing'].includes(category) && (category!=='housing' || housingView!=='looking')) {
     const foundListings = !linkedListing && term && communitySearchRows?.term === term ? communitySearchRows.listings : listings();
     for (const item of foundListings) {
       if (linkedListing ? item.id !== linkedListing : !matchesCity(item.city) || !housingMatches(item) ||
           !matchesKeyword(term,'housing room available',item.name,item.city,item.description,item.university,item.station)) continue;
-      cards.push({date:item.created_at || '',html:communityListingCard(item)});
+      if (!linkedListing && roomFilterActive && hasRoomFilters(roomFilters)
+          && !matchesListingRoomFilters(item,roomFilters)) continue;
+      cards.push({date:item.created_at || '',rent:Number.isFinite(Number(item.price)) ? Number(item.price) : null,html:communityListingCard(item)});
     }
   }
-  const sorted = cards.sort((a,b)=>b.date.localeCompare(a.date));
+  const sorted = roomFilterActive ? sortRoomCards(cards,roomFilters) : cards.sort((a,b)=>b.date.localeCompare(a.date));
   for (const element of feed.querySelectorAll('[data-media-id][src]')) URL.revokeObjectURL(element.src);
   feed.innerHTML = sorted.length ? sorted.map(item=>item.html).join('') :
     linkedPost || linkedListing
       ? `<div class="empty empty-state" role="status"><strong>${t('This post is unavailable or has been removed.')}</strong><div class="empty-actions">${link('/community/',t('Browse community posts'))}</div></div>`
       : communityLoadFailure
         ? `<div class="empty empty-state" role="status"><strong>${t('Could not load posts. Refresh to try again.')}</strong><div class="empty-actions"><button type="button" class="button outline" data-retry-load>${t('Try again')}</button></div></div>`
-        : communityEmptyState(category, term, housingView);
+        : communityEmptyState(category, term, housingView, roomFilterActive ? roomFilters : null);
   const media = [...feed.querySelectorAll('[data-media-id]')];
   if (media.length) import('/post-media.js').then(module=>module.showMedia(media));
   const reviewBoxes = [...feed.querySelectorAll('[data-help-reviews]')];
@@ -815,16 +865,23 @@ async function refreshCommunitySearch() {
   const sequence = ++communitySearchSequence;
   const term = (params.get('keyword') || '').trim().toLowerCase();
   const category = normalizeCommunityCategory(params.get('cat'));
-  if ((!term && category==='all') || (communitySearchRows?.term===term && communitySearchRows.category===category)) return;
-  const [{loadSharedPosts},{loadListings}] = await Promise.all([
+  const roomFilters = parseRoomFilters(params);
+  const roomFilterActive = category === 'housing' && params.get('housingView') !== 'looking'
+    && hasRoomFilters(roomFilters);
+  const filterKey = roomFilterActive ? roomFilterKey(roomFilters) : '';
+  if ((!term && category==='all' && !roomFilterActive)
+      || (communitySearchRows?.term===term && communitySearchRows.category===category
+        && (communitySearchRows.filterKey || '') === filterKey)) return;
+  const [{loadSharedPosts,loadRoomPosts},{loadListings}] = await Promise.all([
     import('/community-data.js'),import('/listing-data.js'),
   ]);
   const [postsResult,listingsResult] = await Promise.allSettled([
-    loadSharedPosts(null,null,term,category),term ? loadListings({keyword:term}) : listings(),
+    roomFilterActive ? loadRoomPosts(roomFilters,term) : loadSharedPosts(null,null,term,category),
+    term ? loadListings({keyword:term}) : listings(),
   ]);
   if (sequence !== communitySearchSequence) return;
   communitySearchRows = {
-    term,category,
+    term,category,filterKey,
     posts:postsResult.status === 'fulfilled' ? postsResult.value : sharedPosts,
     listings:listingsResult.status === 'fulfilled' ? listingsResult.value : listings(),
   };
@@ -1375,6 +1432,11 @@ if (path === '/concierge' && content.querySelector('[data-help-production]')) {
 
 
 content.addEventListener('submit', async event => {
+  if (event.target.matches('[data-room-filters]')) {
+    event.preventDefault();
+    event.target.dispatchEvent(new Event('change',{bubbles:true}));
+    return;
+  }
   if (event.target.matches('[data-community-search]')) {
     event.preventDefault();
     const keyword = event.target.elements.keyword.value.trim();
@@ -1758,6 +1820,10 @@ content.addEventListener('click', async event => {
     }
     return;
   }
+  if (event.target.closest('[data-clear-room-filters]')) {
+    changeCommunityFilters(query=>applyRoomFiltersToParams(query,parseRoomFilters(new URLSearchParams())));
+    return;
+  }
   const housingView = event.target.closest('[data-housing-view]')?.dataset.housingView;
   if (housingView) {
     changeCommunityFilters(query=>{
@@ -2045,6 +2111,20 @@ if (path === '/community' && (params.has('quote') || params.has('edit') || param
 }
 
 content.addEventListener('change', event => {
+  const roomFilterForm = event.target.closest('[data-room-filters]');
+  if (roomFilterForm) {
+    const data = new FormData(roomFilterForm);
+    changeCommunityFilters(query=>applyRoomFiltersToParams(query,parseRoomFilters(new URLSearchParams({
+      neighborhood:String(data.get('neighborhood') || ''),
+      maxRent:String(data.get('maxRent') || ''),
+      maxDeposit:String(data.get('maxDeposit') || ''),
+      availableBy:String(data.get('availableBy') || ''),
+      roomType:String(data.get('roomType') || ''),
+      roomSort:String(data.get('roomSort') || ''),
+      ...(data.get('evidenceOnly') ? {evidenceOnly:'true'} : {}),
+    }))));
+    return;
+  }
   const housingFilters = event.target.closest('[data-community-housing]');
   if (housingFilters) {
     changeCommunityFilters(query=>{

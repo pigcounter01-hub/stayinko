@@ -1,5 +1,18 @@
 const storageKey = 'stayinko-interface-language';
 const korean = {
+  "Neighborhood":"동네",
+  "Room filters":"방 글 필터",
+  "e.g. Sinchon":"예: 신촌",
+  "Max monthly rent (KRW)":"월세 상한 (원)",
+  "Max deposit (KRW)":"보증금 상한 (원)",
+  "Available by":"이 날짜까지 입주 가능",
+  "Sort rooms":"방 글 정렬",
+  "Lowest rent first":"월세 낮은 순",
+  "Highest rent first":"월세 높은 순",
+  "Evidence checked only":"증빙 확인된 글만",
+  "Apply filters":"필터 적용",
+  "No rooms match these filters.":"이 필터에 맞는 방이 없습니다.",
+  "Try widening the rent or deposit limit, or clear the filters to see every room.":"월세·보증금 상한을 넓히거나 필터를 초기화해 모든 방을 보세요.",
   "Install StayInKo":"StayInKo 설치",
   "Add StayInKo to your home screen for quicker access.":"홈 화면에 StayInKo를 추가하면 더 빠르게 열 수 있습니다.",
   "Install from your browser":"브라우저에서 설치하기",
