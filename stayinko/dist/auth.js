@@ -139,7 +139,12 @@ async function mountSocialSignIn(form,auth,status,t) {
       try {
         await startSocialSignIn(auth,provider,location.origin,true,sessionStorage);
       } catch {
-        status.textContent = t('Could not open '+providers[provider]+' sign-in. Please try again.');
+        const openErrors = {
+          google:'Could not open Google sign-in. Please try again.',
+          apple:'Could not open Apple sign-in. Please try again.',
+          kakao:'Could not open Kakao sign-in. Please try again.',
+        };
+        status.textContent = t(openErrors[provider]);
         for (const control of buttons) control.disabled = false;
       }
     });

@@ -31,7 +31,7 @@ export async function mountDirectMessages(container) {
 
   const target = new URLSearchParams(location.search).get('thread');
   if (target && !/^[a-f0-9-]{36}$/i.test(target)) {
-    status.textContent = 'Conversation unavailable.';
+    status.textContent = t('Conversation unavailable.');
     return;
   }
   const {data:threads,error} = await client.rpc('my_member_direct_threads',{p_thread:target});
@@ -56,7 +56,7 @@ export async function mountDirectMessages(container) {
     container.append(empty);
     return;
   }
-  status.textContent = threads.length ? '' : 'Conversation unavailable.';
+  status.textContent = threads.length ? '' : t('Conversation unavailable.');
   if (!threads.length) return;
   if (!target) {
     const list = element('ul');
@@ -72,14 +72,14 @@ export async function mountDirectMessages(container) {
   }
 
   const thread = threads[0];
-  const back = element('a','All member conversations');
+  const back = element('a',t('All member conversations'));
   back.href = '/direct-messages/';
   const header = element('h2',thread.nickname);
   const log = element('div');
   log.setAttribute('role','log');
-  log.setAttribute('aria-label','Conversation messages');
-  const refresh = element('button','Refresh messages');
-  const older = element('button','Load older messages');
+  log.setAttribute('aria-label',t('Conversation messages'));
+  const refresh = element('button',t('Refresh messages'));
+  const older = element('button',t('Load older messages'));
   refresh.type = older.type = 'button';
   refresh.className = older.className = 'button outline';
   older.hidden = true;
@@ -100,9 +100,9 @@ export async function mountDirectMessages(container) {
         row.className = 'card';
         const body = element('p',message.body);
         body.className = 'post-body';
-        row.append(element('strong',message.sender_id===user.id ? 'You' : thread.nickname),body);
+        row.append(element('strong',message.sender_id===user.id ? t('You') : thread.nickname),body);
         if (message.sender_id!==user.id) {
-          const report = element('button','Report message');
+          const report = element('button',t('Report message'));
           report.type = 'button';
           report.className = 'button outline';
           report.addEventListener('click',async ()=>{
@@ -111,7 +111,7 @@ export async function mountDirectMessages(container) {
               const {reportContent} = await import('./content-reports.js');
               await reportContent('message',message.id);
             } catch {
-              status.textContent = 'Reporting is temporarily unavailable.';
+              status.textContent = t('Reporting is temporarily unavailable.');
             } finally {
               report.disabled = false;
             }
@@ -135,15 +135,15 @@ export async function mountDirectMessages(container) {
   refresh.addEventListener('click',()=>load());
   older.addEventListener('click',()=>load(true));
   if (!thread.can_send) {
-    container.append(element('p','New messages are disabled for this conversation.'));
+    container.append(element('p',t('New messages are disabled for this conversation.')));
   } else {
     const form = element('form');
     form.className = 'form';
-    const label = element('label','Message');
+    const label = element('label',t('Message'));
     const message = element('textarea');
     Object.assign(message,{name:'message',required:true,maxLength:2000,rows:3});
     label.append(message);
-    const send = element('button','Send message');
+    const send = element('button',t('Send message'));
     send.className = 'button';
     form.append(label,send);
     container.append(form);

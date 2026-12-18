@@ -103,7 +103,7 @@ test('public photos are optimized and evidence files keep the original', async (
   // 목록·상세 지연 로딩과 상세 첫 사진 우선 로딩.
   assert.match(app,/loading="lazy" decoding="async"/);
   assert.match(app,/fetchpriority="high"/);
-  assert.match(app,/alt="Existing photo \$\{index\+1\}" loading="lazy"/);
+  assert.match(app,/alt="\$\{t\('Existing photo'\)\} \$\{index\+1\}" loading="lazy"/);
   for (const phrase of [
     'Could not prepare this photo. Try a smaller JPG, PNG or WebP file.',
     'Up to 5 attachments. Photos up to 20 MB (resized before upload) and videos up to 25 MB each.',

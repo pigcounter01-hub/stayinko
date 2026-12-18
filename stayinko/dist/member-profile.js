@@ -1,6 +1,9 @@
 import {preparePhotoUpload} from './photo-upload.js';
 import {createDataClient} from './auth.js';
 import {mountMemberTrust} from './help-reviews.js';
+import {interfaceLanguage,phrase} from './language.js';
+
+const t = text => phrase(text,interfaceLanguage());
 
 const interests = ['Food','Travel','Housing','Local help','Language','Culture','Outdoors','Community'];
 const nicknamePattern = /^[a-zA-Z0-9_]{3,24}$/;
@@ -12,7 +15,7 @@ async function showPhoto(container,bucket,path) {
     if (error || !data?.signedUrl) return;
     const image = document.createElement('img');
     image.src = data.signedUrl;
-    image.alt = 'Profile photo';
+    image.alt = t('Profile photo');
     image.width = 96;
     image.height = 96;
     image.style.objectFit = 'cover';
@@ -28,7 +31,7 @@ async function addFollowControl(reader,client,profile,status) {
   const report = document.createElement('button');
   report.type = 'button';
   report.className = 'button outline';
-  report.textContent = 'Report member';
+  report.textContent = t('Report member');
   report.addEventListener('click',async () => {
     const {reportContent} = await import('./content-reports.js');
     await reportContent('member',profile.member_id);
@@ -37,16 +40,16 @@ async function addFollowControl(reader,client,profile,status) {
   const block = document.createElement('button');
   block.type = 'button';
   block.className = 'button outline';
-  block.textContent = 'Block member';
+  block.textContent = t('Block member');
   block.addEventListener('click',async () => {
-    if (!window.confirm('Hide each other’s community posts and remove existing follows?')) return;
+    if (!window.confirm(t('Hide each other’s community posts and remove existing follows?'))) return;
     block.disabled = true;
     try {
       const {error:blockError} = await client.rpc('set_member_block',{p_member:profile.member_id,p_block:true});
       if (blockError) throw blockError;
       location.assign('/profile/');
     } catch {
-      status.textContent = 'Could not block this member. Please try again.';
+      status.textContent = t('Could not block this member. Please try again.');
       block.disabled = false;
     }
   });
@@ -56,7 +59,7 @@ async function addFollowControl(reader,client,profile,status) {
   const message = document.createElement('button');
   message.type = 'button';
   message.className = 'button outline';
-  message.textContent = 'Message member';
+  message.textContent = t('Message member');
   message.addEventListener('click',async ()=>{
     message.disabled = true;
     try {
@@ -64,7 +67,7 @@ async function addFollowControl(reader,client,profile,status) {
       if (startError) throw startError;
       location.assign('/direct-messages/?thread='+encodeURIComponent(data));
     } catch {
-      status.textContent = 'Could not open a conversation. Check your profile and try again.';
+      status.textContent = t('Could not open a conversation. Check your profile and try again.');
       message.disabled = false;
     }
   });
@@ -76,17 +79,17 @@ async function addFollowControl(reader,client,profile,status) {
   const button = document.createElement('button');
   button.className = 'button outline';
   button.type = 'button';
-  button.textContent = following ? 'Unfollow' : 'Follow';
+  button.textContent = following ? t('Unfollow') : t('Follow');
   button.addEventListener('click',async () => {
     button.disabled = true;
     try {
       const {error:followError} = await client.rpc('set_member_follow',{p_member:profile.member_id,p_follow:!following});
       if (followError) throw followError;
       following = !following;
-      button.textContent = following ? 'Unfollow' : 'Follow';
-      status.textContent = following ? 'Now following '+profile.nickname+'.' : 'Unfollowed '+profile.nickname+'.';
+      button.textContent = following ? t('Unfollow') : t('Follow');
+      status.textContent = (following ? t('Now following {nickname}.') : t('Unfollowed {nickname}.')).replace('{nickname}',profile.nickname);
     } catch {
-      status.textContent = 'Could not update this connection. Try again.';
+      status.textContent = t('Could not update this connection. Try again.');
     } finally {
       button.disabled = false;
     }
@@ -97,23 +100,23 @@ async function addFollowControl(reader,client,profile,status) {
 function addConnections(container,client) {
   const section = document.createElement('section');
   const heading = document.createElement('h2');
-  heading.textContent = 'Your connections';
+  heading.textContent = t('Your connections');
   section.append(heading);
   for (const [label,incoming] of [['Followers',true],['Following',false]]) {
     const details = document.createElement('details');
     const summary = document.createElement('summary');
-    summary.textContent = label;
+    summary.textContent = t(label);
     const list = document.createElement('ul');
     const notice = document.createElement('p');
     notice.setAttribute('role','status');
     const more = document.createElement('button');
     more.type = 'button';
-    more.textContent = 'Show more';
+    more.textContent = t('Show more');
     more.hidden = true;
     let cursor = null;
     async function load() {
       more.disabled = true;
-      notice.textContent = 'Loading…';
+      notice.textContent = t('Loading…');
       try {
         const {data,error} = await client.rpc('my_member_connections',{p_incoming:incoming,p_after:cursor});
         if (error) throw error;
@@ -127,11 +130,11 @@ function addConnections(container,client) {
         }
         if (data.length) cursor = data.at(-1).nickname;
         more.hidden = data.length < 50;
-        notice.textContent = list.childElementCount ? '' : 'No visible profiles yet.';
+        notice.textContent = list.childElementCount ? '' : t('No visible profiles yet.');
       } catch {
-        notice.textContent = 'Could not load connections.';
+        notice.textContent = t('Could not load connections.');
         more.hidden = false;
-        more.textContent = 'Try again';
+        more.textContent = t('Try again');
       } finally {
         more.disabled = false;
       }
@@ -149,7 +152,7 @@ function addConnections(container,client) {
 function addBlockedMembers(container,client) {
   const panel = document.createElement('details');
   const summary = document.createElement('summary');
-  summary.textContent = 'Blocked members';
+  summary.textContent = t('Blocked members');
   const list = document.createElement('ul');
   const status = document.createElement('p');
   status.setAttribute('role','status');
@@ -157,30 +160,30 @@ function addBlockedMembers(container,client) {
   container.append(panel);
   panel.addEventListener('toggle',async ()=>{
     if (!panel.open) return;
-    status.textContent = 'Loading…';
+    status.textContent = t('Loading…');
     list.replaceChildren();
     const {data,error} = await client.from('member_blocks').select('blocked_id,nickname_at_block').order('created_at',{ascending:false});
     if (error) {
-      status.textContent = 'Could not load blocked members. Reopen to try again.';
+      status.textContent = t('Could not load blocked members. Reopen to try again.');
       return;
     }
-    status.textContent = data.length ? '' : 'No blocked members.';
+    status.textContent = data.length ? '' : t('No blocked members.');
     for (const member of data) {
       const row = document.createElement('li');
       const button = document.createElement('button');
       button.type = 'button';
-      button.textContent = 'Unblock';
+      button.textContent = t('Unblock');
       button.className = 'button outline';
       button.addEventListener('click',async ()=>{
         button.disabled = true;
         const {error:unblockError} = await client.rpc('set_member_block',{p_member:member.blocked_id,p_block:false});
         if (unblockError) {
-          status.textContent = 'Could not unblock this member. Please try again.';
+          status.textContent = t('Could not unblock this member. Please try again.');
           button.disabled = false;
           return;
         }
         row.remove();
-        status.textContent = 'Member unblocked.';
+        status.textContent = t('Member unblocked.');
       });
       row.append(member.nickname_at_block+' ',button);
       list.append(row);
@@ -195,19 +198,19 @@ export async function mountMemberProfile(container) {
   const nickname = new URLSearchParams(location.search).get('member');
   const client = await createDataClient();
   if (!client) {
-    status.textContent = 'Profile service is unavailable.';
+    status.textContent = t('Profile service is unavailable.');
     return;
   }
   const bucket = client.storage.from('profile-photos');
   if (nickname !== null) {
     if (!nicknamePattern.test(nickname)) {
-      status.textContent = 'Profile unavailable.';
+      status.textContent = t('Profile unavailable.');
       return;
     }
     const {data,error} = await client.from('member_profiles').select('member_id,nickname,bio,country,city,interests,photo_path')
       .ilike('nickname',nickname.replaceAll('_','\\_')).maybeSingle();
     if (error || !data) {
-      status.textContent = 'Profile unavailable.';
+      status.textContent = t('Profile unavailable.');
       return;
     }
     for (const value of [data.nickname,data.bio,[data.city,data.country].filter(Boolean).join(', '),data.interests.join(' · ')]) {
@@ -228,7 +231,7 @@ export async function mountMemberProfile(container) {
   if (!session) {
     const login = document.createElement('a');
     login.href = '/login/';
-    login.textContent = 'Log in to set up your profile';
+    login.textContent = t('Log in to set up your profile');
     status.replaceChildren(login);
     return;
   }
@@ -243,7 +246,7 @@ export async function mountMemberProfile(container) {
     const input = document.createElement('input');
     Object.assign(input,{type:'checkbox',name:'interests',value:interest,checked:profile?.interests.includes(interest) ?? false});
     const label = document.createElement('label');
-    label.append(input,' '+interest);
+    label.append(input,' '+t(interest));
     group.append(label);
   }
   for (const name of ['nickname','bio','country','city','language','visibility']) {
@@ -253,7 +256,7 @@ export async function mountMemberProfile(container) {
     const suggestion = document.createElement('button');
     suggestion.type = 'button';
     suggestion.className = 'button outline';
-    suggestion.textContent = 'Add suggested interests';
+    suggestion.textContent = t('Add suggested interests');
     suggestion.addEventListener('click',() => {
       const preferred = form.elements.namedItem('language').value;
       const recommended = preferred === 'ko' ? ['Food','Culture','Community'] : ['Travel','Language','Local help'];
@@ -281,16 +284,16 @@ export async function mountMemberProfile(container) {
       return;
     }
     nicknameCheck.disabled = true;
-    nicknameStatus.textContent = 'Checking nickname…';
+    nicknameStatus.textContent = t('Checking nickname…');
     try {
       const {data,error} = await client.rpc('profile_nickname_available',{p_nickname:checked})
         .abortSignal(AbortSignal.timeout(5000));
       if (error) throw error;
       if (nicknameInput.value.trim() === checked) {
-        nicknameStatus.textContent = data ? 'This nickname is available.' : 'This nickname is already taken.';
+        nicknameStatus.textContent = data ? t('This nickname is available.') : t('This nickname is already taken.');
       }
     } catch {
-      if (nicknameInput.value.trim() === checked) nicknameStatus.textContent = 'Could not check the nickname. Try again.';
+      if (nicknameInput.value.trim() === checked) nicknameStatus.textContent = t('Could not check the nickname. Try again.');
     } finally {
       nicknameCheck.disabled = false;
     }
@@ -299,10 +302,10 @@ export async function mountMemberProfile(container) {
   function showSaved(value) {
     const link = document.createElement('a');
     link.href = '/profile/?member='+encodeURIComponent(value);
-    link.textContent = 'View profile';
-    status.replaceChildren('Profile saved. ',link);
+    link.textContent = t('View profile');
+    status.replaceChildren(t('Profile saved.')+' ',link);
   }
-  status.textContent = profile ? '' : 'Choose interests to help personalize your experience.';
+  status.textContent = profile ? '' : t('Choose interests to help personalize your experience.');
   form.addEventListener('submit',async event => {
     event.preventDefault();
     button.disabled = true;
@@ -314,7 +317,7 @@ export async function mountMemberProfile(container) {
       const photo = fields.get('photo');
       if (photo?.name) {
         if (!['image/jpeg','image/png','image/webp'].includes(photo.type) || !photo.size || photo.size > 12 * 1024 * 1024) {
-          status.textContent = 'Choose a JPG, PNG or WebP file up to 12 MB.';
+          status.textContent = t('Choose a JPG, PNG or WebP file up to 12 MB.');
           return;
         }
         const path = session.user.id+'/'+crypto.randomUUID();
@@ -333,7 +336,7 @@ export async function mountMemberProfile(container) {
       }
       const {error:saveError} = await save.select('nickname').single();
       if (saveError) {
-        status.textContent = saveError.code === '23505' ? 'This nickname is already taken, or a profile was created in another tab. Reload or choose another nickname.' : 'Could not save your profile. Please try again.';
+        status.textContent = saveError.code === '23505' ? t('This nickname is already taken, or a profile was created in another tab. Reload or choose another nickname.') : t('Could not save your profile. Please try again.');
         return;
       }
       exists = true;
@@ -349,7 +352,7 @@ export async function mountMemberProfile(container) {
       }
       showSaved(values.nickname);
     } catch {
-      status.textContent = 'Could not save your profile. Please try again.';
+      status.textContent = t('Could not save your profile. Please try again.');
     } finally {
       if (uploaded) await bucket.remove([uploaded]).catch(()=>{});
       button.disabled = false;

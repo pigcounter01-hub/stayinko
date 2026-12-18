@@ -1,4 +1,7 @@
 import {createDataClient} from './auth.js';
+import {interfaceLanguage,phrase} from './language.js';
+
+const t = text => phrase(text,interfaceLanguage());
 
 const reasons = {fake_room:'Fake room listing',prepayment:'Asking for advance payment',spam:'Spam',misleading:'Misleading or scam',harassment:'Harassment',privacy:'Personal information',other:'Other'};
 export const reasonsKo = {fake_room:'허위 방 글',prepayment:'선입금 요구',spam:'스팸',misleading:'허위 정보·사기',harassment:'괴롭힘',privacy:'개인정보',other:'기타'};
@@ -16,12 +19,12 @@ function node(tag,text,cls) {
 export async function reportContent(kind,id) {
   const dialog = node('dialog','','post-editor');
   dialog.setAttribute('aria-labelledby','report-title');
-  dialog.innerHTML = '<h2 id="report-title">Report content</h2><form class="form"><label>Reason<select required name="reason"><option value="">Choose a reason</option></select></label><div class="buttons"><button class="button">Submit report</button><button type="button" class="button outline" data-close>Close</button></div><output aria-live="polite"></output></form>';
+  dialog.innerHTML = `<h2 id="report-title">${t('Report content')}</h2><form class="form"><label>${t('Reason')}<select required name="reason"><option value="">${t('Choose a reason')}</option></select></label><div class="buttons"><button class="button">${t('Submit report')}</button><button type="button" class="button outline" data-close>${t('Close')}</button></div><output aria-live="polite"></output></form>`;
   const titles = {member:'Report member',reply:'Report reply',message:'Report message'};
-  if (titles[kind]) dialog.querySelector('h2').textContent = titles[kind];
+  if (titles[kind]) dialog.querySelector('h2').textContent = t(titles[kind]);
   const form = dialog.querySelector('form');
   const reason = form.elements.reason;
-  for (const [value,label] of Object.entries(reasons)) reason.add(new Option(label,value));
+  for (const [value,label] of Object.entries(reasons)) reason.add(new Option(interfaceLanguage()==='ko' ? reasonsKo[value] : label,value));
   const output = form.querySelector('output');
   const submit = form.querySelector('button');
   const opener = document.activeElement;
@@ -34,27 +37,27 @@ export async function reportContent(kind,id) {
     event.preventDefault();
     if (submit.disabled) return;
     submit.disabled = true;
-    output.textContent = 'Sending report…';
+    output.textContent = t('Sending report…');
     try {
       const client = await createDataClient();
       const {data:session} = client ? await client.auth.getSession() : {data:null};
       if (!session?.session) {
-        output.textContent = 'Log in to send a report.';
+        output.textContent = t('Log in to send a report.');
         return;
       }
       const {data,error} = await client.rpc('submit_content_report',{p_kind:kind,p_target:id,p_reason:reason.value});
       if (error?.code === 'PT429') {
-        output.textContent = 'You’ve sent several reports recently. Wait before trying again.';
+        output.textContent = t('You’ve sent several reports recently. Wait before trying again.');
         return;
       }
       if (error) {
-        output.textContent = error.code === '22023' ? 'This content is no longer available.' : 'Could not submit the report. Please try again.';
+        output.textContent = error.code === '22023' ? t('This content is no longer available.') : t('Could not submit the report. Please try again.');
         return;
       }
-      output.textContent = data ? 'Report sent.' : 'You already reported this content.';
+      output.textContent = data ? t('Report sent.') : t('You already reported this content.');
       reason.disabled = true;
     } catch {
-      output.textContent = 'Could not submit the report. Please try again.';
+      output.textContent = t('Could not submit the report. Please try again.');
     } finally {
       submit.disabled = reason.disabled;
     }

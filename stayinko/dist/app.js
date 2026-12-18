@@ -369,20 +369,20 @@ function inquiryTracker() {
   const inquiries = read('stayinko-stay-inquiries');
   const counts = inquiryStages.slice(1).map(([status, label]) => {
     const count = inquiries.filter(item => item.milestones?.includes(status)).length;
-    return `<div><strong>${count}</strong><span>${label}</span></div>`;
+    return `<div><strong>${count}</strong><span>${t(label)}</span></div>`;
   }).join('');
   return `<section class="pilot-tracker" aria-labelledby="pilot-tracker-title">
-    <h2 id="pilot-tracker-title">Room inquiry tracker</h2>
-    <p>Record outcomes from this browser. Update stages only after confirming them with the operator.</p>
+    <h2 id="pilot-tracker-title">${t('Room inquiry tracker')}</h2>
+    <p>${t('Record outcomes from this browser. Update stages only after confirming them with the operator.')}</p>
     <div class="pilot-stats">${counts}</div>
     ${inquiries.length ? inquiries.slice().reverse().map(item => `<article class="card pilot-record">
       <h3>${escape(item.area)}</h3>
-      <p>${escape(item.moveIn)} · ${Number(item.months)} month(s) · ₩${Number(item.budget).toLocaleString()}/month</p>
+      <p>${escape(item.moveIn)} · ${Number(item.months)}${language === 'ko' ? '개월' : ' month(s)'} · ₩${Number(item.budget).toLocaleString()}${language === 'ko' ? '/월' : '/month'}</p>
       <form class="form" data-mode="inquiry-stage" data-id="${escape(item.id)}">
-        <label>Inquiry stage<select name="stage">${options(inquiryStages,item.stage)}</select></label>
-        <button class="button outline">Update stage</button><output aria-live="polite"></output>
+        <label>${t('Inquiry stage')}<select name="stage">${options(inquiryStages.map(([value,label])=>[value,t(label)]),item.stage)}</select></label>
+        <button class="button outline">${t('Update stage')}</button><output aria-live="polite"></output>
       </form>
-    </article>`).join('') : '<p class="empty">No room requests recorded on this device.</p>'}
+    </article>`).join('') : `<p class="empty">${t('No room requests recorded on this device.')}</p>`}
   </section>`;
 }
 
@@ -431,14 +431,14 @@ function arrivalGuide() {
     ['hospital','Plan a clinic visit','Check opening hours and language support before you go. For medical emergencies in Korea, call 119.','Hospital help'],
   ];
   return section(`<div class="arrival-intro">
-    <p class="arrival-kicker">Your first week in Seoul</p>
-    <h1>Get settled, one step at a time.</h1>
-    <p>Start with a checklist or choose local help for the part you need.</p>
-    <img src="/assets/generated-neighborhood.webp" alt="An illustrative sunny street scene" width="1200" height="750">
+    <p class="arrival-kicker">${t('Your first week in Seoul')}</p>
+    <h1>${t('Get settled, one step at a time.')}</h1>
+    <p>${t('Start with a checklist or choose local help for the part you need.')}</p>
+    <img src="/assets/generated-neighborhood.webp" alt="${t('An illustrative sunny street scene')}" width="1200" height="750">
   </div>
   <div class="arrival-list">${cards.map(([id,name,description,action])=>`<article class="card arrival-card">
-    <span class="guide-icon">${guideIcon(id)}</span><div><h2>${name}</h2><p>${description}</p>
-    ${link('/community/?cat=help-wanted',action,'outline')}</div>
+    <span class="guide-icon">${guideIcon(id)}</span><div><h2>${t(name)}</h2><p>${t(description)}</p>
+    ${link('/community/?cat=help-wanted',t(action),'outline')}</div>
   </article>`).join('')}</div>`);
 }
 
@@ -517,9 +517,9 @@ function postComposer(board, category) {
     <form class="form" data-mode="posts" data-board="${board}" data-id="${escape(editing?.id)}" data-quote-id="${escape(quote?.id)}">
       ${quote ? quotedPost(quote) : ''}
       ${fixedCategory ? `<input type="hidden" name="category" value="${escape(fixedCategory)}">` : `<label>${t('Category')}<select name="category">${options(postCategories.map(value => [value, t(value)]), editing?.category || quote?.category || category || 'General')}</select></label>`}
-      ${topics.length ? `<label>${board === 'help' ? 'Help category' : 'Housing category'}<select name="topic" required><option value="">Choose a category</option>${options(topics.map(value=>[value,value]),editing?.topic)}</select></label>
-      <label>City or region<input name="region" value="${escape(editing?.region || (board === 'housing' ? params.get('city') : ''))}" placeholder="e.g. Seoul" maxlength="80" required></label>
-      <label>${t('Neighborhood (optional)')}<input name="area" value="${escape(editing?.area)}" placeholder="e.g. Sinchon" maxlength="80"></label>` : ''}
+      ${topics.length ? `<label>${t(board === 'help' ? 'Help category' : 'Housing category')}<select name="topic" required><option value="">${t('Choose a category')}</option>${options(topics.map(value=>[value,t(value)]),editing?.topic)}</select></label>
+      <label>${t('City or region')}<input name="region" value="${escape(editing?.region || (board === 'housing' ? params.get('city') : ''))}" placeholder="${t('e.g. Seoul')}" maxlength="80" required></label>
+      <label>${t('Neighborhood (optional)')}<input name="area" value="${escape(editing?.area)}" placeholder="${t('e.g. Sinchon')}" maxlength="80"></label>` : ''}
       <label>${t('Title (optional)')}<input name="subject" maxlength="100" value="${escape(editing?.subject)}" placeholder="${t('Give your post a title')}"></label>
       <label>${board === 'help' ? t('Your question') : t('Post')}<textarea name="body" maxlength="4000" rows="5" placeholder="${t('Share a tip, ask a question, or tell us about your trip.')}">${escape(editing?.body)}</textarea></label>
       <div class="composer-attachments">
@@ -1085,52 +1085,52 @@ function listingReviewSummary(item) {
 }
 
 function host() {
-  if (listingFailure) return section(title('Host Dashboard','Could not load listings. Refresh to try again.') + `<div class="empty-actions"><button type="button" class="button outline" data-retry-load>${t('Try again')}</button></div>`);
-  if (!ownListings) return section(title('Host Dashboard','Log in to manage your listings.') + link('/login/','Log in'));
+  if (listingFailure) return section(title(t('Host Dashboard'),t('Could not load listings. Refresh to try again.')) + `<div class="empty-actions"><button type="button" class="button outline" data-retry-load>${t('Try again')}</button></div>`);
+  if (!ownListings) return section(title(t('Host Dashboard'),t('Log in to manage your listings.')) + link('/login/',t('Log in')));
   const cards = ownListings.map(item=>`<article class="card">
     <h2>${escape(item.name)}</h2>
     <p>${t(item.published ? 'Published' : 'Hidden')} · ${escape(item.city)}</p>
     ${listingReviewSummary(item)}
     <div class="buttons">
-      ${link('/host/properties/new/?edit='+encodeURIComponent(item.id),'Edit listing','outline')}
-      <button class="button outline" type="button" data-listing-visibility="${escape(item.id)}" data-published="${item.published}" ${!item.published && !item.reviewed_at ? 'disabled' : ''}>${item.published ? 'Hide listing' : item.reviewed_at ? 'Publish listing' : 'Awaiting approval'}</button>
+      ${link('/host/properties/new/?edit='+encodeURIComponent(item.id),t('Edit listing'),'outline')}
+      <button class="button outline" type="button" data-listing-visibility="${escape(item.id)}" data-published="${item.published}" ${!item.published && !item.reviewed_at ? 'disabled' : ''}>${t(item.published ? 'Hide listing' : item.reviewed_at ? 'Publish listing' : 'Awaiting approval')}</button>
     </div><output aria-live="polite"></output>
   </article>`).join('');
   const legacy = read('stayinko-listings');
-  const legacyNotice = legacy.length ? `<p>${legacy.length} older listing(s) are saved in this browser. Publish a new listing to share it.</p>` : '';
-  return section(title('Host Dashboard','Manage the listings you publish.') + link('/host/properties/new/','List your home') + legacyNotice +
-    (cards ? `<div class="grid">${cards}</div>` : '<p class="empty">You have no listings yet.</p>') +
+  const legacyNotice = legacy.length ? `<p>${t('{count} older listing(s) are saved in this browser. Publish a new listing to share it.').replace('{count}',legacy.length)}</p>` : '';
+  return section(title(t('Host Dashboard'),t('Manage the listings you publish.')) + link('/host/properties/new/',t('List your home')) + legacyNotice +
+    (cards ? `<div class="grid">${cards}</div>` : `<p class="empty">${t('You have no listings yet.')}</p>`) +
     (read('stayinko-stay-inquiries').length ? inquiryTracker() : ''));
 }
 
 function newProperty() {
-  if (listingFailure) return section(title('Listings unavailable','Refresh to try again.') + `<div class="empty-actions"><button type="button" class="button outline" data-retry-load>${t('Try again')}</button></div>`);
-  if (!ownListings) return section(title('List your home','Log in to publish a listing.') + link('/login/','Log in'));
+  if (listingFailure) return section(title(t('Listings unavailable'),t('Refresh to try again.')) + `<div class="empty-actions"><button type="button" class="button outline" data-retry-load>${t('Try again')}</button></div>`);
+  if (!ownListings) return section(title(t('List your home'),t('Log in to publish a listing.')) + link('/login/',t('Log in')));
   const edit = params.get('edit');
   const item = ownListings.find(listing=>listing.id===edit);
   if (edit && !item) return missing();
   const needsEvidence = !item || ['changes_requested','evidence_needed'].includes(item.review?.status);
   return section(`<div class="narrow account-panel">
-    ${title(item ? 'Edit listing' : 'List your home','Your published listing can be seen by anyone. Keep contact information and exact addresses out of the description.')}
+    ${title(t(item ? 'Edit listing' : 'List your home'),t('Your published listing can be seen by anyone. Keep contact information and exact addresses out of the description.'))}
     ${listingReviewSummary(item)}
     <form class="form card" data-mode="listings" data-id="${escape(item?.id)}">
-      <label>Property title<input name="name" required maxlength="100" value="${escape(item?.name)}"></label>
-      <label>City<select name="city" required>${cityOptions(item?.city)}</select></label>
-      <label>Property type<select name="type" required>${typeOptions(item?.type)}</select></label>
+      <label>${t('Property title')}<input name="name" required maxlength="100" value="${escape(item?.name)}"></label>
+      <label>${t('City')}<select name="city" required>${cityOptions(item?.city)}</select></label>
+      <label>${t('Property type')}<select name="type" required>${typeOptions(item?.type)}</select></label>
       <label>${t('Monthly rent (₩)')}<input type="number" name="price" min="1" max="100000000" required value="${item?.price ?? ''}"></label>
-      <label>Deposit (₩)<input type="number" name="deposit" min="0" max="1000000000" required value="${item?.deposit ?? ''}"></label>
-      <label>Nearest station<input name="station" maxlength="80" value="${escape(item?.station)}"></label>
-      <label>Minimum stay (months)<input type="number" name="minMonths" min="1" max="36" required value="${item?.min_months ?? 1}"></label>
-      <label>Nearby university<input name="university" maxlength="80" value="${escape(item?.university)}"></label>
-      <label>Description<textarea name="description" rows="4" maxlength="2000" required>${escape(item?.description)}</textarea></label>
-      <label><span><input type="checkbox" name="shortStay" ${item?.shortStay ? 'checked' : ''}> Available for short stays</span></label>
-      <label>Registration number<input name="registrationNumber" minlength="3" maxlength="80" ${needsEvidence ? 'required' : ''}></label>
-      <label>Registration document<input name="registrationDocument" type="file" accept="application/pdf,image/jpeg,image/png" ${needsEvidence ? 'required' : ''}></label>
-      <p>PDF, JPG or PNG up to 8 MB. Your document stays private to you and authorized reviewers.</p>
-      <label>Listing photos<input type="file" name="photos" multiple accept="image/jpeg,image/png,image/webp" aria-describedby="listing-photo-help"></label>
-      <p id="listing-photo-help">Up to five JPG, PNG or WebP photos, 20 MB each (resized before upload). Selecting new photos replaces the existing set.</p>
-      ${item?.photo_paths?.length ? `<div class="listing-gallery">${item.photos.map((src,index)=>`<img src="${escape(src)}" alt="Existing photo ${index+1}" loading="lazy" decoding="async">`).join('')}</div><label><span><input type="checkbox" name="removePhotos"> Remove all existing photos</span></label>` : ''}
-      <button class="button">${item ? 'Save changes for review' : 'Submit for review'}</button><output aria-live="polite"></output>
+      <label>${t('Deposit (₩)')}<input type="number" name="deposit" min="0" max="1000000000" required value="${item?.deposit ?? ''}"></label>
+      <label>${t('Nearest station')}<input name="station" maxlength="80" value="${escape(item?.station)}"></label>
+      <label>${t('Minimum stay (months)')}<input type="number" name="minMonths" min="1" max="36" required value="${item?.min_months ?? 1}"></label>
+      <label>${t('Nearby university')}<input name="university" maxlength="80" value="${escape(item?.university)}"></label>
+      <label>${t('Description')}<textarea name="description" rows="4" maxlength="2000" required>${escape(item?.description)}</textarea></label>
+      <label><span><input type="checkbox" name="shortStay" ${item?.shortStay ? 'checked' : ''}> ${t('Available for short stays')}</span></label>
+      <label>${t('Registration number')}<input name="registrationNumber" minlength="3" maxlength="80" ${needsEvidence ? 'required' : ''}></label>
+      <label>${t('Registration document')}<input name="registrationDocument" type="file" accept="application/pdf,image/jpeg,image/png" ${needsEvidence ? 'required' : ''}></label>
+      <p>${t('PDF, JPG or PNG up to 8 MB. Your document stays private to you and authorized reviewers.')}</p>
+      <label>${t('Listing photos')}<input type="file" name="photos" multiple accept="image/jpeg,image/png,image/webp" aria-describedby="listing-photo-help"></label>
+      <p id="listing-photo-help">${t('Up to five JPG, PNG or WebP photos, 20 MB each (resized before upload). Selecting new photos replaces the existing set.')}</p>
+      ${item?.photo_paths?.length ? `<div class="listing-gallery">${item.photos.map((src,index)=>`<img src="${escape(src)}" alt="${t('Existing photo')} ${index+1}" loading="lazy" decoding="async">`).join('')}</div><label><span><input type="checkbox" name="removePhotos"> ${t('Remove all existing photos')}</span></label>` : ''}
+      <button class="button">${t(item ? 'Save changes for review' : 'Submit for review')}</button><output aria-live="polite"></output>
     </form></div>`);
 }
 
@@ -1139,8 +1139,8 @@ function property() {
   const item = listings().find(listing => listing.id === params.get('id'));
   if (!item) return missing();
   return section(`${title(escape(item.name), escape(item.city))}<div class="card listing">
-    ${item.photos?.length ? `<div class="listing-gallery">${item.photos.map((src,index)=>`<img src="${escape(src)}" alt="${escape(item.name)} photo ${index+1}" loading="${index ? 'lazy' : 'eager'}"${index ? '' : ' fetchpriority="high"'} decoding="async">`).join('')}</div>` :
-      item.photo_paths?.length ? '<p><a href="/login/">Log in</a> to view listing photos.</p>' : ''}
+    ${item.photos?.length ? `<div class="listing-gallery">${item.photos.map((src,index)=>`<img src="${escape(src)}" alt="${escape(item.name)} ${t('Photo')} ${index+1}" loading="${index ? 'lazy' : 'eager'}"${index ? '' : ' fetchpriority="high"'} decoding="async">`).join('')}</div>` :
+      item.photo_paths?.length ? `<p><a href="/login/">${t('Log in')}</a>${t(' to view listing photos.')}</p>` : ''}
     <h3>₩${Number(item.price).toLocaleString()}${language === 'ko' ? '/월' : '/month'}</h3><p>${t('Deposit')} ₩${Number(item.deposit).toLocaleString()} · ${t('Minimum stay')} ${item.min_months}${language === 'ko' ? '개월' : ' month(s)'}</p>
     ${item.station ? `<p>${t('Nearest station')}: ${escape(item.station)}</p>` : ''}
     <p>${escape(item.description)}</p><div class="buttons">
@@ -1297,35 +1297,35 @@ function comingSoon() {
 }
 
 function missing() {
-  return section(title('Page not found') + link('/', 'Return home'));
+  return section(title(t('Page not found')) + link('/', t('Return home')));
 }
 
 const routes = {
   '/profile': () => section(`<div class="narrow" data-member-profile>
-    ${title('Profile','Choose what others can see about you.')}
-    <output aria-live="polite">Loading…</output>
+    ${title(t('Profile'),t('Choose what others can see about you.'))}
+    <output aria-live="polite">${t('Loading…')}</output>
     <div data-profile-reader></div>
     <form class="form card" hidden>
-      <label>Nickname<input name="nickname" pattern="[A-Za-z0-9_]{3,24}" maxlength="24" required aria-describedby="nickname-hint"></label>
-      <button class="button outline" type="button" data-nickname-check>Check availability</button>
+      <label>${t('Nickname')}<input name="nickname" pattern="[A-Za-z0-9_]{3,24}" maxlength="24" required aria-describedby="nickname-hint"></label>
+      <button class="button outline" type="button" data-nickname-check>${t('Check availability')}</button>
       <p data-nickname-status role="status"></p>
-      <small id="nickname-hint">Use 3–24 letters, numbers or underscores.</small>
+      <small id="nickname-hint">${t('Use 3–24 letters, numbers or underscores.')}</small>
       <div data-profile-photo></div>
-      <label>Profile photo<input name="photo" type="file" accept="image/jpeg,image/png,image/webp" aria-describedby="profile-photo-hint"></label>
-      <small id="profile-photo-hint">JPG, PNG or WebP up to 12 MB (resized before upload).</small>
-      <label><span><input name="removePhoto" type="checkbox"> Remove current photo</span></label>
-      <label>About you<textarea name="bio" maxlength="300"></textarea></label>
-      <label>Country<input name="country" maxlength="60"></label>
-      <label>City<input name="city" maxlength="60"></label>
-      <label>Preferred language<select name="language"><option value="en">English</option><option value="ko">한국어</option></select></label>
-      <fieldset data-profile-interests><legend>Interests</legend></fieldset>
-      <label>Profile visibility<select name="visibility"><option value="private">Only me</option><option value="members">Signed-in members</option><option value="public">Everyone</option></select></label>
-      <button class="button" type="submit">Save profile</button>
+      <label>${t('Profile photo')}<input name="photo" type="file" accept="image/jpeg,image/png,image/webp" aria-describedby="profile-photo-hint"></label>
+      <small id="profile-photo-hint">${t('JPG, PNG or WebP up to 12 MB (resized before upload).')}</small>
+      <label><span><input name="removePhoto" type="checkbox"> ${t('Remove current photo')}</span></label>
+      <label>${t('About you')}<textarea name="bio" maxlength="300"></textarea></label>
+      <label>${t('Country')}<input name="country" maxlength="60"></label>
+      <label>${t('City')}<input name="city" maxlength="60"></label>
+      <label>${t('Preferred language')}<select name="language"><option value="en">English</option><option value="ko">한국어</option></select></label>
+      <fieldset data-profile-interests><legend>${t('Interests')}</legend></fieldset>
+      <label>${t('Profile visibility')}<select name="visibility"><option value="private">${t('Only me')}</option><option value="members">${t('Signed-in members')}</option><option value="public">${t('Everyone')}</option></select></label>
+      <button class="button" type="submit">${t('Save profile')}</button>
     </form>
   </div>`),
   '/partnerships': comingSoon,
   '/invite': comingSoon,
-  '/direct-messages': () => section(`<div class="narrow" data-direct-messages>${title('Member messages','Private conversations with other StayInKo members.')}<output aria-live="polite">Loading…</output></div>`),
+  '/direct-messages': () => section(`<div class="narrow" data-direct-messages>${title(t('Member messages'),t('Private conversations with other StayInKo members.'))}<output aria-live="polite">${t('Loading…')}</output></div>`),
   '/install': () => section(`<div class="narrow" data-pwa-install data-installed-text="${t('StayInKo is installed.')}" data-cancelled-text="${t('Installation was cancelled.')}" data-failed-text="${t('Could not open the install prompt. Use your browser menu to install.')}">
     ${title(t('Install StayInKo'),t('Add StayInKo to your home screen for quicker access.'))}
     <button class="button" type="button" hidden>${t('Install StayInKo')}</button>
@@ -1337,14 +1337,14 @@ const routes = {
   </div>`),
   '/meetups': comingSoon,
   '/challenges': comingSoon,
-  '/': homePage, '/arrival-guide':arrivalGuide, '/alerts':()=>section(`<div class="narrow" data-member-alerts>${title('Notifications','Messages and community activity.')}<output aria-live="polite">Loading…</output></div>`), '/my':myPage, '/discover': discover, '/messages': () => section(`<div class="narrow" data-listing-messages>${title('Messages','Private conversations about housing listings.')}<p><a href="/direct-messages/">Member messages</a></p><p class="safety-notice">${t('Keep contact in in-app messages. Never send a deposit or advance payment before seeing the room and signing a contract.')}</p><output aria-live="polite">Loading…</output></div>`), '/concierge': comingSoon, '/community': communityPage,
+  '/': homePage, '/arrival-guide':arrivalGuide, '/alerts':()=>section(`<div class="narrow" data-member-alerts>${title(t('Notifications'),t('Messages and community activity.'))}<output aria-live="polite">${t('Loading…')}</output></div>`), '/my':myPage, '/discover': discover, '/messages': () => section(`<div class="narrow" data-listing-messages>${title(t('Messages'),t('Private conversations about housing listings.'))}<p><a href="/direct-messages/">${t('Member messages')}</a></p><p class="safety-notice">${t('Keep contact in in-app messages. Never send a deposit or advance payment before seeing the room and signing a contract.')}</p><output aria-live="polite">${t('Loading…')}</output></div>`), '/concierge': comingSoon, '/community': communityPage,
   '/host': host, '/host/properties/new': newProperty, '/property': property, '/reservations': comingSoon,
   '/mypage': myPage, '/login': () => account(false), '/signup': () => account(true),
 
   '/operator/login':operatorLoginPage,
   '/operator': () => section(`<div class="operator-shell" lang="ko" data-help-operator>${title('운영 대시보드', 'StayInKo 운영 업무를 확인하고 처리합니다.')}<output aria-live="polite">연결 확인 중…</output></div>`),
-  '/privacy': () => section(title('Privacy Policy',t('StayInKo stores your account email, profile, posts, messages, saved posts and notifications so the service can work. Published posts are visible to visitors; messages are visible only to their participants.')) + `<p>${t('Room evidence documents are private: only you and authorized operators can view them, and they are never shown publicly. We keep your evidence document until you delete your account or ask us to delete it, and delete it then. The review record (who checked it, when, and the result) may be kept after the file is deleted.')}</p><p>${t('Drafts you write are saved only in this browser for up to 7 days so you can restore them; photos and evidence documents are never saved in drafts.')} ${t('Operators can review reported content and its submitted reason to enforce community rules. If you delete your account, an operator deletes your account and your room post evidence documents.')}</p>`),
-  '/terms': () => section(title('Terms of Service',t('StayInKo is a community for people newly arriving in Korea. In this version StayInKo does not collect payments, and there is no payment protection.')) + `<p>${t('Anyone may post a room, but the poster must attach evidence such as a lease or business registration, and the poster is responsible if the listing is false or misleading. An evidence-checked badge means an operator checked the document; it is not a guarantee of the room or the contract.')}</p><p>${t('Never send a deposit or advance payment before seeing the room and signing a contract. Keep contact in in-app messages, do not share contact details publicly, and report or block anyone who asks for advance payment. Operators may hide reported content and restrict accounts that break these rules.')}</p><p>${t('Help is provided by community members, not professionals, unless a qualification is shown. For visa, legal or medical matters, check with a qualified professional.')}</p>`),
+  '/privacy': () => section(title(t('Privacy Policy'),t('StayInKo stores your account email, profile, posts, messages, saved posts and notifications so the service can work. Published posts are visible to visitors; messages are visible only to their participants.')) + `<p>${t('Room evidence documents are private: only you and authorized operators can view them, and they are never shown publicly. We keep your evidence document until you delete your account or ask us to delete it, and delete it then. The review record (who checked it, when, and the result) may be kept after the file is deleted.')}</p><p>${t('Drafts you write are saved only in this browser for up to 7 days so you can restore them; photos and evidence documents are never saved in drafts.')} ${t('Operators can review reported content and its submitted reason to enforce community rules. If you delete your account, an operator deletes your account and your room post evidence documents.')}</p>`),
+  '/terms': () => section(title(t('Terms of Service'),t('StayInKo is a community for people newly arriving in Korea. In this version StayInKo does not collect payments, and there is no payment protection.')) + `<p>${t('Anyone may post a room, but the poster must attach evidence such as a lease or business registration, and the poster is responsible if the listing is false or misleading. An evidence-checked badge means an operator checked the document; it is not a guarantee of the room or the contract.')}</p><p>${t('Never send a deposit or advance payment before seeing the room and signing a contract. Keep contact in in-app messages, do not share contact details publicly, and report or block anyone who asks for advance payment. Operators may hide reported content and restrict accounts that break these rules.')}</p><p>${t('Help is provided by community members, not professionals, unless a qualification is shown. For visa, legal or medical matters, check with a qualified professional.')}</p>`),
 };
 
 function updateShareMeta() {
@@ -1462,15 +1462,15 @@ if ((alertPage || alertPreview) && !(path === '/operator' && params.get('demo')=
   if (alertPreview) module.mountAlertPreview(alertPreview);
   if (alertPage) return module.mountAlerts(alertPage);
 }).catch(() => {
-  if (alertPage) alertPage.querySelector('output').textContent = 'Notifications are temporarily unavailable.';
+  if (alertPage) alertPage.querySelector('output').textContent = t('Notifications are temporarily unavailable.');
 });
 const directMessages = content.querySelector('[data-direct-messages]');
 if (directMessages) import('/direct-messages.js').then(module=>module.mountDirectMessages(directMessages)).catch(()=>{
-  directMessages.querySelector('output').textContent = 'Member messages are temporarily unavailable.';
+  directMessages.querySelector('output').textContent = t('Member messages are temporarily unavailable.');
 });
 const messages = content.querySelector('[data-listing-messages]');
 if (messages) import('/listing-messages.js').then(module => module.mountListingMessages(messages,params)).catch(() => {
-  messages.querySelector('output').textContent = 'Messages could not load. Refresh to try again.';
+  messages.querySelector('output').textContent = t('Messages could not load. Refresh to try again.');
 });
 
 const statusPage = content.querySelector('[data-help-status]');
@@ -1483,7 +1483,7 @@ if (myReviews) import('/help-reviews.js').then(module => module.mountMyReviews(m
 });
 const memberProfile = content.querySelector('[data-member-profile]');
 if (memberProfile) import('/member-profile.js').then(module => module.mountMemberProfile(memberProfile)).catch(() => {
-  memberProfile.querySelector('output').textContent = 'Could not load your profile. Reload to try again.';
+  memberProfile.querySelector('output').textContent = t('Could not load your profile. Reload to try again.');
 });
 const meetups = content.querySelector('[data-meetups]');
 if (meetups) import('/meetups.js').then(module=>module.mountMeetups(meetups,language)).catch(()=>{
@@ -1495,7 +1495,7 @@ if (challenges) import('/challenges.js').then(module => module.mountChallenges(c
 });
 const accountDeletion = content.querySelector('[data-account-deletion]');
 if (accountDeletion) import('/account-deletion.js').then(module => module.mountAccountDeletion(accountDeletion)).catch(() => {
-  accountDeletion.querySelector('output').textContent = 'Account settings could not load.';
+  accountDeletion.querySelector('output').textContent = t('Account settings could not load.');
 });
 const partnerships = content.querySelector('[data-partnerships]');
 if (partnerships) import('/brand-partnerships.js').then(module=>module.mountBrandPartnerships(partnerships,language)).catch(()=>{
@@ -1688,7 +1688,7 @@ content.addEventListener('submit', async event => {
           const region = entry.region?.trim();
           const area = entry.area?.trim() || '';
           if (!topics.includes(entry.topic) || !region || region.length > 80 || area.length > 80) {
-            event.target.querySelector('output').textContent = 'Choose a category and enter a city or region.';
+            event.target.querySelector('output').textContent = t('Choose a category and enter a city or region.');
             return;
           }
           Object.assign(fields, {category:board === 'help' ? helpCategory : housingCategory,topic:entry.topic,region,area});
@@ -1696,7 +1696,7 @@ content.addEventListener('submit', async event => {
         if (entry.recommendation) {
           const recommendation = recommendedUrl(entry.recommendation);
           if (!recommendation) {
-            event.target.querySelector('output').textContent = 'Use a link that starts with https:// or http://.';
+            event.target.querySelector('output').textContent = t('Use a link that starts with https:// or http://.');
             return;
           }
           fields.recommendation = recommendation;
@@ -1778,7 +1778,7 @@ content.addEventListener('submit', async event => {
         }
       }
     } catch {
-      event.target.querySelector('output').textContent = 'This browser could not save your changes.';
+      event.target.querySelector('output').textContent = t('This browser could not save your changes.');
       return;
     }
     if (mode === 'posts') {
@@ -1804,7 +1804,7 @@ content.addEventListener('submit', async event => {
       const inquiries = read('stayinko-stay-inquiries');
         if (!inquiryStages.some(([stage]) => stage === entry.stage) ||
             !inquiries.some(item => item.id === form.dataset.id)) {
-          status.textContent = 'This inquiry stage could not be updated.';
+          status.textContent = t('This inquiry stage could not be updated.');
           return;
         }
         save('stayinko-stay-inquiries', inquiries.map(item => item.id === form.dataset.id
@@ -1812,7 +1812,7 @@ content.addEventListener('submit', async event => {
         render();
 
     } catch {
-      status.textContent = 'This browser could not save the inquiry.';
+      status.textContent = t('This browser could not save the inquiry.');
     }
     return;
   }
@@ -1822,7 +1822,7 @@ content.addEventListener('submit', async event => {
     const button = form.querySelector('button');
     if (button.disabled) { releaseSubmit(form); return; }
     button.disabled = true;
-    form.querySelector('output').textContent = 'Saving listing…';
+    form.querySelector('output').textContent = t('Saving listing…');
     try {
       const {saveListing} = await import('/listing-data.js');
       await saveListing(form,entry,ownListings.find(item=>item.id===form.dataset.id)?.photo_paths);
@@ -1839,7 +1839,7 @@ content.addEventListener('submit', async event => {
   entry.id = crypto.randomUUID();
   save(key, [...read(key), entry]);
   event.target.reset();
-  event.target.querySelector('output').textContent = 'Request saved on this device.';
+  event.target.querySelector('output').textContent = t('Request saved on this device.');
 });
 
 async function requireCommunityAccount() {
@@ -1903,7 +1903,7 @@ content.addEventListener('click', async event => {
       const {reportContent} = await import('/content-reports.js');
       await reportContent(report.dataset.reportKind,report.dataset.reportId);
     } catch {
-      window.alert('Reporting is temporarily unavailable.');
+      window.alert(t('Reporting is temporarily unavailable.'));
     } finally {
       report.disabled = false;
     }
@@ -2114,7 +2114,7 @@ content.addEventListener('click', async event => {
           location.assign(path);
         } catch {
           postControl.disabled = false;
-          window.alert('Could not delete this post. Please try again.');
+          window.alert(t('Could not delete this post. Please try again.'));
         }
         return;
       }
