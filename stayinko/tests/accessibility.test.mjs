@@ -58,3 +58,27 @@ test('header popover buttons announce a popup', async () => {
     assert.match(html, /class="skip-link" href="#content"/);
   }
 });
+
+test('form control borders and placeholder meet contrast floors', async () => {
+  const css = await read('dist/style.css');
+  // --control-border #5B7DB1: 흰 배경 4.19:1, 연파랑 배경 3.79:1 (비텍스트 3:1 이상)
+  assert.match(css, /--control-border:#5B7DB1/);
+  assert.match(css, /\.form input,\.form select,\.form textarea[^{]*\{[^}]*border:1px solid var\(--control-border\)/);
+  assert.match(css, /::placeholder\{color:var\(--muted\);opacity:1\}/);
+  assert.match(css, /\.operator-top \.button\{min-height:44px/);
+  assert.match(css, /\.community-photo-card \.post-icon\{width:44px;height:44px;min-width:44px;min-height:44px/);
+  assert.ok(!/font-size:\.5[0-9]rem|font-size:\.6[0-4]rem/.test(css));
+});
+
+test('route titles and load-more focus are announced', async () => {
+  const app = await read('dist/app.js');
+  const language = await read('dist/language.js');
+  assert.match(app, /const routeTitles = \{/);
+  assert.match(app, /document\.title = routeTitle \? `\$\{t\(routeTitle\)\} · StayInKo`/);
+  assert.match(app, /function restoreLoadMoreFocus\(kind\)/);
+  assert.match(app, /status\.setAttribute\('role','status'\)/);
+  assert.ok((app.match(/restoreLoadMoreFocus\(kind\)/g) || []).length >= 5);
+  for (const phrase of ['No more posts to load.', 'Operator dashboard', 'Room details']) {
+    assert.ok(language.includes(`'${phrase}':`), phrase);
+  }
+});

@@ -804,7 +804,7 @@ const korean = {
   "Received. An operator has yet to accept your request.":"요청을 받았습니다. 담당자 수락을 기다리는 중입니다.",
   "Accepted. Your request is being handled.":"수락됐습니다. 담당자가 처리하고 있습니다.",
   "Completed. The operator has marked this request complete.":"담당자가 요청 처리를 완료했습니다.",
-  'Load older messages':'이전 메시지 보기','Load more':'더보기','Could not load more. Try again.':'더 불러오지 못했어요. 다시 시도해 주세요.','Group chat messages':'그룹 채팅 메시지',
+  'Load older messages':'이전 메시지 보기','Load more':'더보기','No more posts to load.':'더 불러올 글이 없습니다.','Operator dashboard':'운영 대시보드','Arrival guide':'도착 안내','Discover':'둘러보기','Host':'호스트','Room details':'방 상세','Could not load more. Try again.':'더 불러오지 못했어요. 다시 시도해 주세요.','Group chat messages':'그룹 채팅 메시지',
   'Message':'메시지','Send message':'메시지 보내기','Group chat':'그룹 채팅','Member':'회원',
   'Loading messages…':'메시지를 불러오는 중…','No messages yet.':'아직 메시지가 없습니다.',
   'Could not load messages. Reopen the chat to try again.':'메시지를 불러오지 못했습니다. 채팅을 다시 열어 주세요.',
