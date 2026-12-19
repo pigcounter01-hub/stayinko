@@ -371,8 +371,12 @@ export async function mountMemberProfile(container) {
       values.interests = fields.getAll('interests');
       const photo = fields.get('photo');
       if (photo?.name) {
-        if (!['image/jpeg','image/png','image/webp'].includes(photo.type) || !photo.size || photo.size > 12 * 1024 * 1024) {
-          status.textContent = t('Choose a JPG, PNG or WebP file up to 12 MB.');
+        if (!['image/jpeg','image/png','image/webp'].includes(photo.type) || !photo.size) {
+          status.textContent = t('That photo format is not supported. Choose a JPG, PNG or WebP file. Your current photo was kept.');
+          return;
+        }
+        if (photo.size > 12 * 1024 * 1024) {
+          status.textContent = t('That photo is too large. Choose a file up to 12 MB. Your current photo was kept.');
           return;
         }
         const path = session.user.id+'/'+crypto.randomUUID();
@@ -409,7 +413,9 @@ export async function mountMemberProfile(container) {
       addShareControl(reader,status,values.nickname,values.visibility);
       showSaved(values.nickname);
     } catch {
-      status.textContent = t('Could not save your profile. Please try again.');
+      status.textContent = navigator.onLine === false
+        ? t('You are offline. Nothing was saved. Reconnect and try again.')
+        : t('Could not save your profile. Please try again.');
     } finally {
       if (uploaded) await bucket.remove([uploaded]).catch(()=>{});
       button.disabled = false;

@@ -19,14 +19,7 @@ export async function mountDirectMessages(container) {
   if (auth?.error) throw auth.error;
   const user = auth?.data.session?.user;
   if (!user) {
-    const login = element('a',t('Log in'));
-    login.href = '/login/';
-    login.className = 'button';
-    const signup = element('a',t('Create account'));
-    signup.href = '/signup/';
-    signup.className = 'button outline';
-    status.textContent = t('Log in to see your messages.');
-    container.append(login,' ',signup);
+    location.replace('/login/');
     return;
   }
 

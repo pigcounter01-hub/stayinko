@@ -2428,3 +2428,11 @@ if (['/login', '/signup', '/mypage', '/my', '/operator/login'].includes(path)) {
     if (status) status.textContent = t('Account service could not load. Please try again later.');
   });
 }
+
+// 로그아웃 후 뒤로 가기로 보호 화면이 캐시에서 되살아나면 새로 불러와
+// 로그인 화면으로 보내지게 한다.
+if (['/alerts','/messages','/direct-messages','/my','/mypage','/profile'].includes(path)) {
+  window.addEventListener('pageshow', event => {
+    if (event.persisted) location.reload();
+  });
+}
