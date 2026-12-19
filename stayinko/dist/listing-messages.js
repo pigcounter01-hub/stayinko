@@ -3,6 +3,7 @@ import {markConversationRead} from './unread-badges.js';
 import {interfaceLanguage,phrase} from './language.js';
 import {blockedContentMessage,blockedPublicContent} from './community-layout.js';
 import {spamGuardMessage} from './connection-status.js';
+import {withBase} from './base-path.js';
 
 const t = text => phrase(text,interfaceLanguage());
 
@@ -21,7 +22,7 @@ export async function mountListingMessages(container, params) {
   if (error) throw error;
   const user = data.session?.user;
   if (!user) {
-    location.replace('/login/?next='+encodeURIComponent(location.pathname+location.search+location.hash));
+    location.replace(withBase('/login/?next=')+encodeURIComponent(location.pathname+location.search+location.hash));
     return;
   }
   const listing = params.get('listing');
@@ -36,7 +37,7 @@ export async function mountListingMessages(container, params) {
       try {
         const {data,error} = await client.rpc('start_listing_conversation',{p_listing:listing});
         if (error || !data) throw error || new Error('Conversation unavailable');
-        location.replace('/messages/?thread='+encodeURIComponent(data));
+        location.replace(withBase('/messages/?thread=')+encodeURIComponent(data));
       } catch {
         status.textContent = t('You can only message the host of a published listing that you do not own.');
         start.disabled = false;

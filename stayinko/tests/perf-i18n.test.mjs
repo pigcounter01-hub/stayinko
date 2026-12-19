@@ -12,9 +12,9 @@ test('composer-only modules stay out of the first load', async () => {
   assert.doesNotMatch(app, /^import .*room-photo-editor/m);
   assert.doesNotMatch(app, /^import .*composer-drafts/m);
   assert.doesNotMatch(app, /^import .*pwa-install/m);
-  assert.match(app, /import\('\/room-photo-editor\.js'\)/);
-  assert.match(app, /import\('\/composer-drafts\.js'\)/);
-  assert.match(app, /import\('\/pwa-install\.js'\)/);
+  assert.match(app, /import\('\.\/room-photo-editor\.js'\)/);
+  assert.match(app, /import\('\.\/composer-drafts\.js'\)/);
+  assert.match(app, /import\('\.\/pwa-install\.js'\)/);
   // 늦게 붙은 모듈이 사라진 폼을 건드리지 않는다.
   assert.match(app, /form\.isConnected\) module\.mountRoomPhotoEditor/);
   assert.match(app, /form\.isConnected\) form\.composerDraft = module\.mountComposerDraft/);

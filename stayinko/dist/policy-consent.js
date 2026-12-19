@@ -1,5 +1,6 @@
 import {acceptCurrentPolicy,createDataClient,needsPolicyConsent} from './auth.js';
 import {phrase} from './language.js';
+import {stripBase,withBase} from './base-path.js';
 
 // 약관 버전이 바뀐 뒤 로그인하면 재동의 화면을 띄운다. 동의 기록은
 // accepted_policy_version·accepted_policy_at 메타데이터에 남는다.
@@ -8,7 +9,7 @@ const skipPaths = ['/terms','/privacy','/login','/signup'];
 
 export async function mountPolicyConsent(language) {
   const t = text => phrase(text,language);
-  const path = location.pathname.replace(/\/$/,'') || '/';
+  const path = stripBase(location.pathname).replace(/\/$/,'') || '/';
   if (skipPaths.includes(path) || path.startsWith('/operator')) return;
   let client;
   try {
@@ -70,7 +71,7 @@ export async function mountPolicyConsent(language) {
   logout.addEventListener('click',async ()=>{
     agree.disabled = logout.disabled = true;
     try { await client.auth.signOut({scope:'local'}); } catch { /* 이동은 막지 않는다. */ }
-    location.assign('/login/');
+    location.assign(withBase('/login/'));
   });
   document.body.append(dialog);
   dialog.showModal();

@@ -5,17 +5,20 @@ import {friendlyError,guardSubmit,mountConnectionBanner,releaseSubmit} from './c
 import {applyRoomFiltersToParams,hasRoomFilters,matchesListingRoomFilters,matchesRoomFilters,parseRoomFilters,roomFilterCount,roomFilterKey,roomRentValue,sortRoomCards} from './room-filters.js';
 import {applyHelpFiltersToParams,hasHelpFilters,helpFilterCount,helpFilterKey,helpKindForCategory,helpPriceValue,helpServiceValuesByKind,matchesHelpFilters,parseHelpFilters,sortHelpCards} from './help-filters.js';
 import {applyCommunityFiltersToParams,communityCategoryByKind,communityFilterCategories,communityFilterCount,communityFilterKey,communityKindByCategory,hasCommunityFilters,matchesCommunityFilters,parseCommunityFilters,sortCommunityCards} from './community-filters.js';
+import {installBasePath,stripBase,withBase} from './base-path.js';
+
+installBasePath();
 
 const content = document.querySelector('#content');
 let params = new URLSearchParams(location.search);
-const path = location.pathname.replace(/\/$/, '') || '/';
+const path = stripBase(location.pathname).replace(/\/$/, '') || '/';
 // 옛 별칭 경로는 커뮤니티 게시판으로 보낸다 (AGENTS.md 아키텍처 결정 1).
 const aliasPaths = {'/help':'/community/?cat=help-wanted','/housing':'/community/?cat=housing','/write':'/community/?compose=1','/search':'/community/'};
 if (aliasPaths[path]) {
   const target = new URL(aliasPaths[path], location.origin);
   for (const [key,value] of params) if (!target.searchParams.has(key)) target.searchParams.set(key,value);
   if (path === '/search' && params.get('keyword')) target.searchParams.set('keyword',params.get('keyword'));
-  location.replace(target.pathname + target.search);
+  location.replace(withBase(target.pathname) + target.search);
 }
 
 const language = path.startsWith('/operator') ? 'ko' : interfaceLanguage();
@@ -595,7 +598,7 @@ const roomTypes = {studio:'Independent Space',coliving:'Coliving',women_only:'Fe
 function mountActiveRoomEditor() {
   const form = content.querySelector('#post-editor [data-post-kind="room"]');
   // 사진 편집기는 방 글 편집을 열 때만 받는다(첫 화면 로딩에서 제외).
-  if (form) import('/room-photo-editor.js')
+  if (form) import('./room-photo-editor.js')
     .then(module=>{ if (form.isConnected) module.mountRoomPhotoEditor(form,posts().find(post=>post.id===form.dataset.id),t); })
     .catch(()=>{});
 }
@@ -604,7 +607,7 @@ function mountActiveRoomEditor() {
 function mountComposerDraftForm(form) {
   if (!form) return;
   // 임시저장 모듈은 글쓰기를 열 때만 받는다(첫 화면 로딩에서 제외).
-  import('/composer-drafts.js')
+  import('./composer-drafts.js')
     .then(module=>{ if (form.isConnected) form.composerDraft = module.mountComposerDraft(form,{owner:module.draftOwner(currentUserId),t,language}); })
     .catch(()=>{});
 }
@@ -928,9 +931,9 @@ function renderCommunityFeed() {
             helpKind ? helpFilters : null, communityFilterActive ? communityFilters : null))
     + (feedHasMore ? loadMoreButton('community') : '');
   const media = [...feed.querySelectorAll('[data-media-id]')];
-  if (media.length) import('/post-media.js').then(module=>module.showMedia(media));
+  if (media.length) import('./post-media.js').then(module=>module.showMedia(media));
   const reviewBoxes = [...feed.querySelectorAll('[data-help-reviews]')];
-  if (reviewBoxes.length) import('/help-reviews.js').then(module=>{
+  if (reviewBoxes.length) import('./help-reviews.js').then(module=>{
     for (const box of reviewBoxes) void module.mountHelpReviews(box);
   }).catch(()=>{});
 }
@@ -956,7 +959,7 @@ async function refreshCommunitySearch() {
       || (!needListings && communitySearchRows?.term===term && communitySearchRows.category===category
         && (communitySearchRows.filterKey || '') === filterKey)) return;
   const [{loadSharedPosts,loadRoomPosts,loadHelpPosts,loadCommunityPosts},{loadListings}] = await Promise.all([
-    import('/community-data.js'),import('/listing-data.js'),
+    import('./community-data.js'),import('./listing-data.js'),
   ]);
   const [postsResult,listingsResult] = await Promise.allSettled([
     roomFilterActive ? loadRoomPosts(roomFilters,term)
@@ -984,7 +987,7 @@ async function refreshCommunitySearch() {
 function changeCommunityFilters(update) {
   for (const key of ['post','listing','edit','quote','compose']) params.delete(key);
   update(params);
-  history.pushState(null,'','/community/'+(params.size ? '?'+params : ''));
+  history.pushState(null,'',withBase('/community/')+(params.size ? '?'+params : ''));
   renderCommunityFeed();
   void refreshCommunitySearch();
 }
@@ -1400,12 +1403,12 @@ function render() {
     return;
   }
   const media = [...content.querySelectorAll('[data-media-id]')];
-  if (media.length) import('/post-media.js').then(module => module.showMedia(media));
+  if (media.length) import('./post-media.js').then(module => module.showMedia(media));
 }
 const loadCommunity = async () => {
   if (!['/', '/community', '/my', '/mypage'].includes(path)) return;
   try {
-    const {loadSharedPosts} = await import('/community-data.js');
+    const {loadSharedPosts} = await import('./community-data.js');
     const mode = homeFeedMode();
     if (path === '/my' || path === '/mypage') {
       const [own,saved] = await Promise.allSettled([loadSharedPosts('mine'),loadSharedPosts('saved')]);
@@ -1444,7 +1447,7 @@ const loadHousing = async () => {
   if (path === '/community' && !params.get('listing')
       && !['all','housing'].includes(normalizeCommunityCategory(params.get('cat')))) return;
   try {
-    const {loadListings} = await import('/listing-data.js');
+    const {loadListings} = await import('./listing-data.js');
     const id = path === '/property' ? params.get('id') || '' : path === '/host/properties/new' ? params.get('edit') : path === '/community' ? params.get('listing') : null;
     const items = await loadListings({owner:hostPage,id});
     if (hostPage) ownListings = items;
@@ -1463,7 +1466,7 @@ async function checkSignedIn() {
   }
   if (!['/','/community','/my','/mypage'].includes(path)) return;
   try {
-    const {createDataClient} = await import('/auth.js');
+    const {createDataClient} = await import('./auth.js');
     const client = await createDataClient();
     if (!client) return;
     const {data,error} = await client.auth.getSession();
@@ -1482,14 +1485,14 @@ async function checkSignedIn() {
 await Promise.all([loadCommunity(),loadHousing(),checkSignedIn()]);
 render();
 const installPage = content.querySelector('[data-pwa-install]');
-if (installPage) import('/pwa-install.js').then(module=>module.mountPwaInstall(installPage)).catch(()=>{});
+if (installPage) import('./pwa-install.js').then(module=>module.mountPwaInstall(installPage)).catch(()=>{});
 const siteNotice = content.querySelector('[data-site-notice]');
-if (siteNotice) import('/site-notice.js').then(module=>module.mountSiteNotice(siteNotice,language)).catch(()=>siteNotice.remove());
+if (siteNotice) import('./site-notice.js').then(module=>module.mountSiteNotice(siteNotice,language)).catch(()=>siteNotice.remove());
 if (!path.startsWith('/operator')) {
-  import('/policy-consent.js').then(module=>module.mountPolicyConsent(language)).catch(()=>{});
+  import('./policy-consent.js').then(module=>module.mountPolicyConsent(language)).catch(()=>{});
 }
 const explore = content.querySelector('[data-explore-search]');
-if (explore) import('/explore-search.js').then(module=>module.mountExploreSearch(explore,language)).catch(()=>{
+if (explore) import('./explore-search.js').then(module=>module.mountExploreSearch(explore,language)).catch(()=>{
   explore.querySelector('[data-explore-status]').textContent = t('Search is unavailable. Refresh to try again.');
 });
 // 배지와 알림 미리보기는 첫 화면 내용보다 급하지 않다. 브라우저가 한가할
@@ -1497,7 +1500,7 @@ if (explore) import('/explore-search.js').then(module=>module.mountExploreSearch
 // 먼저 열면 그때 바로 불러온다.
 const whenIdle = callback => 'requestIdleCallback' in window
   ? requestIdleCallback(callback,{timeout:2000}) : setTimeout(callback,500);
-whenIdle(() => import('/unread-badges.js').then(module=>module.mountUnreadBadges()).catch(()=>{}));
+whenIdle(() => import('./unread-badges.js').then(module=>module.mountUnreadBadges()).catch(()=>{}));
 const alertPage = content.querySelector('[data-member-alerts]');
 const alertPreview = document.querySelector('#notifications-panel');
 if ((alertPage || alertPreview) && !(path === '/operator' && params.get('demo')==='1')) {
@@ -1505,7 +1508,7 @@ if ((alertPage || alertPreview) && !(path === '/operator' && params.get('demo')=
   const loadAlerts = () => {
     if (alertsLoading) return;
     alertsLoading = true;
-    import('/member-alerts.js').then(module => {
+    import('./member-alerts.js').then(module => {
       if (alertPreview) module.mountAlertPreview(alertPreview);
       if (alertPage) return module.mountAlerts(alertPage);
     }).catch(() => {
@@ -1519,32 +1522,32 @@ if ((alertPage || alertPreview) && !(path === '/operator' && params.get('demo')=
   }
 }
 const directMessages = content.querySelector('[data-direct-messages]');
-if (directMessages) import('/direct-messages.js').then(module=>module.mountDirectMessages(directMessages)).catch(()=>{
+if (directMessages) import('./direct-messages.js').then(module=>module.mountDirectMessages(directMessages)).catch(()=>{
   directMessages.querySelector('output').textContent = t('Member messages are temporarily unavailable.');
 });
 const messages = content.querySelector('[data-listing-messages]');
-if (messages) import('/listing-messages.js').then(module => module.mountListingMessages(messages,params)).catch(() => {
+if (messages) import('./listing-messages.js').then(module => module.mountListingMessages(messages,params)).catch(() => {
   messages.querySelector('output').textContent = t('Messages could not load. Refresh to try again.');
 });
 
 const myReviews = content.querySelector('[data-my-reviews]');
-if (myReviews) import('/help-reviews.js').then(module => module.mountMyReviews(myReviews)).catch(() => {
+if (myReviews) import('./help-reviews.js').then(module => module.mountMyReviews(myReviews)).catch(() => {
   myReviews.querySelector('output').textContent = t('Reviews are unavailable right now.');
 });
 const memberProfile = content.querySelector('[data-member-profile]');
-if (memberProfile) import('/member-profile.js').then(module => module.mountMemberProfile(memberProfile)).catch(() => {
+if (memberProfile) import('./member-profile.js').then(module => module.mountMemberProfile(memberProfile)).catch(() => {
   memberProfile.querySelector('output').textContent = t('Could not load your profile. Reload to try again.');
 });
 const dataExport = content.querySelector('[data-data-export]');
-if (dataExport) import('/data-export.js').then(module => module.mountDataExport(dataExport)).catch(() => {
+if (dataExport) import('./data-export.js').then(module => module.mountDataExport(dataExport)).catch(() => {
   dataExport.querySelector('output').textContent = t('Could not prepare your data file. Please try again.');
 });
 const accountDeletion = content.querySelector('[data-account-deletion]');
-if (accountDeletion) import('/account-deletion.js').then(module => module.mountAccountDeletion(accountDeletion)).catch(() => {
+if (accountDeletion) import('./account-deletion.js').then(module => module.mountAccountDeletion(accountDeletion)).catch(() => {
   accountDeletion.querySelector('output').textContent = t('Account settings could not load.');
 });
 const operator = content.querySelector('[data-help-operator]');
-if (operator) import('/help-operator.js').then(module => module.mountOperator(operator)).catch(() => {
+if (operator) import('./help-operator.js').then(module => module.mountOperator(operator)).catch(() => {
   operator.querySelector('output').textContent = '운영 서버에 연결하지 못했습니다.';
 });
 
@@ -1612,7 +1615,7 @@ content.addEventListener('submit', async event => {
           if (button.disabled) return;
           button.disabled = true;
           try {
-            const {addSharedReply} = await import('/community-data.js');
+            const {addSharedReply} = await import('./community-data.js');
             await addSharedReply(post.id,body,form.dataset.parentReply ?? null);
             form.reset();
             form.querySelector('output').textContent = t('Reply published.');
@@ -1760,7 +1763,7 @@ content.addEventListener('submit', async event => {
           if (button.disabled) return;
           button.disabled = true;
           try {
-            const {communityConnection,writeSharedPost} = await import('/community-data.js');
+            const {communityConnection,writeSharedPost} = await import('./community-data.js');
             const remote = await communityConnection();
             if (remote && !remote.user) {
               const login = document.createElement('a');
@@ -1775,8 +1778,8 @@ content.addEventListener('submit', async event => {
             }
             await writeSharedPost(remote,fields,files,original,replaceAttachments,attachmentPlan);
             form.composerDraft?.clear();
-            location.assign(path === '/community' ? '/community/?cat='+
-              (postTypes[kind]?.group || communityPostKind(original || fields)[0]) : path);
+            location.assign(withBase(path === '/community' ? '/community/?cat='+
+              (postTypes[kind]?.group || communityPostKind(original || fields)[0]) : path));
             return;
           } catch (error) {
             form.querySelector('output').textContent = friendlyError(error,t,navigator.onLine);
@@ -1794,7 +1797,7 @@ content.addEventListener('submit', async event => {
           const existing = replaceAttachments ? [] : previousMedia;
           if (replaceAttachments) fields.media = [];
           if (files.length) {
-            mediaModule = await import('/post-media.js');
+            mediaModule = await import('./post-media.js');
             try {
               mediaModule.validateMedia(files, existing.length);
             } catch (error) {
@@ -1812,7 +1815,7 @@ content.addEventListener('submit', async event => {
           save('stayinko-posts', id ? current.map(post => post.id === id ? {...post, ...fields} : post)
             : [...current, {...fields, id:crypto.randomUUID(), createdAt:new Date().toISOString()}]);
           if (replaceAttachments && previousMedia.length) {
-            mediaModule ||= await import('/post-media.js');
+            mediaModule ||= await import('./post-media.js');
             await mediaModule.removeMedia(previousMedia).catch(()=>{});
           }
         } catch (error) {
@@ -1828,7 +1831,7 @@ content.addEventListener('submit', async event => {
     }
     if (mode === 'posts') {
       event.target.composerDraft?.clear();
-      location.assign(path === '/write' ? '/' : path);
+      location.assign(withBase(path === '/write' ? '/' : path));
     } else {
       render();
       const thread = document.getElementById(`thread-${id}`);
@@ -1875,9 +1878,9 @@ content.addEventListener('submit', async event => {
     button.disabled = true;
     form.querySelector('output').textContent = t('Saving listing…');
     try {
-      const {saveListing} = await import('/listing-data.js');
+      const {saveListing} = await import('./listing-data.js');
       await saveListing(form,entry,ownListings.find(item=>item.id===form.dataset.id)?.photo_paths);
-      location.assign('/host/');
+      location.assign(withBase('/host/'));
     } catch (error) {
       form.querySelector('output').textContent = friendlyError(error,t,navigator.onLine);
       button.disabled = false;
@@ -1895,12 +1898,12 @@ content.addEventListener('submit', async event => {
 
 async function requireCommunityAccount() {
   try {
-    const {communityConnection} = await import('/community-data.js');
+    const {communityConnection} = await import('./community-data.js');
     if ((await communityConnection())?.user) return true;
   } catch {
     // Continue to the account page so connection issues are visible there.
   }
-  location.assign('/login/?next='+encodeURIComponent(location.pathname+location.search+location.hash));
+  location.assign(withBase('/login/?next=')+encodeURIComponent(location.pathname+location.search+location.hash));
   return false;
 }
 
@@ -1952,7 +1955,7 @@ async function loadMoreList(kind,button) {
   button.textContent = t('Loading…');
   try {
     const {loadSharedPosts,loadRoomPosts,loadHelpPosts,loadCommunityPosts} =
-      await import('/community-data.js');
+      await import('./community-data.js');
     if (kind === 'mine' || kind === 'saved') {
       const rows = await loadSharedPosts(kind,null,'',null,{offset:myOffset[kind]});
       myOffset[kind] += 100;
@@ -2010,7 +2013,7 @@ async function loadMoreList(kind,button) {
       appendUnique(communitySearchRows.posts,rows);
     }
     if (communitySearchRows.listingsHasMore) {
-      const {loadListings} = await import('/listing-data.js');
+      const {loadListings} = await import('./listing-data.js');
       const more = await loadListings({keyword:term,offset:communitySearchRows.listingsOffset});
       communitySearchRows.listingsOffset += 100;
       communitySearchRows.listingsHasMore = Boolean(more.hasMore);
@@ -2043,7 +2046,7 @@ content.addEventListener('click', async event => {
     }
     report.disabled = true;
     try {
-      const {reportContent} = await import('/content-reports.js');
+      const {reportContent} = await import('./content-reports.js');
       await reportContent(report.dataset.reportKind,report.dataset.reportId);
     } catch {
       window.alert(t('Reporting is temporarily unavailable.'));
@@ -2132,7 +2135,7 @@ content.addEventListener('click', async event => {
   if (visibility) {
     visibility.disabled = true;
     try {
-      const {setListingPublished} = await import('/listing-data.js');
+      const {setListingPublished} = await import('./listing-data.js');
       await setListingPublished(visibility.dataset.listingVisibility, visibility.dataset.published !== 'true');
       location.reload();
     } catch (error) {
@@ -2172,7 +2175,7 @@ content.addEventListener('click', async event => {
         const status = postControl.closest('.post-card').querySelector('[data-reaction-status]');
         status.textContent = '';
         try {
-          const {setSharedLike} = await import('/community-data.js');
+          const {setSharedLike} = await import('./community-data.js');
           const result = await setSharedLike(id,!active);
           Object.assign(shared,result);
           postControl.setAttribute('aria-pressed',String(result.liked));
@@ -2194,7 +2197,7 @@ content.addEventListener('click', async event => {
         postControl.disabled = true;
         if (status) status.textContent = '';
         try {
-          const {setSharedBookmark} = await import('/community-data.js');
+          const {setSharedBookmark} = await import('./community-data.js');
           const next = !shared.bookmarked;
           await setSharedBookmark(id,next);
           shared.bookmarked = next;
@@ -2215,9 +2218,9 @@ content.addEventListener('click', async event => {
       if (!window.confirm(t('Confirm this room is still available at the same price and move-in date?'))) return;
       postControl.disabled = true;
       try {
-        const {reconfirmRoomPost} = await import('/community-data.js');
+        const {reconfirmRoomPost} = await import('./community-data.js');
         await reconfirmRoomPost(id);
-        location.assign(path);
+        location.assign(withBase(path));
       } catch {
         postControl.disabled = false;
         window.alert(t('Could not reconfirm this room post. Please try again.'));
@@ -2226,9 +2229,9 @@ content.addEventListener('click', async event => {
       if (!window.confirm(t('Delete your evidence document? This room post will become private and needs new evidence before it can be public again.'))) return;
       postControl.disabled = true;
       try {
-        const {deleteRoomPostEvidence} = await import('/community-data.js');
+        const {deleteRoomPostEvidence} = await import('./community-data.js');
         await deleteRoomPostEvidence(id);
-        location.assign(path);
+        location.assign(withBase(path));
       } catch {
         postControl.disabled = false;
         window.alert(t('Could not delete the evidence document. Please try again.'));
@@ -2240,9 +2243,9 @@ content.addEventListener('click', async event => {
         : 'Reopen this room post? It will appear in the list again.'))) return;
       postControl.disabled = true;
       try {
-        const {setRoomPostClosed} = await import('/community-data.js');
+        const {setRoomPostClosed} = await import('./community-data.js');
         await setRoomPostClosed(id,closing);
-        location.assign(path);
+        location.assign(withBase(path));
       } catch {
         postControl.disabled = false;
         window.alert(t('Could not update this post. Please try again.'));
@@ -2252,9 +2255,9 @@ content.addEventListener('click', async event => {
       if (shared) {
         postControl.disabled = true;
         try {
-          const {deleteSharedPost} = await import('/community-data.js');
+          const {deleteSharedPost} = await import('./community-data.js');
           await deleteSharedPost(shared);
-          location.assign(path);
+          location.assign(withBase(path));
         } catch {
           postControl.disabled = false;
           window.alert(t('Could not delete this post. Please try again.'));
@@ -2265,10 +2268,10 @@ content.addEventListener('click', async event => {
       const media = all.find(post => post.id === id)?.media?.filter(file => file.id);
       save('stayinko-posts', all.filter(post => post.id !== id));
       if (media?.length) {
-        import('/post-media.js').then(module => module.removeMedia(media))
-          .catch(() => {}).finally(() => location.assign(path));
+        import('./post-media.js').then(module => module.removeMedia(media))
+          .catch(() => {}).finally(() => location.assign(withBase(path)));
       } else {
-        location.assign(path);
+        location.assign(withBase(path));
       }
     }
     return;
@@ -2317,7 +2320,7 @@ async function refreshSharedReplies(thread, before = null) {
   more.disabled = true;
   status.textContent = t('Loading replies…');
   try {
-    const {readReplyPage} = await import('/community-data.js');
+    const {readReplyPage} = await import('./community-data.js');
     const parent = thread.dataset.nestedReplies ?? null;
     const postId = thread.dataset.sharedReplies ?? thread.dataset.postId;
     const rows = await readReplyPage(postId,before,parent);
@@ -2366,7 +2369,7 @@ content.addEventListener('change', event => {
   if (event.target.matches('[data-saved-sort]')) {
     const next = new URLSearchParams(location.search);
     next.set('savedSort', event.target.value);
-    location.assign(path + '?' + next.toString() + '#my-saved');
+    location.assign(withBase(path) + '?' + next.toString() + '#my-saved');
     return;
   }
   const communityFilterForm = event.target.closest('[data-community-filters]');
@@ -2472,13 +2475,13 @@ document.addEventListener('click', event => {
 });
 
 if ('serviceWorker' in navigator) {
-  navigator.serviceWorker.register('/service-worker.js').catch(error=>{
+  navigator.serviceWorker.register(withBase('/service-worker.js')).catch(error=>{
     console.warn('Offline mode could not be enabled.',error);
   });
 }
 
 if (['/login', '/signup', '/mypage', '/my', '/operator/login'].includes(path)) {
-  import('/auth.js').then(({mountAccount}) => mountAccount(content,language)).catch(() => {
+  import('./auth.js').then(({mountAccount}) => mountAccount(content,language)).catch(() => {
     const status = content.querySelector('[data-auth]:not([hidden]) output');
     if (status) status.textContent = t('Account service could not load. Please try again later.');
   });

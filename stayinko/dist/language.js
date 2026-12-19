@@ -1,3 +1,4 @@
+import {withBase} from './base-path.js';
 const storageKey = 'stayinko-interface-language';
 const korean = {
   "Help finding a clinic or communicating during a visit":"병원 찾기나 진료 중 소통을 도와드립니다",
@@ -1164,7 +1165,7 @@ export function formatMeetupTime(timestamp,language) {
 // 가리키게 링크를 바꾼다. 설치 이름·설명은 설치 시점에 정해지므로, 이미 설치한
 // 앱의 이름은 언어를 바꿔도 브라우저가 갱신하지 않을 수 있다.
 export function manifestHref(language) {
-  return language==='ko' ? '/manifest.ko.webmanifest' : '/manifest.webmanifest';
+  return withBase(language==='ko' ? '/manifest.ko.webmanifest' : '/manifest.webmanifest');
 }
 
 export function applyManifestLanguage(language,root=document) {

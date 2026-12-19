@@ -18,7 +18,7 @@ test('가입·인증 체크리스트 문구와 약한 비밀번호 차단', asyn
 
 test('로그아웃 후 보호 화면은 로그인으로 이동', async () => {
   for (const name of ['member-alerts.js','direct-messages.js','listing-messages.js']) {
-    assert.match(await read(name),/location\.replace\('\/login\/\?next='\+encodeURIComponent\(location\.pathname/,name);
+    assert.match(await read(name),/location\.replace\(withBase\('\/login\/\?next='\)\+encodeURIComponent\(location\.pathname/,name);
   }
   assert.match(await read('app.js'),/pageshow[\s\S]*event\.persisted[\s\S]*location\.reload/);
 });

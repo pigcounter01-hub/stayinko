@@ -1,5 +1,6 @@
 import {monitoredFetch} from './server-errors.js';
 import {phrase} from './language.js';
+import {withBase} from './base-path.js';
 
 const confirmationPath = '/login/?confirmed=1';
 const socialCallback = '/login/?social=1';
@@ -65,7 +66,7 @@ export function safeReturnPath(next) {
   if (typeof next !== 'string' || !next.startsWith('/') || next.startsWith('//')) return null;
   // 백슬래시·제어문자는 브라우저가 // 로 정규화해 외부 도메인이 될 수 있다.
   if (/[\\\u0000-\u0020\u007f]/.test(next)) return null;
-  if (next.startsWith('/login')) return null;
+  if (next.startsWith('/login') || next.includes('/login/')) return null;
   return next;
 }
 
@@ -101,7 +102,7 @@ export function isPublicAuthConfiguration(project,key) {
 }
 
 export async function createDataClient({requireHelp = false} = {}) {
-  configPromise ||= fetch('/auth-config.json', {cache:'no-store',signal:AbortSignal.timeout(8000)})
+  configPromise ||= fetch(withBase('/auth-config.json'), {cache:'no-store',signal:AbortSignal.timeout(8000)})
     .then(response => {
       if (!response.ok) throw new Error('Authentication configuration could not load.');
       return response.json();
@@ -361,7 +362,7 @@ export async function mountAccount(container,language='en') {
           }
         }
         sessionStorage.removeItem(socialConsent);
-        location.replace('/mypage/');
+        location.replace(withBase('/mypage/'));
         return;
       }
       sessionStorage.removeItem(socialConsent);
@@ -413,7 +414,7 @@ export async function mountAccount(container,language='en') {
         } else if (notice) status.textContent = t(notice);
         else {
           const operatorLogin = operatorForm || (form.dataset.auth === 'login' && new URLSearchParams(location.search).get('next') === 'operator');
-          location.assign(operatorLogin ? '/operator/' : form.dataset.auth === 'logout' ? '/login/' : safeReturnPath(new URLSearchParams(location.search).get('next')) || '/mypage/');
+          location.assign(withBase(operatorLogin ? '/operator/' : form.dataset.auth === 'logout' ? '/login/' : safeReturnPath(new URLSearchParams(location.search).get('next')) || '/mypage/'));
         }
       } catch {
         status.textContent = operatorForm ? '연결이 끊겼습니다. 다시 시도해 주세요.' : t('The connection was interrupted. Please try again.');

@@ -3,6 +3,7 @@ import {interfaceLanguage,phrase} from './language.js';
 import {markConversationRead} from './unread-badges.js';
 import {friendlyError,OFFLINE_MESSAGE,spamGuardMessage} from './connection-status.js';
 import {blockedContentMessage,blockedPublicContent} from './community-layout.js';
+import {withBase} from './base-path.js';
 
 const t = text => phrase(text,interfaceLanguage());
 
@@ -19,7 +20,7 @@ export async function mountDirectMessages(container) {
   if (auth?.error) throw auth.error;
   const user = auth?.data.session?.user;
   if (!user) {
-    location.replace('/login/?next='+encodeURIComponent(location.pathname+location.search+location.hash));
+    location.replace(withBase('/login/?next=')+encodeURIComponent(location.pathname+location.search+location.hash));
     return;
   }
 

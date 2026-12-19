@@ -10,11 +10,11 @@ test('home share preview uses planning v2 copy and local OG image', async () => 
   assert.match(html, /name="viewport" content="width=device-width, initial-scale=1/);
   assert.match(html, /<title>StayInKo — Rooms, help and community for new arrivals in Seoul<\/title>/);
   assert.match(html, /property="og:site_name" content="StayInKo"/);
-  assert.match(html, /property="og:image" content="\/assets\/og-cover\.svg"/);
+  assert.match(html, /property="og:image" content="assets\/og-cover\.svg"/);
   assert.match(html, /property="og:image:width" content="1200"/);
   assert.match(html, /property="og:image:height" content="630"/);
   assert.match(html, /name="twitter:card" content="summary_large_image"/);
-  assert.match(html, /name="twitter:image" content="\/assets\/og-cover\.svg"/);
+  assert.match(html, /name="twitter:image" content="assets\/og-cover\.svg"/);
   assert.match(html, /evidence-checked rooms in Seoul/);
   // No guarantee wording in share copy.
   assert.doesNotMatch(html, /guaranteed|scam-free|verified rooms/i);

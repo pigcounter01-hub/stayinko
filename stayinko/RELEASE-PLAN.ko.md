@@ -1,16 +1,18 @@
 # StayInKo 출시 체크리스트
 
-기준: main PR #73 병합, 운영 Supabase 마이그레이션
+기준: main PR #74 병합, 운영 Supabase 마이그레이션
 20261213025000~071000 적용·검증 완료(041000 미적용·적용 금지),
-테스트 169개 통과, 출시 준비율 93% (2026-12-20).
+테스트 170개 통과, 출시 준비율 94% (2026-12-20).
 
-## 배포 연결 (아직 안 함)
+## 배포 연결 (GitHub Pages 준비 완료, 활성화 남음)
 
-1. 배포 방식 선택: 가장 간단하고 무료인 방법부터 비교한다
-   (GitHub Pages, Cloudflare Pages, Vercel). 무료 한도, 상업 이용 제한,
-   저장소 공개 여부, 사용자가 직접 할 단계를 먼저 확인한다.
-2. 루트 `stayinko/`, 출력 `dist/`, 빌드 명령 없음으로 연결한다.
-3. 배포 도메인을 Supabase Auth Site URL·Redirect URL에 등록한다.
+1. 배포 방식은 GitHub Pages로 정했다. 주소는
+   https://pigcounter01-hub.github.io/stayinko/ (하위 경로)이며,
+   `.github/workflows/pages.yml`이 main 푸시 때 `stayinko/dist`를
+   배포한다. 무료 사용을 위해 저장소 공개 전환이 필요하다.
+2. 저장소를 공개로 바꾸고 Settings → Pages에서 GitHub Actions를
+   배포 원본으로 활성화한 뒤 워크플로 성공을 확인한다.
+3. 배포 주소를 Supabase Auth Site URL·Redirect URL에 등록한다.
 4. 없는 바이너리 자산(워드마크·히어로·샘플 사진, OG PNG, PWA PNG 아이콘)을
    올리고 canonical/OG 절대 URL과 sitemap을 도메인 기준으로 바꾼다.
 

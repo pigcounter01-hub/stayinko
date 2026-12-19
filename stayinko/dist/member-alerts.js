@@ -2,6 +2,7 @@ import {alertBody,alertContext} from './alert-text.js';
 import {createDataClient} from './auth.js';
 import {interfaceLanguage,phrase} from './language.js';
 import {refreshUnreadBadges} from './unread-badges.js';
+import {withBase} from './base-path.js';
 
 const t = text => phrase(text,interfaceLanguage());
 
@@ -176,7 +177,7 @@ export async function mountAlerts(container) {
   const status = container.querySelector('output');
   const client = await getClient();
   if (!client) {
-    location.replace('/login/?next='+encodeURIComponent(location.pathname+location.search+location.hash));
+    location.replace(withBase('/login/?next=')+encodeURIComponent(location.pathname+location.search+location.hash));
     return;
   }
   const list = node('div','','notification-list');

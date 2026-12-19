@@ -1,4 +1,5 @@
 import {createDataClient} from './auth.js';
+import {withBase} from './base-path.js';
 
 const services = {airport:'공항', hospital:'병원', gov:'서류', translate:'번역'};
 const states = {requested:'요청', accepted:'접수', completed:'완료'};
@@ -91,7 +92,7 @@ export async function mountOperator(container) {
     try {
       const {error} = await client.auth.signOut({scope:'local'});
       if (error) throw error;
-      location.assign('/operator/login/');
+      location.assign(withBase('/operator/login/'));
     } catch {
       status.textContent = '로그아웃하지 못했습니다. 다시 시도해 주세요.';
       logout.disabled = false;

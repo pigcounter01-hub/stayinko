@@ -1,4 +1,4 @@
-@font-face{font-family:Manrope;src:url('/assets/fonts/manrope.ttf') format('truetype');font-weight:200 800;font-style:normal;font-display:swap}
+@font-face{font-family:Manrope;src:url('assets/fonts/manrope.ttf') format('truetype');font-weight:200 800;font-style:normal;font-display:swap}
 /* Design tokens (2026-12-17): blue professional theme, sample 3. Light blue
    background, blue accent, deep navy text. --primary is a darker blue so
    white button text keeps strong contrast; badges use light blue with
@@ -839,7 +839,7 @@ a.operator-stat:hover,a.operator-stat:focus-visible{border-color:var(--primary)}
 .home-landing-actions .button:not(.outline){background:var(--primary)}
 .home-landing-explore-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:.65rem;margin-top:.65rem}
 .home-landing-explore-grid .card{display:grid;min-width:0;padding:0 0 .45rem;gap:.35rem;text-align:center;font-size:.87rem;font-weight:750;background:var(--surface);box-shadow:var(--shadow);overflow:hidden}
-.home-explore-photo{display:block;width:100%;aspect-ratio:1;background-color:var(--soft);background-image:url('/assets/home-korea-explore.webp');background-size:300% 100%;background-repeat:no-repeat}
+.home-explore-photo{display:block;width:100%;aspect-ratio:1;background-color:var(--soft);background-image:url('assets/home-korea-explore.webp');background-size:300% 100%;background-repeat:no-repeat}
 .home-explore-photo-housing{background-position:left}
 .home-explore-photo-help{background-position:center}
 .home-explore-photo-food{background-position:right}

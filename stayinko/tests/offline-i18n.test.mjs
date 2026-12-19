@@ -73,7 +73,7 @@ test('manifest link swaps by language and meta stays english', async () => {
   for (const page of ['dist/index.html','dist/meetups/index.html']) {
     const html = await read(page);
     // 기본 링크는 영어 manifest, 한국어일 때만 인라인 스크립트가 바꾼다.
-    assert.match(html,/rel="manifest" href="\/manifest\.webmanifest"/,page);
+    assert.match(html,/rel="manifest" href="manifest\.webmanifest"/,page);
     assert.match(html,/stayinko-interface-language/,page);
     assert.match(html,/manifest\.ko\.webmanifest/,page);
   }
@@ -86,12 +86,12 @@ test('manifest link swaps by language and meta stays english', async () => {
 
 test('service worker precaches offline page and both manifests', async () => {
   const sw = await read('dist/service-worker.js');
-  assert.match(sw,/CACHE_VERSION = 'stayinko-v18'/);
+  assert.match(sw,/CACHE_VERSION = 'stayinko-v19'/);
   for (const path of ['/offline.html','/manifest.webmanifest','/manifest.ko.webmanifest'])
     assert.ok(sw.includes(`'${path}'`),path);
   // 이동 요청이 네트워크에서 실패하면 캐시의 오프라인 페이지로 떨어진다.
   assert.match(sw,/request\.mode === 'navigate'/);
-  assert.match(sw,/cache\.match\('\/offline\.html'\)/);
+  assert.match(sw,/cache\.match\(scoped\('\/offline\.html'\)\)/);
   const headers = await read('dist/_headers');
   assert.match(headers,/\/manifest\.ko\.webmanifest\n {2}Cache-Control: no-cache/);
 });
