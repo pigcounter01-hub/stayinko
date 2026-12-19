@@ -19,6 +19,43 @@ const consentRecord = () => ({
   accepted_policy_at:new Date().toISOString(),
 });
 
+
+// 이메일 도메인 오타 제안: 흔한 도메인과 한 글자 차이거나 알려진 오타면
+// 올바른 주소를 제안만 한다(자동으로 바꾸지 않는다).
+const knownEmailDomains = ['gmail.com','naver.com','daum.net','kakao.com','hotmail.com','yahoo.com','outlook.com','icloud.com','hanmail.net'];
+const emailDomainTypos = {'gmial.com':'gmail.com','gamil.com':'gmail.com','gmai.com':'gmail.com','gmail.co':'gmail.com','gmail.con':'gmail.com','naver.con':'naver.com','nave.com':'naver.com','daum.con':'daum.net','hotmial.com':'hotmail.com','yaho.com':'yahoo.com','outlok.com':'outlook.com','iclod.com':'icloud.com'};
+export function suggestEmailCorrection(email) {
+  const value = String(email || '').trim();
+  const at = value.lastIndexOf('@');
+  if (at < 1) return null;
+  const local = value.slice(0,at), domain = value.slice(at+1).toLowerCase();
+  if (!domain || knownEmailDomains.includes(domain)) return null;
+  if (emailDomainTypos[domain]) return `${local}@${emailDomainTypos[domain]}`;
+  const near = knownEmailDomains.find(known => {
+    if (Math.abs(known.length-domain.length) > 1) return false;
+    let diff = 0;
+    for (let i=0,j=0;i<known.length&&j<domain.length;i++,j++) {
+      if (known[i] !== domain[j]) { diff++; if (known.length>domain.length) j--; else if (domain.length>known.length) i--; }
+      if (diff > 1) return false;
+    }
+    return diff === 1;
+  });
+  return near ? `${local}@${near}` : null;
+}
+
+export function passwordInputHint(value,capsLock) {
+  if (/[\u3131-\u318e\uac00-\ud7a3]/.test(String(value || '')))
+    return 'Korean characters are in the password field. Check your keyboard language.';
+  if (capsLock) return 'Caps Lock is on.';
+  return null;
+}
+
+export function safeReturnPath(next) {
+  if (typeof next !== 'string' || !next.startsWith('/') || next.startsWith('//')) return null;
+  if (next.startsWith('/login')) return null;
+  return next;
+}
+
 let sdkPromise;
 let configPromise;
 let sharedClient;
@@ -236,6 +273,41 @@ export async function mountAccount(container,language='en') {
   const fields = form.querySelector('fieldset');
   const callback = new URLSearchParams(location.hash.slice(1));
   const mode = form.dataset.auth;
+  // 이메일 오타 제안과 비밀번호 입력 상태(캡스락·한글) 안내.
+  const emailInput = form.querySelector('input[name="email"]');
+  if (emailInput) {
+    const hint = document.createElement('p');
+    hint.className = 'field-hint';
+    hint.setAttribute('aria-live','polite');
+    emailInput.after(hint);
+    const checkEmail = () => {
+      const suggestion = suggestEmailCorrection(emailInput.value);
+      hint.replaceChildren();
+      if (!suggestion) return;
+      const fix = document.createElement('button');
+      fix.type = 'button';
+      fix.className = 'quiet-link';
+      fix.textContent = suggestion;
+      fix.addEventListener('click',() => { emailInput.value = suggestion; hint.replaceChildren(); emailInput.focus(); });
+      hint.append(t('Did you mean')+' ',fix,'?');
+    };
+    emailInput.addEventListener('blur',checkEmail);
+    emailInput.addEventListener('change',checkEmail);
+  }
+  for (const passwordInput of form.querySelectorAll('input[type="password"]')) {
+    const hint = document.createElement('p');
+    hint.className = 'field-hint';
+    hint.setAttribute('aria-live','polite');
+    passwordInput.after(hint);
+    const checkPassword = event => {
+      const caps = event?.getModifierState?.('CapsLock');
+      hint.textContent = t(passwordInputHint(passwordInput.value,caps) || '');
+    };
+    passwordInput.addEventListener('keydown',checkPassword);
+    passwordInput.addEventListener('keyup',checkPassword);
+    passwordInput.addEventListener('input',checkPassword);
+    passwordInput.addEventListener('blur',() => { hint.textContent = ''; });
+  }
   const query = new URLSearchParams(location.search);
   const callbackFailed = hasAuthCallbackError(query,callback);
   const confirmation = mode === 'login' && !operatorForm && query.has('confirmed');
@@ -328,7 +400,7 @@ export async function mountAccount(container,language='en') {
         } else if (notice) status.textContent = t(notice);
         else {
           const operatorLogin = operatorForm || (form.dataset.auth === 'login' && new URLSearchParams(location.search).get('next') === 'operator');
-          location.assign(operatorLogin ? '/operator/' : form.dataset.auth === 'logout' ? '/login/' : '/mypage/');
+          location.assign(operatorLogin ? '/operator/' : form.dataset.auth === 'logout' ? '/login/' : safeReturnPath(new URLSearchParams(location.search).get('next')) || '/mypage/');
         }
       } catch {
         status.textContent = operatorForm ? '연결이 끊겼습니다. 다시 시도해 주세요.' : t('The connection was interrupted. Please try again.');

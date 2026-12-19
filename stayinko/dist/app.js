@@ -1812,9 +1812,9 @@ content.addEventListener('submit', async event => {
             const remote = await communityConnection();
             if (remote && !remote.user) {
               const login = document.createElement('a');
-              login.href = '/login/';
+              login.href = '/login/?next='+encodeURIComponent(location.pathname+location.search);
               login.textContent = t('Log in');
-              form.querySelector('output').replaceChildren(t('Log in to publish a shared post.')+' ',login);
+              form.querySelector('output').replaceChildren(t('Your session has expired. Your draft is saved on this device. Log in to continue.')+' ',login);
               return;
             }
             if (kind === 'offer' && remote?.user && !remote.user.email_confirmed_at) {

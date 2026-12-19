@@ -244,7 +244,7 @@ export async function writeSharedPost(remote, fields, files, existing, replaceAt
     files = attachmentPlan.filter(part=>part.file).map(part=>part.file);
     const indices = attachmentPlan.filter(part=>!part.file).map(part=>part.index);
     if (new Set(indices).size!==indices.length || indices.some(index=>!Number.isInteger(index) || !previous[index])) {
-      throw new Error('This post changed or was removed. Reopen it before saving.');
+      throw new Error('This post was changed on another device. Your draft is kept here. Reopen it before saving to see the latest version.');
     }
     validateMedia(files,indices.length,{maxFiles:10,photosOnly:true,maxPhotoBytes:20});
   } else {
@@ -285,6 +285,12 @@ export async function writeSharedPost(remote, fields, files, existing, replaceAt
       if (fields.postDetails) Object.assign(values,{topic:fields.topic,area:fields.area || '',region:fields.region || ''});
       if (mediaChanged) values.media = nextMedia;
       request = table.update(values).eq('id',existing.id);
+      // 다른 기기에서 먼저 수정했으면 덮어쓰지 않고 충돌을 알린다.
+      if ('edited_at' in existing) {
+        request = existing.edited_at
+          ? request.eq('edited_at',existing.edited_at)
+          : request.is('edited_at',null);
+      }
       if (mediaChanged) request = request.eq('media',JSON.stringify(previous));
     } else {
       Object.assign(values,{
@@ -306,7 +312,7 @@ export async function writeSharedPost(remote, fields, files, existing, replaceAt
     if (result.error?.code === 'PT429') throw new Error(spamGuardMessage(result.error,'post'));
     if (result.error) throw new Error(existing ? 'Could not save your changes. Check your connection and permissions.'
       : 'Could not publish the post. Check your connection and permissions.');
-    if (!result.data) throw new Error('This post changed or was removed. Reopen it before saving.');
+    if (!result.data) throw new Error('This post was changed on another device. Your draft is kept here. Reopen it before saving to see the latest version.');
     postSaved = true;
     if (evidence) {
       evidencePath = remote.user.id + '/' + crypto.randomUUID() + '.' + evidenceExtensions[evidence.file.type];
