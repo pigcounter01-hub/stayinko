@@ -22,7 +22,7 @@ test('header badges are wired and capped at 99+', async () => {
   assert.match(badges, /rpc\('mark_conversation_read'/);
   assert.match(badges, /a\[data-nav="messages"\]/);
   assert.match(badges, /popovertarget="notifications-panel"/);
-  assert.match(app, /import\('\/unread-badges\.js'\)/);
+  assert.match(app, /import\('\.\/unread-badges\.js'\)/);
   assert.match(alerts, /refreshUnreadBadges\(client\)/);
   assert.doesNotMatch(alerts, /updateBell|unreadExists/);
   assert.match(direct, /markConversationRead\(client,'member',thread\.id\)/);

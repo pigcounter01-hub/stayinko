@@ -30,8 +30,8 @@ test('bug hunt: service worker precaches modules and falls back to shell',async 
   const sw = await read('dist/service-worker.js');
   for (const mod of ['/community-layout.js','/auth.js','/member-alerts.js','/operator-dashboard.js'])
     assert.ok(sw.includes(`'${mod}'`),mod);
-  assert.match(sw,/cache\.match\('\/'\)/);
-  assert.match(sw,/stayinko-v18/);
+  assert.match(sw,/cache\.match\(scoped\('\/'\)\)/);
+  assert.match(sw,/stayinko-v19/);
 });
 
 test('bug hunt: migrations cover alert kinds, guards, blocks, restore',async ()=>{

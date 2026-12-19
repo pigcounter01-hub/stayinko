@@ -3,6 +3,7 @@ import {createDataClient} from './auth.js';
 import {mountMemberTrust} from './help-reviews.js';
 import {interfaceLanguage,phrase} from './language.js';
 import {blockedContentMessage,blockedPublicContent} from './community-layout.js';
+import {withBase} from './base-path.js';
 
 const t = text => phrase(text,interfaceLanguage());
 
@@ -96,7 +97,7 @@ async function addFollowControl(reader,client,profile,status) {
     try {
       const {error:blockError} = await client.rpc('set_member_block',{p_member:profile.member_id,p_block:true});
       if (blockError) throw blockError;
-      location.assign('/profile/');
+      location.assign(withBase('/profile/'));
     } catch {
       status.textContent = t('Could not block this member. Please try again.');
       block.disabled = false;
@@ -114,7 +115,7 @@ async function addFollowControl(reader,client,profile,status) {
     try {
       const {data,error:startError} = await client.rpc('start_member_direct_thread',{p_member:profile.member_id});
       if (startError) throw startError;
-      location.assign('/direct-messages/?thread='+encodeURIComponent(data));
+      location.assign(withBase('/direct-messages/?thread=')+encodeURIComponent(data));
     } catch {
       status.textContent = t('Could not open a conversation. Check your profile and try again.');
       message.disabled = false;

@@ -7,7 +7,7 @@ const read = path => readFile(new URL('../'+path, import.meta.url), 'utf8');
 test('manifest is installable and blue professional themed', async () => {
   const manifest = JSON.parse(await read('dist/manifest.webmanifest'));
   assert.equal(manifest.short_name, 'StayInKo');
-  assert.equal(manifest.start_url, '/');
+  assert.equal(manifest.start_url, '.');
   assert.equal(manifest.display, 'standalone');
   assert.equal(manifest.background_color, '#eef4ff');
   assert.equal(manifest.theme_color, '#1d4ed8');
@@ -16,7 +16,7 @@ test('manifest is installable and blue professional themed', async () => {
   assert.ok(sizes.includes('512x512'));
   assert.ok(manifest.icons.some(icon => icon.purpose === 'maskable'));
   for (const icon of manifest.icons) {
-    const svg = await read('dist'+icon.src);
+    const svg = await read('dist/'+icon.src);
     assert.match(svg, /StayInKo/);
     assert.match(svg, /#1d4ed8|#2563eb/);
   }
@@ -24,8 +24,8 @@ test('manifest is installable and blue professional themed', async () => {
 
 test('index links manifest and icons that exist', async () => {
   const html = await read('dist/index.html');
-  assert.match(html, /rel="manifest" href="\/manifest\.webmanifest"/);
-  assert.match(html, /apple-touch-icon" href="\/assets\/app-icon\.svg"/);
+  assert.match(html, /rel="manifest" href="manifest\.webmanifest"/);
+  assert.match(html, /apple-touch-icon" href="assets\/app-icon\.svg"/);
   assert.match(html, /name="theme-color"/);
   assert.doesNotMatch(html, /app-icon-192\.png/);
 });

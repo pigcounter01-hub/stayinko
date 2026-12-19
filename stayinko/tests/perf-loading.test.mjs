@@ -63,7 +63,7 @@ test('badges and alert preview wait for idle, panel open loads at once', async (
   const app = await read('dist/app.js');
   const alerts = await read('dist/member-alerts.js');
   assert.match(app, /requestIdleCallback\(callback,\{timeout:2000\}\)/);
-  assert.match(app, /whenIdle\(\(\) => import\('\/unread-badges\.js'\)/);
+  assert.match(app, /whenIdle\(\(\) => import\('\.\/unread-badges\.js'\)/);
   assert.match(app, /alertPreview\.addEventListener\('toggle',loadAlerts,\{once:true\}\)/);
   assert.match(app, /if \(alertPage\) loadAlerts\(\);/);
   // 늦게 붙은 미리보기도 이미 열린 패널을 바로 채운다.
@@ -73,7 +73,7 @@ test('badges and alert preview wait for idle, panel open loads at once', async (
 test('static cache covers font and gif, headers cache assets and sdk', async () => {
   const sw = await read('dist/service-worker.js');
   const headers = await read('dist/_headers');
-  assert.match(sw, /CACHE_VERSION = 'stayinko-v18'/);
+  assert.match(sw, /CACHE_VERSION = 'stayinko-v19'/);
   assert.match(sw, /webp\|gif\|woff2\?\|ttf/);
   assert.match(headers, /\/assets\/\*\n {2}Cache-Control: public, max-age=86400/);
   assert.match(headers, /\/vendor\/supabase-2\.119\.2\.js\n {2}Cache-Control: public, max-age=31536000, immutable/);
