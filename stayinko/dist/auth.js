@@ -77,7 +77,7 @@ let sharedClient;
 function loadSdk() {
   return sdkPromise ||= new Promise((resolve, reject) => {
     const script = document.createElement('script');
-    script.src = '/vendor/supabase-2.119.2.js';
+    script.src = withBase('/vendor/supabase-2.119.2.js');
     script.onload = () => resolve(window.supabase);
     script.onerror = () => { sdkPromise = undefined; reject(new Error('Authentication library could not load.')); };
     document.head.append(script);
