@@ -184,6 +184,16 @@ const samplePosts = [
   },
 ];
 let sharedPosts = [];
+let sharedHasMore = false;
+let sharedOffset = 0;
+const myHasMore = {mine:false,saved:false};
+const myOffset = {mine:0,saved:0};
+const loadMoreButton = kind =>
+  `<div class="load-more-row"><button type="button" class="button outline load-more" data-load-more="${kind}">${t('Load more')}</button></div>`;
+const appendUnique = (target,rows) => {
+  const seen = new Set(target.map(row=>row.id));
+  for (const row of rows) if (!seen.has(row.id)) { target.push(row); seen.add(row.id); }
+};
 let communitySearchRows = null;
 let communityLoadFailure = false;
 let communitySearchSequence = 0;
@@ -971,13 +981,20 @@ function renderCommunityFeed() {
     : communityFilterActive ? sortCommunityCards(cards,communityFilters)
     : cards.sort((a,b)=>b.date.localeCompare(a.date));
   for (const element of feed.querySelectorAll('[data-media-id][src]')) URL.revokeObjectURL(element.src);
-  feed.innerHTML = sorted.length ? sorted.map(item=>item.html).join('') :
+  const searchActive = !linkedPost && communitySearchRows?.term === term
+    && communitySearchRows.category === category
+    && (communitySearchRows.filterKey || '') === filterKey;
+  const feedHasMore = !linkedPost && !linkedListing && (searchActive
+    ? communitySearchRows.hasMore || communitySearchRows.listingsHasMore
+    : sharedHasMore);
+  feed.innerHTML = (sorted.length ? sorted.map(item=>item.html).join('') :
     linkedPost || linkedListing
       ? `<div class="empty empty-state" role="status"><strong>${t('This post is unavailable or has been removed.')}</strong><div class="empty-actions">${link('/community/',t('Browse community posts'))}</div></div>`
       : communityLoadFailure
         ? `<div class="empty empty-state" role="status"><strong>${t('Could not load posts. Refresh to try again.')}</strong><div class="empty-actions"><button type="button" class="button outline" data-retry-load>${t('Try again')}</button></div></div>`
         : communityEmptyState(category, term, housingView, roomFilterActive ? roomFilters : null,
-            helpKind ? helpFilters : null, communityFilterActive ? communityFilters : null);
+            helpKind ? helpFilters : null, communityFilterActive ? communityFilters : null))
+    + (feedHasMore ? loadMoreButton('community') : '');
   const media = [...feed.querySelectorAll('[data-media-id]')];
   if (media.length) import('/post-media.js').then(module=>module.showMedia(media));
   const reviewBoxes = [...feed.querySelectorAll('[data-help-reviews]')];
@@ -1025,6 +1042,9 @@ async function refreshCommunitySearch() {
     term,category,filterKey,
     posts:postsResult.status === 'fulfilled' ? postsResult.value : sharedPosts,
     listings:listingsResult.status === 'fulfilled' ? listingsResult.value : listings(),
+    offset:100,hasMore:postsResult.status === 'fulfilled' && Boolean(postsResult.value.hasMore),
+    listingsOffset:100,
+    listingsHasMore:listingsResult.status === 'fulfilled' && Boolean(listingsResult.value.hasMore),
   };
   renderCommunityFeed();
 }
@@ -1057,6 +1077,7 @@ function homePage() {
             composeActions('/community/?compose=1','Create a post',
               link('/community/?cat=housing',t('Browse rooms'),'outline')
               + link('/community/?cat=help-wanted',t('Ask for help'),'outline')), evidenceNote)}</div>
+    ${sharedHasMore ? loadMoreButton('home') : ''}
   </div>`);
 }
 
@@ -1106,6 +1127,7 @@ function feedPage() {
           : emptyState('No posts in this category yet.',
               'Be the first to share something here.',
               composeActions('/community/?compose=1','Create a post'))}</div>
+    ${sharedHasMore && !linkedPost ? loadMoreButton('home') : ''}
   </div>`);
 }
 
@@ -1339,6 +1361,7 @@ function myPage() {
       + myGroup('my-rooms','My room posts',roomPosts,myEmpty.rooms)
       + myGroup('my-help','My help posts',helpPosts,myEmpty.help)
       + myGroup('my-community','My community posts',otherPosts,myEmpty.community)
+      + (myHasMore.mine ? loadMoreButton('mine') : '')
       + `<div id="my-reviews" data-my-reviews>`+title(t('Reviews about me'))+'<output aria-live="polite">'+t('Loading…')+'</output></div>'
       + '</div>', 'surface') +
     section(`<div id="my-saved">`+title(t('Saved'))
@@ -1355,7 +1378,8 @@ function myPage() {
       : emptyState('No saved posts yet.',
           'Save rooms and posts you want to come back to.',
           link('/community/?cat=housing',t('Browse rooms'))
-          + link('/community/',t('Browse community posts'),'outline')))+'</div>','surface');
+          + link('/community/',t('Browse community posts'),'outline')))
+      + (myHasMore.saved ? loadMoreButton('saved') : '')+'</div>','surface');
 }
 
 function comingSoon() {
@@ -1452,6 +1476,9 @@ const loadCommunity = async () => {
     const mode = homeFeedMode();
     if (path === '/my' || path === '/mypage') {
       const [own,saved] = await Promise.allSettled([loadSharedPosts('mine'),loadSharedPosts('saved')]);
+      myHasMore.mine = own.status === 'fulfilled' && Boolean(own.value.hasMore);
+      myHasMore.saved = saved.status === 'fulfilled' && Boolean(saved.value.hasMore);
+      myOffset.mine = myOffset.saved = 100;
       const byId = new Map();
       for (const result of [own,saved]) {
         if (result.status === 'fulfilled') for (const post of result.value) {
@@ -1467,6 +1494,8 @@ const loadCommunity = async () => {
         homeBoard ? {limit:50,board:true} : {});
       if (target && !recent.some(post=>post.id===target)) recent.push(...await loadSharedPosts(null,target));
       sharedPosts = recent;
+      sharedHasMore = Boolean(recent.hasMore) && !target;
+      sharedOffset = homeBoard ? 50 : 100;
     }
   } catch {
     // Keep the page shell available and show a retry state in the feed.
@@ -2002,8 +2031,87 @@ content.addEventListener('close', event => {
   else content.querySelector('[data-open-composer]')?.focus();
 }, true);
 
+async function loadMoreList(kind,button) {
+  if (button.disabled) return;
+  button.disabled = true;
+  button.textContent = t('Loading…');
+  try {
+    const {loadSharedPosts,loadRoomPosts,loadHelpPosts,loadCommunityPosts} =
+      await import('/community-data.js');
+    if (kind === 'mine' || kind === 'saved') {
+      const rows = await loadSharedPosts(kind,null,'',null,{offset:myOffset[kind]});
+      myOffset[kind] += 100;
+      myHasMore[kind] = Boolean(rows.hasMore);
+      appendUnique(sharedPosts,rows);
+      sharedPosts.sort((a,b)=>String(a.createdAt).localeCompare(String(b.createdAt)));
+      render();
+      return;
+    }
+    if (kind === 'home') {
+      const mode = homeFeedMode();
+      const board = path === '/' && !mode && !params.has('category') && !params.has('post');
+      const rows = await loadSharedPosts(mode,null,'',null,
+        board ? {limit:50,board:true,offset:sharedOffset} : {offset:sharedOffset});
+      sharedOffset += board ? 50 : 100;
+      sharedHasMore = Boolean(rows.hasMore);
+      appendUnique(sharedPosts,rows);
+      render();
+      return;
+    }
+    // community: 필터·검색이 바뀌면 refreshCommunitySearch가 처음부터 다시 받으므로
+    // 여기서는 현재 조건의 다음 페이지만 이어 붙인다.
+    const term = (params.get('keyword') || '').trim().toLowerCase();
+    const category = normalizeCommunityCategory(params.get('cat'));
+    const roomFilters = parseRoomFilters(params);
+    const roomFilterActive = category === 'housing' && params.get('housingView') !== 'looking'
+      && hasRoomFilters(roomFilters);
+    const helpFilters = parseHelpFilters(params);
+    const helpKind = helpKindForCategory(category);
+    const helpFilterActive = Boolean(helpKind) && hasHelpFilters(helpFilters);
+    const communityFilters = parseCommunityFilters(params);
+    const communityFilterActive = communityFilterCategories.includes(category)
+      && (hasCommunityFilters(communityFilters) || communityFilters.sort !== 'newest');
+    if (!communitySearchRows || communitySearchRows.term !== term
+        || communitySearchRows.category !== category) {
+      const rows = await loadSharedPosts(null,null,'',null,{offset:sharedOffset});
+      sharedOffset += 100;
+      sharedHasMore = Boolean(rows.hasMore);
+      appendUnique(sharedPosts,rows);
+      renderCommunityFeed();
+      return;
+    }
+    const rows = communitySearchRows.hasMore
+      ? await (roomFilterActive ? loadRoomPosts(roomFilters,term,{offset:communitySearchRows.offset})
+        : helpFilterActive ? loadHelpPosts(helpFilters,term,category,{offset:communitySearchRows.offset})
+        : communityFilterActive ? loadCommunityPosts(communityFilters,term,category,{offset:communitySearchRows.offset})
+        : loadSharedPosts(null,null,term,category,{offset:communitySearchRows.offset}))
+      : [];
+    if (communitySearchRows.hasMore) {
+      communitySearchRows.offset += 100;
+      communitySearchRows.hasMore = Boolean(rows.hasMore);
+      appendUnique(communitySearchRows.posts,rows);
+    }
+    if (communitySearchRows.listingsHasMore) {
+      const {loadListings} = await import('/listing-data.js');
+      const more = await loadListings({keyword:term,offset:communitySearchRows.listingsOffset});
+      communitySearchRows.listingsOffset += 100;
+      communitySearchRows.listingsHasMore = Boolean(more.hasMore);
+      appendUnique(communitySearchRows.listings,more);
+      appendUnique(serverListings,more);
+    }
+    renderCommunityFeed();
+  } catch {
+    button.disabled = false;
+    button.textContent = t('Load more');
+    button.insertAdjacentHTML('afterend',
+      `<p role="status">${t('Could not load more. Try again.')}</p>`);
+  }
+}
+
 content.addEventListener('click', async event => {
   if (event.target.closest('[data-retry-load]')) { location.reload(); return; }
+  const loadMore = event.target.closest('[data-load-more]');
+  if (loadMore) { await loadMoreList(loadMore.dataset.loadMore,loadMore); return; }
   const activePostMenu = event.target.closest('.home-post-card .post-more');
   for (const menu of content.querySelectorAll('.home-post-card .post-more[open]')) {
     if (menu !== activePostMenu) menu.open = false;

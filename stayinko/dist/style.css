@@ -1032,3 +1032,9 @@ a.operator-stat:hover,a.operator-stat:focus-visible{border-color:var(--primary)}
 .operator-notice output{display:block;margin-top:.6rem;overflow-wrap:anywhere}
 .operator-notice output:empty{display:none}
 @media (max-width:480px){.site-notice{flex-direction:column;gap:.25rem;padding:.75rem .85rem}.policy-consent .buttons .button{flex:1 1 10rem}}
+
+/* 목록 더보기: 모바일에서도 누르기 쉽게 전체 폭·44px 이상 */
+.load-more-row{margin:16px 0}
+.load-more{display:block;width:100%;min-height:44px;margin:16px 0}
+.load-more-row .load-more{margin:0}
+@media (max-width:480px){.load-more{width:100%}}

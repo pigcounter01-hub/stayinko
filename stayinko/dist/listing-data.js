@@ -16,7 +16,7 @@ async function connect() {
 }
 const getConnection = () => connection ||= connect();
 
-export async function loadListings({owner = false, id = null, keyword = ''} = {}) {
+export async function loadListings({owner = false, id = null, keyword = '', limit = 100, offset = 0} = {}) {
   if (id !== null && !uuid.test(id)) return [];
   const {client,user} = await getConnection();
   if (owner && !user) return null;
@@ -28,7 +28,7 @@ export async function loadListings({owner = false, id = null, keyword = ''} = {}
     query = query.or(['name','city','description','university','station'].map(column=>
       `${column}.ilike."%${term}%"`).join(','));
   }
-  const {data,error} = await query.order('created_at',{ascending:false}).limit(100)
+  const {data,error} = await query.order('created_at',{ascending:false}).order('id',{ascending:false}).range(offset,offset+limit-1)
     .abortSignal(AbortSignal.timeout(5500));
   if (error) throw error;
   const rows = data.map(row=>({...row,noDeposit:row.deposit === 0,shortStay:row.short_stay,
@@ -42,6 +42,7 @@ export async function loadListings({owner = false, id = null, keyword = ''} = {}
     const reviews = new Map(reviewStatuses.map(review=>[review.id,review]));
     for (const row of rows) row.review = reviews.get(row.id);
   }
+  rows.hasMore = data.length >= limit && !id;
   if (!user) return rows;
   const paths = [...new Set(rows.flatMap(row=>row.photo_paths))];
   if (!paths.length) return rows;

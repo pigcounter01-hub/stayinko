@@ -28,7 +28,12 @@ export async function mountDirectMessages(container) {
     status.textContent = t('Conversation unavailable.');
     return;
   }
-  const {data:threads,error} = await client.rpc('my_member_direct_threads',{p_thread:target});
+  let {data:threads,error} = await client.rpc('my_member_direct_threads',
+    {p_thread:target,p_limit:50,p_offset:0});
+  if (error && !target) {
+    // 더보기 마이그레이션 적용 전이면 옛 서명으로 받는다.
+    ({data:threads,error} = await client.rpc('my_member_direct_threads',{p_thread:target}));
+  }
   if (error) throw error;
   if (!threads.length && !target) {
     status.textContent = '';
@@ -54,14 +59,43 @@ export async function mountDirectMessages(container) {
   if (!threads.length) return;
   if (!target) {
     const list = element('ul');
-    for (const thread of threads) {
-      const row = element('li');
-      const link = element('a',thread.nickname);
-      link.href = '/direct-messages/?thread='+encodeURIComponent(thread.id);
-      row.append(link);
-      list.append(row);
-    }
+    const seen = new Set();
+    const addThreads = rows => {
+      for (const thread of rows) {
+        if (seen.has(thread.id)) continue;
+        seen.add(thread.id);
+        const row = element('li');
+        const link = element('a',thread.nickname);
+        link.href = '/direct-messages/?thread='+encodeURIComponent(thread.id);
+        row.append(link);
+        list.append(row);
+      }
+    };
+    addThreads(threads);
     container.append(list);
+    if (threads.length >= 50) {
+      const more = element('button',t('Load more'));
+      more.type = 'button';
+      more.className = 'button outline load-more';
+      let offset = 50;
+      more.addEventListener('click',async ()=>{
+        if (more.disabled) return;
+        more.disabled = true;
+        try {
+          const {data,error:moreError} = await client.rpc('my_member_direct_threads',
+            {p_thread:null,p_limit:50,p_offset:offset});
+          if (moreError) throw moreError;
+          offset += 50;
+          addThreads(data);
+          if (data.length < 50) more.hidden = true;
+        } catch {
+          status.textContent = t('Could not load more. Try again.');
+        } finally {
+          more.disabled = false;
+        }
+      });
+      container.append(more);
+    }
     return;
   }
 
