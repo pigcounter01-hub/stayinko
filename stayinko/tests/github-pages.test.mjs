@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict';
-import {access, readFile} from 'node:fs/promises';
+import {access, readFile, readdir} from 'node:fs/promises';
 import test from 'node:test';
 import {detectBasePath, stripBase, withBase} from '../dist/base-path.js';
 
@@ -63,7 +63,7 @@ test('shell, manifest and service worker resolve under a subpath', async () => {
     for (const shortcut of manifest.shortcuts) assert.doesNotMatch(shortcut.url, /^\//);
   }
   const sw = await read('dist/service-worker.js');
-  assert.match(sw, /stayinko-v20/);
+  assert.match(sw, /stayinko-v21/);
   assert.match(sw, /registration\?\.scope/);
   assert.match(sw, /'\/base-path\.js'/);
   assert.match(sw, /scoped\('\/offline\.html'\)/);
@@ -77,4 +77,32 @@ test('shell, manifest and service worker resolve under a subpath', async () => {
   assert.doesNotMatch(auth, /script\.src = '\//);
   const profile = await read('dist/member-profile.js');
   assert.match(profile, /new URL\(withBase\('\/profile\//);
+});
+
+test('every static page resolves assets under a subpath', async () => {
+  // 홈·meetups만 고치고 하위 페이지(/community/, /login/ 등)를 빠뜨리면
+  // 그 페이지들이 절대 경로(/style.css, /app.js)로 404가 나 빈 화면이 된다.
+  const dist = new URL('../dist/', import.meta.url);
+  const pages = [];
+  const walk = async dir => {
+    for (const entry of await readdir(dir, {withFileTypes: true})) {
+      const url = new URL(entry.name + (entry.isDirectory() ? '/' : ''), dir);
+      if (entry.isDirectory()) await walk(url);
+      else if (entry.name.endsWith('.html')) pages.push(url);
+    }
+  };
+  await walk(dist);
+  assert.ok(pages.length > 20, `expected static pages, got ${pages.length}`);
+  for (const page of pages) {
+    const html = await readFile(page, 'utf8');
+    const name = page.pathname.split('/dist/')[1];
+    assert.doesNotMatch(html, /(?:href|src|action)="\/[^"]*"/, name);
+    if (/(?:href|src)="(?:style\.css|app\.js|community-redirect\.js)/.test(html)) {
+      assert.match(html, /__STAYINKO_BASE__/, name);
+      assert.match(html, /document\.write\('<base href=/, name);
+    }
+  }
+  const redirect = await read('dist/community-redirect.js');
+  assert.match(redirect, /github\\\.io/);
+  assert.match(redirect, /base \+ '\/community\/\?'/);
 });
