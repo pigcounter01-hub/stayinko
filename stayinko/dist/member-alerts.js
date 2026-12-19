@@ -19,6 +19,7 @@ const titles = {
   meetup_reminder:'Meetup starting within 24 hours',
   room_reconfirmation:'Room post reconfirmation needed',
   report_result:'Your report was reviewed',
+  content_auto_hidden:'Your content is temporarily hidden',
 };
 const dateFormat = new Intl.DateTimeFormat(interfaceLanguage()==='ko' ? 'ko-KR' : undefined,{dateStyle:'medium',timeStyle:'short'});
 let connection;
@@ -49,6 +50,7 @@ function openLink(alert,client) {
     help_review:'/my/#my-reviews',
     room_reconfirmation:'/community/?cat=housing&post='+id,
     report_result:'/alerts/',
+    content_auto_hidden:'/my/',
   };
   link.href = paths[alert.kind] || '/alerts/';
   if (client && !alert.read_at) {

@@ -17,6 +17,7 @@ const bodies = {
   meetup_approved:'Your meetup membership was approved.',
   meetup_reminder:'This meetup starts within 24 hours.',
   room_reconfirmation:'Please reconfirm that this room is still available.',
+  content_auto_hidden:'Several members reported your content, so it is hidden temporarily until an operator reviews it.',
 };
 
 // 신고 결과는 activity_key(report:<id>:<결정>:<시각>)에 결정이 들어 있다.
