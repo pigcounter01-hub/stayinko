@@ -48,6 +48,29 @@ export async function loadSharedPosts(view,postId = null,keyword = '',category =
     media:row.media.filter(file => file && filePath.test(file.path) && Object.hasOwn(extensions,file.type)),
   }));
   if (rows.length) await enrichSharedPosts(remote,rows,view,board);
+  if (view === 'saved' && remote.user) {
+    // 저장 시각과, 숨김·재확인 대기로 목록에서 빠진 저장 글을 함께 받는다.
+    // 빠진 글은 내용 없이 자리표시만 만들어 저장 해제할 수 있게 한다.
+    try {
+      const {data:savedRows,error:savedError} = await remote.client
+        .from('saved_community_posts').select('post_id,saved_at')
+        .order('saved_at',{ascending:false}).limit(100)
+        .abortSignal(AbortSignal.timeout(3000));
+      if (!savedError && savedRows) {
+        const savedAt = new Map(savedRows.map(row=>[row.post_id,row.saved_at]));
+        for (const row of rows) row.savedAt = savedAt.get(row.id) || null;
+        const visible = new Set(rows.map(row=>row.id));
+        for (const row of savedRows) {
+          if (!visible.has(row.post_id)) {
+            rows.push({id:row.post_id,shared:true,unavailable:true,bookmarked:true,
+              owned:false,viewerSignedIn:true,category:'General',subject:'',body:'',
+              media:[],comments:[],post_details:{},savedAt:row.saved_at,
+              createdAt:row.saved_at,created_at:row.saved_at});
+          }
+        }
+      }
+    } catch { /* 저장 시각 조회 실패 시 기존 목록만 보여준다. */ }
+  }
   return rows;
 }
 

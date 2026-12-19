@@ -999,3 +999,13 @@ a.operator-stat:hover,a.operator-stat:focus-visible{border-color:var(--primary)}
 .data-export .button{max-width:100%;white-space:normal;text-align:center}
 .data-export output{display:block;min-width:0;overflow-wrap:anywhere;margin-top:.5rem}
 .data-export output:empty{display:none}
+
+/* 저장한 글 관리·검색 제안 (모바일 375px 가드) */
+.saved-sort{display:flex;flex-wrap:wrap;align-items:center;gap:.5rem;margin:.5rem 0;max-width:100%}
+.saved-sort select{min-height:44px;max-width:100%}
+.saved-state{background:var(--warning-bg);color:var(--ink)}
+.saved-unavailable{opacity:.92}
+.search-suggestions{display:flex;flex-wrap:wrap;align-items:center;gap:.45rem;margin:.6rem 0;max-width:100%}
+.search-suggestions>span{font-size:.9rem;color:var(--muted,#5b6b82)}
+.search-suggestion{display:inline-flex;align-items:center;min-height:44px;text-decoration:none}
+@media (max-width:480px){.saved-sort select{flex:1 1 10rem}.search-suggestions{gap:.4rem}}
