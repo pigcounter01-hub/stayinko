@@ -101,7 +101,7 @@ test('composer wires draft mount, publish clear and Korean pairs', async () => {
   assert.match(app, /mountComposerDraft\(form,\{owner:draftOwner\(currentUserId\),t,language\}\)/);
   assert.match(app, /currentUserId = data\?\.session\?\.user\?\.id \|\| null/);
   // 종류 선택 후 글쓰기와 수정·인용 자동 열기 모두에서 임시저장을 연결한다.
-  assert.equal(app.match(/mountComposerDraftForm\(/g).length, 3);
+  assert.equal(app.match(/mountComposerDraftForm\(/g).length, 4);
   // 게시 성공 시에만 지운다 (공유 글·로컬 글 두 경로).
   assert.equal(app.match(/composerDraft\?\.clear\(\)/g).length, 2);
   for (const phrase of [

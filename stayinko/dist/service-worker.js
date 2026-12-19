@@ -1,15 +1,50 @@
 // StayInKo service worker: static shell cache + offline fallback.
 // Bump CACHE_VERSION on every deploy that changes cached files so old
 // caches are deleted on activation.
-const CACHE_VERSION = 'stayinko-v13';
+const CACHE_VERSION = 'stayinko-v14';
 const STATIC_CACHE = `${CACHE_VERSION}-static`;
 const PRECACHE = [
   '/',
   '/offline.html',
   '/style.css',
+  '/account-deletion.js',
+  '/alert-text.js',
   '/app.js',
-  '/language.js',
+  '/auth.js',
+  '/community-data.js',
+  '/community-filters.js',
+  '/community-layout.js',
+  '/community-photo-review.js',
+  '/composer-drafts.js',
   '/connection-status.js',
+  '/content-reports.js',
+  '/data-export.js',
+  '/direct-messages.js',
+  '/discovery-suggestions.js',
+  '/explore-search.js',
+  '/help-filters.js',
+  '/help-operator.js',
+  '/help-reviews.js',
+  '/language.js',
+  '/listing-data.js',
+  '/listing-messages.js',
+  '/listing-review.js',
+  '/meetup-fees.js',
+  '/member-alerts.js',
+  '/member-profile.js',
+  '/my-activity.js',
+  '/operator-dashboard.js',
+  '/photo-upload.js',
+  '/policy-consent.js',
+  '/post-media.js',
+  '/post-translation.js',
+  '/pwa-install.js',
+  '/room-filters.js',
+  '/room-photo-editor.js',
+  '/room-post-review.js',
+  '/server-errors.js',
+  '/site-notice.js',
+  '/unread-badges.js',
   '/manifest.webmanifest',
   '/manifest.ko.webmanifest',
   '/assets/app-icon.svg',
@@ -21,7 +56,7 @@ const NEVER_CACHE = ['/auth-config.json'];
 self.addEventListener('install', event => {
   event.waitUntil(
     caches.open(STATIC_CACHE)
-      .then(cache => cache.addAll(PRECACHE))
+      .then(cache => Promise.allSettled(PRECACHE.map(url => cache.add(url))))
       .then(() => self.skipWaiting())
   );
 });
@@ -45,7 +80,7 @@ self.addEventListener('fetch', event => {
     event.respondWith(
       fetch(request).catch(async () => {
         const cache = await caches.open(STATIC_CACHE);
-        return (await cache.match(request)) || cache.match('/offline.html');
+        return (await cache.match(request)) || (await cache.match('/')) || cache.match('/offline.html');
       })
     );
     return;

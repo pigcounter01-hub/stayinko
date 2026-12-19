@@ -57,6 +57,7 @@ export async function mountOperatorNotice(container,client,status) {
   form.append(save,output);
   container.append(form);
 
+  save.disabled = true;
   status.textContent = t('Loading the notice…');
   try {
     const {data,error} = await client.rpc('operator_site_notice');
@@ -71,6 +72,7 @@ export async function mountOperatorNotice(container,client,status) {
     fields.message_en.value = notice?.message_en || '';
     fields.message_ko.value = notice?.message_ko || '';
     status.textContent = '';
+    save.disabled = false;
   } catch {
     status.textContent = t('Could not load the notice. Please try again.');
   }

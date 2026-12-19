@@ -51,5 +51,8 @@ export async function mountAccountDeletion(section) {
     await refresh();
   } catch {
     output.textContent = t('Could not update your account deletion request. Please try again.');
+    // 상태 조회가 한 번 실패해도 버튼을 눌러 다시 시도할 수 있게 연다.
+    button.disabled = false;
+    button.onclick = () => location.reload();
   }
 }

@@ -1,3 +1,4 @@
+import {interfaceLanguage,phrase} from './language.js';
 const supportedTypes = new Set([
   'image/jpeg', 'image/png', 'image/webp', 'image/gif',
   'video/mp4', 'video/webm', 'video/quicktime',
@@ -57,9 +58,9 @@ export async function showMedia(elements) {
     try {
       const blob = await mediaTransaction('readonly', store => store.get(element.dataset.mediaId));
       if (blob && element.isConnected) element.src = URL.createObjectURL(blob);
-      else if (element.isConnected) element.parentElement.textContent = 'Attachment unavailable on this device.';
+      else if (element.isConnected) element.parentElement.textContent = phrase('Attachment unavailable on this device.',interfaceLanguage());
     } catch {
-      if (element.isConnected) element.parentElement.textContent = 'Attachment unavailable on this device.';
+      if (element.isConnected) element.parentElement.textContent = phrase('Attachment unavailable on this device.',interfaceLanguage());
     }
   }));
 }

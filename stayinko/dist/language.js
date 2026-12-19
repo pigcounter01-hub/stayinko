@@ -1,5 +1,6 @@
 const storageKey = 'stayinko-interface-language';
 const korean = {
+  "Attachment unavailable on this device.":"이 기기에서는 첨부파일을 볼 수 없습니다.",
   "Notice":"공지",
   "Home notice banner":"홈 공지 배너",
   "Show this notice at the top of the home page":"홈 상단에 이 공지를 표시",

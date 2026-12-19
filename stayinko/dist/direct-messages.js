@@ -19,7 +19,7 @@ export async function mountDirectMessages(container) {
   if (auth?.error) throw auth.error;
   const user = auth?.data.session?.user;
   if (!user) {
-    location.replace('/login/');
+    location.replace('/login/?next='+encodeURIComponent(location.pathname+location.search+location.hash));
     return;
   }
 
