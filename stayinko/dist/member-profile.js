@@ -28,7 +28,7 @@ async function showPhoto(container,bucket,path) {
 }
 
 function profileUrl(nickname) {
-  return new URL('/profile/?member='+encodeURIComponent(nickname),location.origin).href;
+  return new URL(withBase('/profile/?member='+encodeURIComponent(nickname)),location.origin).href;
 }
 function addShareControl(reader,status,nickname,visibility) {
   const wrap = document.createElement('div');

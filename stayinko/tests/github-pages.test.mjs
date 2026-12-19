@@ -49,6 +49,9 @@ test('shell, manifest and service worker resolve under a subpath', async () => {
   for (const page of ['dist/index.html', 'dist/meetups/index.html']) {
     const html = await read(page);
     assert.match(html, /__STAYINKO_BASE__/, page);
+    // base는 파서 단계에서 확정돼야 뒤의 상대 자산 경로가 하위 경로로 풀린다.
+    assert.match(html, /document\.write\('<base href=/, page);
+    assert.match(html, /href="style\.css\?v=20"/, page);
     assert.match(html, /href="manifest\.webmanifest"/, page);
     assert.doesNotMatch(html, /(?:href|src)="\/(?:assets|community|my|style\.css|app\.js)/, page);
   }
@@ -60,7 +63,7 @@ test('shell, manifest and service worker resolve under a subpath', async () => {
     for (const shortcut of manifest.shortcuts) assert.doesNotMatch(shortcut.url, /^\//);
   }
   const sw = await read('dist/service-worker.js');
-  assert.match(sw, /stayinko-v19/);
+  assert.match(sw, /stayinko-v20/);
   assert.match(sw, /registration\?\.scope/);
   assert.match(sw, /'\/base-path\.js'/);
   assert.match(sw, /scoped\('\/offline\.html'\)/);
@@ -68,4 +71,10 @@ test('shell, manifest and service worker resolve under a subpath', async () => {
   assert.doesNotMatch(css, /url\('\/assets\//);
   const auth = await read('dist/auth.js');
   assert.match(auth, /fetch\(withBase\('\/auth-config\.json'\)/);
+  // SDK 스크립트는 MutationObserver 재작성 대상이 아니라 직접 기준 경로를 붙여야 한다.
+  // 빠뜨리면 하위 경로 배포에서 404가 나 홈 최신 글이 불러와지지 않는다.
+  assert.match(auth, /script\.src = withBase\('\/vendor\/supabase-[^']+\.js'\)/);
+  assert.doesNotMatch(auth, /script\.src = '\//);
+  const profile = await read('dist/member-profile.js');
+  assert.match(profile, /new URL\(withBase\('\/profile\//);
 });
