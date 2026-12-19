@@ -679,6 +679,9 @@ a.operator-stat:hover,a.operator-stat:focus-visible{border-color:var(--primary)}
  .operator-stat-grid{grid-template-columns:repeat(2,minmax(0,1fr))}
  .operator-stat{padding:.85rem}
  .operator-stat-label{align-items:start}
+ /* 375px: 검수 카드·탈퇴 목록의 긴 아이디와 버튼이 화면 밖으로 나가지 않게 한다. */
+ .operator-workspace-content :is(.card,li,output){min-width:0;overflow-wrap:anywhere}
+ .operator-workspace-content .buttons .button{flex:1 1 auto}
 }
 
 .auth-page{display:block;min-height:100dvh;padding:0;background:#f8f5ef}

@@ -1,4 +1,8 @@
 import {createDataClient} from './auth.js';
+import {phrase} from './language.js';
+
+// 운영자 화면은 한국어로 고정되지만, 새 문구는 영어 원문 + 한국어 번역 쌍으로 둔다.
+const t = english => phrase(english,'ko');
 
 const services = {airport:'공항', hospital:'병원', gov:'서류', translate:'번역'};
 const states = {requested:'요청', accepted:'접수', completed:'완료'};
@@ -102,58 +106,86 @@ export async function mountOperator(container) {
     return mountOperatorDashboard(results,client,status);
   }
   if (deletions) {
-    controls.remove();
-    const {data,error} = await client.rpc('operator_account_deletion_requests');
-    if (error) {
-      status.textContent = error.code === '42501' ? '관리자 권한이 필요합니다.' : '탈퇴 요청을 불러오지 못했습니다.';
-      return;
-    }
-    status.textContent = data.length ? '처리 대기 중인 탈퇴 요청' : '처리 대기 중인 탈퇴 요청이 없습니다.';
-    const list = document.createElement('ul');
-    for (const row of data) {
-      const item = document.createElement('li');
-      item.textContent = row.member_id+' · '+new Date(row.requested_at).toLocaleString('ko-KR',{timeZone:'Asia/Seoul'});
-      const complete = createButton('계정 삭제');
-      complete.addEventListener('click',async () => {
-        if (!window.confirm('회원의 탈퇴 요청과 보존 대상 데이터를 확인했습니까? 삭제를 되돌릴 수 없습니다.')) return;
-        complete.disabled = true;
-        try {
-          const evidence = await client.rpc('operator_account_deletion_evidence',{
-            p_member:row.member_id,
-          });
-          if (evidence.error) throw evidence.error;
-          const evidencePaths = (evidence.data || []).map(entry => entry.path).filter(Boolean);
-          if (evidencePaths.length) {
-            const removed = await client.storage.from('housing-documents').remove(evidencePaths);
-            if (removed.error) throw removed.error;
-            const confirmed = await client.rpc('operator_confirm_account_deletion_evidence',{
-              p_member:row.member_id,p_paths:evidencePaths,
-            });
-            if (confirmed.error) throw confirmed.error;
-          }
-          const result = await client.rpc('operator_complete_account_deletion',{
-            p_member:row.member_id,p_requested_at:row.requested_at,
-          });
-          if (result.error) throw result.error;
-          const messages = {
-            completed:'계정 삭제를 완료했습니다.',
-            request_unavailable:'요청이 취소되었거나 변경되었습니다.',
-            retained_records:'보존이 필요한 기록이 있어 삭제가 보류되었습니다.',
-            storage_review_required:'저장 파일의 보존·삭제 검토가 필요합니다.',
-            evidence_deletion_required:'방 글 증빙 파일 삭제가 먼저 필요합니다.',
-          };
-          status.textContent = messages[result.data] || '계정 삭제 상태를 확인하지 못했습니다.';
-          if (['completed','request_unavailable'].includes(result.data)) item.remove();
-        } catch {
-          status.textContent = '계정 삭제에 실패했습니다. 다시 시도해 주세요.';
-        } finally {
-          complete.disabled = false;
+    more.hidden = true;
+    const loadDeletions = async (message = '') => {
+      refresh.disabled = true;
+      status.textContent = '탈퇴 요청을 불러오는 중…';
+      try {
+        const {data,error} = await client.rpc('operator_account_deletion_requests');
+        if (error) {
+          results.replaceChildren();
+          status.textContent = error.code === '42501' ? '관리자 권한이 필요합니다.' : '탈퇴 요청을 불러오지 못했습니다. 다시 시도해 주세요.';
+          return;
         }
+        const rows = data || [];
+        status.textContent = message || (rows.length
+          ? '처리 대기 중인 탈퇴 요청 '+rows.length+'건'
+          : '처리 대기 중인 탈퇴 요청이 없습니다.');
+        const list = document.createElement('ul');
+        for (const row of rows) {
+          const item = document.createElement('li');
+          item.textContent = row.member_id+' · '+new Date(row.requested_at).toLocaleString('ko-KR',{timeZone:'Asia/Seoul'});
+          const complete = createButton('계정 삭제');
+          complete.addEventListener('click',async () => {
+            if (!window.confirm('회원의 탈퇴 요청과 보존 대상 데이터를 확인했습니까? 삭제를 되돌릴 수 없습니다.')) return;
+            complete.disabled = true;
+            try {
+              const outcome = await completeDeletion(row);
+              const messages = {
+                completed:'계정 삭제를 완료했습니다.',
+                request_unavailable:'요청이 취소되었거나 변경되었습니다.',
+                retained_records:'보존이 필요한 기록이 있어 삭제가 보류되었습니다.',
+                storage_review_required:'저장 파일의 보존·삭제 검토가 필요합니다.',
+                evidence_deletion_required:'방 글 증빙 파일 삭제가 먼저 필요합니다.',
+                evidence_partial:t('Some evidence files could not be deleted. Check again before completing account deletion.'),
+              };
+              const text = messages[outcome] || '계정 삭제 상태를 확인하지 못했습니다.';
+              if (['completed','request_unavailable'].includes(outcome)) await loadDeletions(text);
+              else status.textContent = text;
+            } catch {
+              status.textContent = '계정 삭제에 실패했습니다. 다시 시도해 주세요.';
+            } finally {
+              complete.disabled = false;
+            }
+          });
+          item.append(' ',complete);
+          list.append(item);
+        }
+        results.replaceChildren(list);
+      } finally {
+        refresh.disabled = false;
+      }
+    };
+    // 보존 기록이 있으면 증빙 파일을 먼저 지우지 않는다. 완료 RPC가 보존 검사를
+    // 증빙 검사보다 먼저 하므로, 먼저 호출해 evidence_deletion_required일 때만
+    // 증빙을 지우고 다시 완료를 호출한다.
+    const completeDeletion = async row => {
+      const first = await client.rpc('operator_complete_account_deletion',{
+        p_member:row.member_id,p_requested_at:row.requested_at,
       });
-      item.append(' ',complete);
-      list.append(item);
-    }
-    results.append(list);
+      if (first.error) throw first.error;
+      if (first.data !== 'evidence_deletion_required') return first.data;
+      const evidence = await client.rpc('operator_account_deletion_evidence',{
+        p_member:row.member_id,
+      });
+      if (evidence.error) throw evidence.error;
+      const evidencePaths = [...new Set((evidence.data || []).map(entry => entry.path).filter(Boolean))];
+      if (!evidencePaths.length) return 'evidence_deletion_required';
+      const removed = await client.storage.from('housing-documents').remove(evidencePaths);
+      if (removed.error) throw removed.error;
+      const confirmed = await client.rpc('operator_confirm_account_deletion_evidence',{
+        p_member:row.member_id,p_paths:evidencePaths,
+      });
+      if (confirmed.error) throw confirmed.error;
+      if (confirmed.data !== evidencePaths.length) return 'evidence_partial';
+      const result = await client.rpc('operator_complete_account_deletion',{
+        p_member:row.member_id,p_requested_at:row.requested_at,
+      });
+      if (result.error) throw result.error;
+      return result.data;
+    };
+    refresh.addEventListener('click',() => loadDeletions());
+    await loadDeletions();
     return;
   }
   if (selectedQueue === 'photos') {
@@ -181,7 +213,7 @@ export async function mountOperator(container) {
   let rows = [];
   let cursor = null;
 
-  async function load(before = null) {
+  async function load(before = null,message = '') {
     more.disabled = refresh.disabled = true;
     status.textContent = '요청을 불러오는 중…';
     try {
@@ -197,11 +229,13 @@ export async function mountOperator(container) {
         }
         throw error;
       }
-      rows = data;
+      rows = data || [];
+      // 정확히 50건이라 다음 페이지가 비면 빈 화면에 갇히지 않게 처음 목록을 다시 보여준다.
+      if (!rows.length && before) return await load(null,message || t('No more items to show.'));
       cursor = before;
       results.replaceChildren(...rows.map(card));
       more.hidden = rows.length < 50;
-      status.textContent = rows.length ? '' : '표시할 요청이 없습니다.';
+      status.textContent = message || (rows.length ? '' : '표시할 요청이 없습니다.');
     } catch {
       status.textContent = '요청을 불러오지 못했습니다. 다시 시도하세요.';
     } finally {
@@ -222,12 +256,14 @@ export async function mountOperator(container) {
     if (!housing && row.status !== 'completed') {
       const advance = createButton(row.status === 'requested' ? '접수 처리' : '완료 처리');
       advance.addEventListener('click', async () => {
+        if (row.status === 'accepted' && !window.confirm(t('Mark this help request as completed?'))) return;
         advance.disabled = true;
         try {
           const {data, error} = await client.rpc('advance_help_request', {p_id:row.id, p_expected:row.status});
           if (error) throw error;
-          await load(cursor);
-          if (!data) status.textContent = '다른 화면에서 이미 상태를 변경했습니다.';
+          await load(cursor,data
+            ? t(row.status === 'requested' ? 'Help request accepted.' : 'Help request completed.')
+            : '다른 화면에서 이미 상태를 변경했습니다.');
         } catch {
           status.textContent = '상태 변경을 확인하지 못했습니다.';
           advance.disabled = false;
