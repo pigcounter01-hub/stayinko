@@ -1457,7 +1457,19 @@ function updateShareMeta() {
   }
 }
 
+const routeTitles = {
+  '/community':'Community', '/my':'My', '/mypage':'My',
+  '/alerts':'Notifications', '/messages':'Messages',
+  '/direct-messages':'Member messages', '/login':'Log in',
+  '/signup':'Sign up', '/privacy':'Privacy Policy',
+  '/terms':'Terms of Service', '/operator':'Operator dashboard',
+  '/arrival-guide':'Arrival guide', '/discover':'Discover',
+  '/host':'Host', '/property':'Room details',
+};
 function render() {
+  const routeTitle = routeTitles[path];
+  document.title = routeTitle ? `${t(routeTitle)} · StayInKo`
+    : 'StayInKo — Rooms, help and community for new arrivals in Seoul';
   updateShareMeta();
   for (const element of content.querySelectorAll('[data-media-id][src]')) URL.revokeObjectURL(element.src);
   content.innerHTML = (Object.hasOwn(routes, path) ? routes[path] : missing)();
@@ -2031,6 +2043,15 @@ content.addEventListener('close', event => {
   else content.querySelector('[data-open-composer]')?.focus();
 }, true);
 
+function restoreLoadMoreFocus(kind) {
+  const next = content.querySelector(`[data-load-more="${kind}"]`);
+  if (next) { next.focus(); return; }
+  const status = document.createElement('p');
+  status.className = 'sr-only';
+  status.setAttribute('role','status');
+  status.textContent = t('No more posts to load.');
+  content.append(status);
+}
 async function loadMoreList(kind,button) {
   if (button.disabled) return;
   button.disabled = true;
@@ -2045,6 +2066,7 @@ async function loadMoreList(kind,button) {
       appendUnique(sharedPosts,rows);
       sharedPosts.sort((a,b)=>String(a.createdAt).localeCompare(String(b.createdAt)));
       render();
+      restoreLoadMoreFocus(kind);
       return;
     }
     if (kind === 'home') {
@@ -2056,6 +2078,7 @@ async function loadMoreList(kind,button) {
       sharedHasMore = Boolean(rows.hasMore);
       appendUnique(sharedPosts,rows);
       render();
+      restoreLoadMoreFocus(kind);
       return;
     }
     // community: 필터·검색이 바뀌면 refreshCommunitySearch가 처음부터 다시 받으므로
@@ -2078,6 +2101,7 @@ async function loadMoreList(kind,button) {
       sharedHasMore = Boolean(rows.hasMore);
       appendUnique(sharedPosts,rows);
       renderCommunityFeed();
+      restoreLoadMoreFocus(kind);
       return;
     }
     const rows = communitySearchRows.hasMore
@@ -2100,6 +2124,7 @@ async function loadMoreList(kind,button) {
       appendUnique(serverListings,more);
     }
     renderCommunityFeed();
+    restoreLoadMoreFocus(kind);
   } catch {
     button.disabled = false;
     button.textContent = t('Load more');
