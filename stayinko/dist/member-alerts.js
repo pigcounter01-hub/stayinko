@@ -14,6 +14,7 @@ const titles = {
   post_like:'Someone liked your post',
   post_reply:'New community reply',
   member_follow:'New follower',
+  help_review:'New help review',
   meetup_approved:'Meetup membership approved',
   meetup_reminder:'Meetup starting within 24 hours',
   room_reconfirmation:'Room post reconfirmation needed',
@@ -45,6 +46,7 @@ function openLink(alert) {
     post_like:'/?post='+id,
     post_reply:'/?post='+id+'#thread-'+id,
     member_follow:'/profile/',
+    help_review:'/my/#my-reviews',
     room_reconfirmation:'/community/?cat=housing&post='+id,
     report_result:'/alerts/',
   };
@@ -123,7 +125,7 @@ function mountAlertPreferences(container,client) {
       const {data,error} = await client.from('member_alert_mutes').select('kind');
       if (error) throw error;
       const muted = new Set(data.map(row=>row.kind));
-      for (const kind of ['message','post_like','post_reply','member_follow']) {
+      for (const kind of ['message','post_like','post_reply','member_follow','help_review']) {
         const label = node('label','');
         const input = document.createElement('input');
         Object.assign(input,{type:'checkbox',checked:!muted.has(kind)});

@@ -1009,3 +1009,10 @@ a.operator-stat:hover,a.operator-stat:focus-visible{border-color:var(--primary)}
 .search-suggestions>span{font-size:.9rem;color:var(--muted,#5b6b82)}
 .search-suggestion{display:inline-flex;align-items:center;min-height:44px;text-decoration:none}
 @media (max-width:480px){.saved-sort select{flex:1 1 10rem}.search-suggestions{gap:.4rem}}
+
+.reconfirm-banner{border:1px solid var(--primary);background:var(--soft);border-radius:1rem;padding:1rem;margin-top:1rem}
+.reconfirm-banner p{margin:.4rem 0 .8rem}
+.reconfirm-soon{color:var(--primary)}
+.profile-share{align-items:center}
+.profile-share p{flex-basis:100%;margin:0}
+@media (max-width:480px){.reconfirm-banner .button{width:100%;justify-content:center}}

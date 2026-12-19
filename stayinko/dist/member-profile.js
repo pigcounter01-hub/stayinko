@@ -26,6 +26,54 @@ async function showPhoto(container,bucket,path) {
   }
 }
 
+function profileUrl(nickname) {
+  return new URL('/profile/?member='+encodeURIComponent(nickname),location.origin).href;
+}
+function addShareControl(reader,status,nickname,visibility) {
+  const wrap = document.createElement('div');
+  wrap.className = 'buttons profile-share';
+  const copy = document.createElement('button');
+  copy.type = 'button';
+  copy.className = 'button outline';
+  copy.textContent = t('Copy profile link');
+  copy.addEventListener('click',async () => {
+    const url = profileUrl(nickname);
+    try {
+      if (navigator.share) { await navigator.share({title:nickname+' · StayInKo',url}); return; }
+      await navigator.clipboard.writeText(url);
+      status.textContent = t('Profile link copied.');
+    } catch {
+      status.textContent = url;
+    }
+  });
+  wrap.append(copy);
+  if (visibility === 'private') {
+    const note = document.createElement('p');
+    note.textContent = t('Your profile is private, so people who open this link will not see your profile details.');
+    wrap.append(note);
+  } else if (visibility === 'members') {
+    const note = document.createElement('p');
+    note.textContent = t('Only signed-in members can see your profile details from this link.');
+    wrap.append(note);
+  }
+  reader.append(wrap);
+}
+function updateProfileMeta(nickname,bio) {
+  document.title = nickname+' · StayInKo';
+  const setMeta = (selector,value) => {
+    const element = document.head.querySelector(selector);
+    if (element && value) element.setAttribute('content',value);
+  };
+  setMeta('meta[property="og:title"]',document.title);
+  setMeta('meta[name="twitter:title"]',document.title);
+  const snippet = String(bio || '').replace(/\s+/g,' ').trim().slice(0,180);
+  if (snippet) {
+    setMeta('meta[name="description"]',snippet);
+    setMeta('meta[property="og:description"]',snippet);
+    setMeta('meta[name="twitter:description"]',snippet);
+  }
+}
+
 async function addFollowControl(reader,client,profile,status) {
   const {data:{session},error} = await client.auth.getSession();
   if (error || !session || session.user.id===profile.member_id) return;
@@ -221,6 +269,8 @@ export async function mountMemberProfile(container) {
       reader.append(element);
     }
     status.textContent = '';
+    updateProfileMeta(data.nickname,data.bio);
+    addShareControl(reader,status,data.nickname,null);
     await showPhoto(reader,bucket,data.photo_path);
     await mountMemberTrust(reader,data.member_id);
     await addFollowControl(reader,client,data,status);
@@ -267,6 +317,7 @@ export async function mountMemberProfile(container) {
     });
     group.append(suggestion);
   }
+  if (profile?.nickname) addShareControl(reader,status,profile.nickname,profile.visibility);
   form.hidden = false;
   addConnections(container,client);
   addBlockedMembers(container,client);
@@ -354,6 +405,8 @@ export async function mountMemberProfile(container) {
         photoPreview.replaceChildren();
         await showPhoto(photoPreview,bucket,previousPhoto);
       }
+      reader.querySelector('.profile-share')?.remove();
+      addShareControl(reader,status,values.nickname,values.visibility);
       showSaved(values.nickname);
     } catch {
       status.textContent = t('Could not save your profile. Please try again.');
