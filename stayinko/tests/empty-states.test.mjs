@@ -32,9 +32,9 @@ test('search, messages, alerts and reviews empty states guide onwards', async ()
   assert.match(search, /No members found\./);
   assert.match(messages, /No conversations yet\./);
   assert.match(messages, /never pay in advance/);
-  assert.match(messages, /Log in to see your messages\./);
+  assert.match(messages, /location\.replace\('\/login\/'\)/);
   assert.match(alerts, /No notifications yet\./);
-  assert.match(alerts, /Log in to see your notifications\./);
+  assert.match(alerts, /location\.replace\('\/login\/'\)/);
   // 알림 불러오기 실패 문구는 빈 상태와 다르다.
   assert.match(alerts, /Could not load your notifications/);
   assert.match(reviews, /No reviews yet\./);

@@ -6,8 +6,8 @@ const socialCallback = '/login/?social=1';
 const socialConsent = 'stayinko-social-consent';
 const providers = {google:'Google',apple:'Apple',kakao:'Kakao'};
 const emailAcknowledgments = {
-  signup:'If the address is eligible, check your inbox for a confirmation link. If you already have an account, log in or reset your password instead.',
-  resend:'If the address is eligible, check your inbox for a new confirmation link.',
+  signup:'If you already have an account with this email, log in or reset your password instead. Otherwise check your inbox and spam folder for a confirmation link.',
+  resend:'If the address is eligible, check your inbox and spam folder for a new confirmation link.',
   reset:'If an account exists for that email, you will receive a reset link.',
 };
 const privateAccountErrors = new Set(['user_already_exists','email_exists','user_not_found','email_not_found']);
@@ -158,6 +158,7 @@ export async function sendAuthRequest(auth, mode, values, origin, operator = fal
   switch (mode) {
     case 'signup':
       if (values.get('consent') !== 'yes') return 'Please accept the terms and privacy policy.';
+      if (!password || password.length < 8 || !/[A-Za-z]/.test(password) || !/[0-9]/.test(password)) return 'Use at least 8 characters with both letters and numbers.';
       result = await auth.signUp({
         email, password, options:{
           emailRedirectTo:origin + confirmationPath,
@@ -177,6 +178,7 @@ export async function sendAuthRequest(auth, mode, values, origin, operator = fal
       result = await auth.resetPasswordForEmail(email,{redirectTo:origin + '/login/?recovery=1'});
       break;
     case 'recovery':
+      if (!password || password.length < 8 || !/[A-Za-z]/.test(password) || !/[0-9]/.test(password)) return 'Use at least 8 characters with both letters and numbers.';
       if (values.get('password-confirm') !== null
         && values.get('password-confirm') !== password) {
         return 'The two passwords do not match.';
@@ -284,6 +286,13 @@ export async function mountAccount(container,language='en') {
       status.textContent = t(callbackFailed
         ? 'This confirmation link is no longer available. Request a new confirmation email below.'
         : session ? 'Your email is confirmed. You can open My Page.' : 'If you have confirmed your email, you can log in now.');
+      if (callbackFailed) {
+        const resend = document.createElement('a');
+        resend.className = 'quiet-link';
+        resend.href = '/login/?resend=1';
+        resend.textContent = t('Resend confirmation email');
+        status.after(resend);
+      }
       if (session && !callbackFailed) {
         const account = document.createElement('a');
         account.href = '/mypage/';

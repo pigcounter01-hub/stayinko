@@ -21,11 +21,7 @@ export async function mountListingMessages(container, params) {
   if (error) throw error;
   const user = data.session?.user;
   if (!user) {
-    status.textContent = t('Log in to read or send messages.');
-    const login = element('a',t('Log in'));
-    login.href = '/login/';
-    login.className = 'button outline';
-    container.append(login);
+    location.replace('/login/');
     return;
   }
   const listing = params.get('listing');

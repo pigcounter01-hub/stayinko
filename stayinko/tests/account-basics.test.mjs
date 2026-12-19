@@ -60,7 +60,7 @@ test('confirmation resend and duplicate signup hide account existence and guide 
   const fresh = await sendAuthRequest({signUp: ok({user:{}, session:null})},
     'signup', signupValues, origin);
   assert.equal(duplicate, fresh, 'duplicate signup gets the same notice as a new signup');
-  assert.match(duplicate, /already have an account, log in or reset your password/);
+  assert.match(duplicate, /already have an account with this email, log in or reset your password/);
   assert.doesNotMatch(duplicate, /already exists|already registered/i);
 });
 

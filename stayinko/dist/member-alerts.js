@@ -38,7 +38,7 @@ function node(tag,text,className) {
   if (className) result.className = className;
   return result;
 }
-function openLink(alert) {
+function openLink(alert,client) {
   const link = node('a',t(titles[alert.kind] || 'Account update'),'quiet-link');
   const id = encodeURIComponent(alert.target_id);
   const paths = {
@@ -51,6 +51,17 @@ function openLink(alert) {
     report_result:'/alerts/',
   };
   link.href = paths[alert.kind] || '/alerts/';
+  if (client && !alert.read_at) {
+    link.addEventListener('click',async event => {
+      event.preventDefault();
+      try {
+        await client.from('member_alerts')
+          .update({read_at:new Date().toISOString()})
+          .eq('id',alert.id).is('read_at',null);
+      } catch { /* 이동은 막지 않는다. 읽음 처리는 다음 방문에 다시 시도할 수 있다. */ }
+      location.assign(link.href);
+    });
+  }
   return link;
 }
 
@@ -94,7 +105,7 @@ export function mountAlertPreview(panel) {
         const detail = alert.kind === 'report_result'
           ? alertBody(alert,language)
           : alertContext(alert,language) || alertBody(alert,language);
-        li.append(openLink(alert));
+        li.append(openLink(alert,client));
         if (detail) li.append(node('small',detail));
         return li;
       }));
@@ -149,6 +160,9 @@ function mountAlertPreferences(container,client) {
         });
       }
       preferences.append(node('p',t('Reservation, room reconfirmation and report result notifications always stay on.')));
+      if ('Notification' in window && Notification.permission === 'denied') {
+        preferences.append(node('p',t('Browser notifications are off. You can still use StayInKo and check notifications here, or allow them in your browser settings.')));
+      }
       status.textContent = '';
     } catch {
       status.textContent = t('Could not load preferences. Reopen to try again.');
@@ -160,12 +174,7 @@ export async function mountAlerts(container) {
   const status = container.querySelector('output');
   const client = await getClient();
   if (!client) {
-    const signIn = node('a',t('Log in'),'button');
-    signIn.href = '/login/';
-    const signUp = node('a',t('Create account'),'button outline');
-    signUp.href = '/signup/';
-    status.textContent = t('Log in to see your notifications.');
-    container.append(signIn,' ',signUp);
+    location.replace('/login/');
     return;
   }
   const list = node('div','','notification-list');
@@ -181,7 +190,7 @@ export async function mountAlerts(container) {
   function card(alert) {
     const article = node('article','','card');
     const language = interfaceLanguage();
-    article.append(openLink(alert));
+    article.append(openLink(alert,client));
     const body = alertBody(alert,language);
     const context = alertContext(alert,language);
     if (body) article.append(node('p',body));
