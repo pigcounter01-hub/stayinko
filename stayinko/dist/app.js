@@ -1282,7 +1282,12 @@ function myPage() {
       <a href="/host">${t('My listings')}</a>
       <a href="/install/">${t('Install app')}</a>
 </nav>` +
-    `<form class="form account-form" data-auth="logout" method="post" hidden><fieldset disabled><p>${t('Signed in as')} <strong data-session-email></strong></p><button class="button outline">${t('Log out')}</button></fieldset><output aria-live="polite"></output></form><section data-account-deletion hidden>
+    `<form class="form account-form" data-auth="logout" method="post" hidden><fieldset disabled><p>${t('Signed in as')} <strong data-session-email></strong></p><button class="button outline">${t('Log out')}</button></fieldset><output aria-live="polite"></output></form><section class="data-export" data-data-export hidden>
+      <h3>${t('Download my data')}</h3>
+      <p>${t('Get a JSON file with your profile, posts, replies and messages. Evidence documents and other members’ private information are not included.')}</p>
+      <button type="button" class="button outline" disabled>${t('Download my data')}</button>
+      <output aria-live="polite"></output>
+    </section><section data-account-deletion hidden>
       <h3>${t('Account deletion')}</h3>
       <button type="button" class="button outline" disabled>${t('Request account deletion')}</button>
       <output aria-live="polite"></output>
@@ -1353,7 +1358,7 @@ const routes = {
 
   '/operator/login':operatorLoginPage,
   '/operator': () => section(`<div class="operator-shell" lang="ko" data-help-operator>${title('운영 대시보드', 'StayInKo 운영 업무를 확인하고 처리합니다.')}<output aria-live="polite">연결 확인 중…</output></div>`),
-  '/privacy': () => section(title(t('Privacy Policy'),t('StayInKo stores your account email, profile, posts, messages, saved posts and notifications so the service can work. Published posts are visible to visitors; messages are visible only to their participants.')) + `<p>${t('Room evidence documents are private: only you and authorized operators can view them, and they are never shown publicly. We keep your evidence document until you delete your account or ask us to delete it, and delete it then. The review record (who checked it, when, and the result) may be kept after the file is deleted.')}</p><p>${t('Drafts you write are saved only in this browser for up to 7 days so you can restore them; photos and evidence documents are never saved in drafts.')} ${t('Operators can review reported content and its submitted reason to enforce community rules. If you delete your account, an operator deletes your account and your room post evidence documents.')}</p>`),
+  '/privacy': () => section(title(t('Privacy Policy'),t('StayInKo stores your account email, profile, posts, messages, saved posts and notifications so the service can work. Published posts are visible to visitors; messages are visible only to their participants.')) + `<p>${t('Room evidence documents are private: only you and authorized operators can view them, and they are never shown publicly. We keep your evidence document until you delete your account or ask us to delete it, and delete it then. The review record (who checked it, when, and the result) may be kept after the file is deleted.')}</p><p>${t('Drafts you write are saved only in this browser for up to 7 days so you can restore them; photos and evidence documents are never saved in drafts.')} ${t('Operators can review reported content and its submitted reason to enforce community rules. If you delete your account, an operator deletes your account and your room post evidence documents.')} ${t('You can download a JSON file of your profile, posts, replies and messages from My Page. Evidence documents and other members’ private information are not included in the file.')}</p>`),
   '/terms': () => section(title(t('Terms of Service'),t('StayInKo is a community for people newly arriving in Korea. In this version StayInKo does not collect payments, and there is no payment protection.')) + `<p>${t('Anyone may post a room, but the poster must attach evidence such as a lease or business registration, and the poster is responsible if the listing is false or misleading. An evidence-checked badge means an operator checked the document; it is not a guarantee of the room or the contract.')}</p><p>${t('Never send a deposit or advance payment before seeing the room and signing a contract. Keep contact in in-app messages, do not share contact details publicly, and report or block anyone who asks for advance payment. Operators may hide reported content and restrict accounts that break these rules.')}</p><p>${t('Help is provided by community members, not professionals, unless a qualification is shown. For visa, legal or medical matters, check with a qualified professional.')}</p>`),
 };
 
@@ -1527,6 +1532,10 @@ if (meetups) import('/meetups.js').then(module=>module.mountMeetups(meetups,lang
 const challenges = content.querySelector('[data-challenges]');
 if (challenges) import('/challenges.js').then(module => module.mountChallenges(challenges,language)).catch(() => {
   challenges.querySelector('output').textContent = t('Could not load challenges. Reload to try again.');
+});
+const dataExport = content.querySelector('[data-data-export]');
+if (dataExport) import('/data-export.js').then(module => module.mountDataExport(dataExport)).catch(() => {
+  dataExport.querySelector('output').textContent = t('Could not prepare your data file. Please try again.');
 });
 const accountDeletion = content.querySelector('[data-account-deletion]');
 if (accountDeletion) import('/account-deletion.js').then(module => module.mountAccountDeletion(accountDeletion)).catch(() => {
