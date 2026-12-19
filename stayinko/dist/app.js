@@ -335,6 +335,7 @@ function postFeed(items, {manage = false, cards = false, badges = false, photoGr
       ${path !== '/' && !photoCard ? postMedia(visibleMedia) : ''}
       ${post.owned && post.media.some(file=>file.reviewStatus === 'pending') ? `<p>${t('Photos awaiting review are visible only to you and moderators.')}</p>` : ''}
       ${post.owned && post.media.some(file=>file.reviewStatus === 'rejected') ? `<p>${t('Rejected photos remain private.')}</p>` : ''}
+      ${post.owned && post.moderation_hidden ? `<p class="safety-notice">${t('This post is hidden from public view while an operator reviews reports about it. It will be restored if it follows the rules.')}</p>` : ''}
       ${post.owned && post.post_details?.kind==='room' && post.review_status==='pending' ? `<p>${t('This room post is private until an operator checks your evidence.')}</p>` : ''}
       ${post.owned && post.roomReview?.review_note ? `<p>${t('Operator note')}: ${escape(post.roomReview.review_note)}</p>` : ''}
       ${post.owned && post.post_details?.kind==='room' && post.roomReview?.status==='evidence_needed' ? `<p>${t('Evidence needed: attach a new evidence document by editing this post so an operator can check it.')}</p>` : ''}
@@ -1040,6 +1041,7 @@ function homePage() {
   const latest = sharedPosts.filter(post=>!post.sponsored && post.post_details?.status!=='taken')
     .sort((first,second)=>second.createdAt.localeCompare(first.createdAt));
   return section(`<div class="community-layout community-timeline" lang="${language}">
+    <div data-site-notice></div>
     <h1>${t('Latest posts')}</h1>
     <div class="community-feed community-board-list">${latest.length ? latest.map(communityBoardRow).join('') :
       communityLoadFailure
@@ -1067,6 +1069,7 @@ function feedPage() {
     return query.size ? '/?'+query : '/';
   };
   return section(`<div class="community-layout community-timeline" lang="${language}">
+    <div data-site-notice></div>
     <div class="community-heading">
       ${title(t('Home'),t('Travel notes, local tips, and questions from people on the move.'))}
       <div class="home-compose-tools"><a class="chip" href="/community/">${t('Search posts')}</a><a class="chip" href="/profile/">${t('My interests')}</a></div>
@@ -1398,8 +1401,8 @@ const routes = {
 
   '/operator/login':operatorLoginPage,
   '/operator': () => section(`<div class="operator-shell" lang="ko" data-help-operator>${title('운영 대시보드', 'StayInKo 운영 업무를 확인하고 처리합니다.')}<output aria-live="polite">연결 확인 중…</output></div>`),
-  '/privacy': () => section(title(t('Privacy Policy'),t('StayInKo stores your account email, profile, posts, messages, saved posts and notifications so the service can work. Published posts are visible to visitors; messages are visible only to their participants.')) + `<p>${t('Room evidence documents are private: only you and authorized operators can view them, and they are never shown publicly. We keep your evidence document until you delete your account or ask us to delete it, and delete it then. The review record (who checked it, when, and the result) may be kept after the file is deleted.')}</p><p>${t('Drafts you write are saved only in this browser for up to 7 days so you can restore them; photos and evidence documents are never saved in drafts.')} ${t('Operators can review reported content and its submitted reason to enforce community rules. If you delete your account, an operator deletes your account and your room post evidence documents.')} ${t('You can download a JSON file of your profile, posts, replies and messages from My Page. Evidence documents and other members’ private information are not included in the file.')}</p>`),
-  '/terms': () => section(title(t('Terms of Service'),t('StayInKo is a community for people newly arriving in Korea. In this version StayInKo does not collect payments, and there is no payment protection.')) + `<p>${t('Anyone may post a room, but the poster must attach evidence such as a lease or business registration, and the poster is responsible if the listing is false or misleading. An evidence-checked badge means an operator checked the document; it is not a guarantee of the room or the contract.')}</p><p>${t('Never send a deposit or advance payment before seeing the room and signing a contract. Keep contact in in-app messages, do not share contact details publicly, and report or block anyone who asks for advance payment. Operators may hide reported content and restrict accounts that break these rules.')}</p><p>${t('Help is provided by community members, not professionals, unless a qualification is shown. For visa, legal or medical matters, check with a qualified professional.')}</p>`),
+  '/privacy': () => section(title(t('Privacy Policy'),t('StayInKo stores your account email, profile, posts, messages, saved posts and notifications so the service can work. Published posts are visible to visitors; messages are visible only to their participants.')) + `<p>${t('Room evidence documents are private: only you and authorized operators can view them, and they are never shown publicly. We keep your evidence document until you delete your account or ask us to delete it, and delete it then. The review record (who checked it, when, and the result) may be kept after the file is deleted.')}</p><p>${t('Drafts you write are saved only in this browser for up to 7 days so you can restore them; photos and evidence documents are never saved in drafts.')} ${t('Operators can review reported content and its submitted reason to enforce community rules. If you delete your account, an operator deletes your account and your room post evidence documents.')} ${t('You can download a JSON file of your profile, posts, replies and messages from My Page. Evidence documents and other members’ private information are not included in the file.')} ${t('We record the version of the terms you accepted and when you accepted it, and ask you to accept again when the terms change.')}</p>`),
+  '/terms': () => section(title(t('Terms of Service'),t('StayInKo is a community for people newly arriving in Korea. In this version StayInKo does not collect payments, and there is no payment protection.')) + `<p>${t('Anyone may post a room, but the poster must attach evidence such as a lease or business registration, and the poster is responsible if the listing is false or misleading. An evidence-checked badge means an operator checked the document; it is not a guarantee of the room or the contract.')}</p><p>${t('Never send a deposit or advance payment before seeing the room and signing a contract. Keep contact in in-app messages, do not share contact details publicly, and report or block anyone who asks for advance payment. Operators may hide reported content and restrict accounts that break these rules.')}</p><p>${t('Help is provided by community members, not professionals, unless a qualification is shown. For visa, legal or medical matters, check with a qualified professional.')}</p><p>${t('If several members report a post or reply, it may be hidden temporarily until an operator reviews it, and the author is notified. Operators may also post a notice at the top of the home page.')}</p>`),
 };
 
 function updateShareMeta() {
@@ -1516,6 +1519,11 @@ await Promise.all([loadCommunity(),loadHousing(),checkSignedIn()]);
 render();
 const installPage = content.querySelector('[data-pwa-install]');
 if (installPage) mountPwaInstall(installPage);
+const siteNotice = content.querySelector('[data-site-notice]');
+if (siteNotice) import('/site-notice.js').then(module=>module.mountSiteNotice(siteNotice,language)).catch(()=>siteNotice.remove());
+if (!path.startsWith('/operator')) {
+  import('/policy-consent.js').then(module=>module.mountPolicyConsent(language)).catch(()=>{});
+}
 const explore = content.querySelector('[data-explore-search]');
 if (explore) import('/explore-search.js').then(module=>module.mountExploreSearch(explore,language)).catch(()=>{
   explore.querySelector('[data-explore-status]').textContent = t('Search is unavailable. Refresh to try again.');

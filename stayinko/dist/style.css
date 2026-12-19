@@ -1016,3 +1016,19 @@ a.operator-stat:hover,a.operator-stat:focus-visible{border-color:var(--primary)}
 .profile-share{align-items:center}
 .profile-share p{flex-basis:100%;margin:0}
 @media (max-width:480px){.reconfirm-banner .button{width:100%;justify-content:center}}
+
+/* 운영자 공지 배너·약관 재동의 (블루 전문형, 모바일 375px 가드) */
+.site-notice{display:flex;gap:.6rem;align-items:flex-start;border:1px solid var(--primary);background:var(--soft);border-radius:1rem;padding:.85rem 1rem;margin-bottom:1rem;max-width:100%;box-sizing:border-box}
+.site-notice strong{flex:none;color:var(--primary)}
+.site-notice p{margin:0;min-width:0;overflow-wrap:anywhere}
+.policy-consent{max-width:min(30rem,calc(100vw - 2rem));box-sizing:border-box}
+.policy-consent .buttons{flex-wrap:wrap}
+.policy-consent .button{max-width:100%;white-space:normal;text-align:center}
+.policy-consent output{display:block;margin-top:.6rem;overflow-wrap:anywhere}
+.policy-consent output:empty{display:none}
+.operator-notice{max-width:100%;box-sizing:border-box}
+.operator-notice label{min-width:0}
+.operator-notice textarea{width:100%;box-sizing:border-box;max-width:100%}
+.operator-notice output{display:block;margin-top:.6rem;overflow-wrap:anywhere}
+.operator-notice output:empty{display:none}
+@media (max-width:480px){.site-notice{flex-direction:column;gap:.25rem;padding:.75rem .85rem}.policy-consent .buttons .button{flex:1 1 10rem}}

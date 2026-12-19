@@ -12,12 +12,23 @@ const emailAcknowledgments = {
 };
 const privateAccountErrors = new Set(['user_already_exists','email_exists','user_not_found','email_not_found']);
 
-const consentVersion = 'preview-2026-11-28';
+// 약관 버전. 약관·개인정보 문구가 바뀌면 이 값을 올린다. 로그인 회원의
+// accepted_policy_version이 다르면 policy-consent.js가 재동의 화면을 띄운다.
+export const policyVersion = '2026-12-19';
+const consentVersion = policyVersion;
 // 동의 기록: 버전과 동의 시각을 함께 남긴다(가입·소셜 공통).
 const consentRecord = () => ({
   accepted_policy_version:consentVersion,
   accepted_policy_at:new Date().toISOString(),
 });
+export function needsPolicyConsent(user) {
+  return Boolean(user)
+    && user.user_metadata?.accepted_policy_version !== policyVersion;
+}
+export async function acceptCurrentPolicy(auth) {
+  const {error} = await auth.updateUser({data:consentRecord()});
+  return !error;
+}
 
 
 // 이메일 도메인 오타 제안: 흔한 도메인과 한 글자 차이거나 알려진 오타면

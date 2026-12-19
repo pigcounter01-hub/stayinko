@@ -76,7 +76,7 @@ test('signup and social sign-in require consent and record its version and time'
     {signUp: async args => { signUpArgs = args; return {data:{user:{}, session:null}, error:null}; }},
     'signup', values({name:'Member', email:'member@example.com',
       password:'password-123', consent:'yes'}), origin);
-  assert.equal(signUpArgs.options.data.accepted_policy_version, 'preview-2026-11-28');
+  assert.equal(signUpArgs.options.data.accepted_policy_version, '2026-12-19');
   assert.ok(!Number.isNaN(Date.parse(signUpArgs.options.data.accepted_policy_at)),
     'consent time is recorded with the version');
 
@@ -93,7 +93,7 @@ test('signup and social sign-in require consent and record its version and time'
     {signInWithOAuth: async args => { oauthArgs = args; return {error:null}; }},
     'kakao', origin, true, sessionStorage);
   assert.equal(oauthArgs.provider, 'kakao');
-  assert.equal(storage.get('stayinko-social-consent'), 'preview-2026-11-28');
+  assert.equal(storage.get('stayinko-social-consent'), '2026-12-19');
 });
 
 test('account pages wire every entry point and deletion guidance in both languages', async () => {
