@@ -67,14 +67,14 @@ function openLink(alert,client) {
   return link;
 }
 
-async function rowsFor(client, limit) {
+async function rowsFor(client, limit, offset = 0) {
   await client.rpc('refresh_my_room_reconfirmation_alerts').abortSignal(AbortSignal.timeout(3000)).then(()=>{},()=>{});
 
   // activity_key는 신고 결과(숨김·반려·복구) 구분에만 쓴다. 컬럼이 없는 옛 DB에서도
   // 알림 목록이 깨지지 않게, 조회가 실패하면 activity_key 없이 다시 조회한다.
   const query = columns => client.from('member_alerts')
     .select(columns)
-    .order('created_at',{ascending:false}).order('id',{ascending:false}).limit(limit)
+    .order('created_at',{ascending:false}).order('id',{ascending:false}).range(offset,offset+limit-1)
     .abortSignal(AbortSignal.timeout(5000));
   let {data,error} = await query('id,kind,target_id,title,activity_key,read_at,created_at');
   if (error) ({data,error} = await query('id,kind,target_id,title,read_at,created_at'));
@@ -186,7 +186,12 @@ export async function mountAlerts(container) {
   markAll.hidden = true;
   const controls = node('div','','buttons');
   controls.append(refresh,markAll);
-  container.append(controls,list);
+  const more = node('button',t('Load more'),'button outline load-more');
+  more.type = 'button';
+  more.hidden = true;
+  container.append(controls,list,more);
+  let offset = 0;
+  const seen = new Set();
   mountAlertPreferences(container,client);
 
   function card(alert) {
@@ -212,10 +217,13 @@ export async function mountAlerts(container) {
     }
     return article;
   }
-  async function load() {
-    refresh.disabled = markAll.disabled = true;
+  async function load(append = false) {
+    refresh.disabled = markAll.disabled = more.disabled = true;
     try {
-      const rows = await rowsFor(client,50);
+      const rows = await rowsFor(client,50,append ? offset : 0);
+      if (!append) { offset = 0; seen.clear(); }
+      offset += 50;
+      more.hidden = rows.length < 50;
       if (!rows.length) {
         const empty = node('div','','empty empty-state');
         empty.setAttribute('role','status');
@@ -230,18 +238,23 @@ export async function mountAlerts(container) {
           node('p',t('Replies, messages and review updates will appear here.')),
           actions);
         list.replaceChildren(empty);
+      } else if (append) {
+        list.append(...rows.filter(row=>!seen.has(row.id)).map(card));
       } else {
         list.replaceChildren(...rows.map(card));
       }
+      for (const row of rows) seen.add(row.id);
       const counts = await refreshUnreadBadges(client);
       status.textContent = '';
       markAll.hidden = !(rows.some(row=>!row.read_at) || counts.alerts > 0);
+      if (!rows.length) more.hidden = true;
     } catch {
       status.textContent = t('Could not load your notifications. Try refreshing.');
     } finally {
-      refresh.disabled = markAll.disabled = false;
+      refresh.disabled = markAll.disabled = more.disabled = false;
     }
   }
+  more.addEventListener('click',()=>load(true));
   async function markRead(id) {
     try {
       let query = client.from('member_alerts').update({read_at:new Date().toISOString()}).is('read_at',null);
@@ -253,7 +266,7 @@ export async function mountAlerts(container) {
       status.textContent = t('Could not mark notifications as read. Try again.');
     }
   }
-  refresh.addEventListener('click',load);
+  refresh.addEventListener('click',()=>load());
   markAll.addEventListener('click',async ()=>{
     markAll.disabled = true;
     await markRead();

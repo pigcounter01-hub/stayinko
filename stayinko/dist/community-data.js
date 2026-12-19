@@ -25,7 +25,7 @@ export function communityConnection() {
 // 상세 화면 전용 컬럼은 홈 첫 화면에서 받지 않는다.
 const boardColumns = 'id,author_id,category,subject,body,topic,region,area,media,post_details,sponsored,review_status,created_at';
 
-export async function loadSharedPosts(view,postId = null,keyword = '',category = null,{limit = 100,board = false} = {}) {
+export async function loadSharedPosts(view,postId = null,keyword = '',category = null,{limit = 100,board = false,offset = 0} = {}) {
   const remote = await communityConnection();
   if (!remote) return [];
   if (view && !remote.user) return [];
@@ -33,14 +33,23 @@ export async function loadSharedPosts(view,postId = null,keyword = '',category =
   const direct = !view || view === 'mine';
   let query = keyword || category ? remote.client.rpc('search_community_feed',{
     p_term:keyword,...(category ? {p_category:category} : {}),
+    p_limit:limit,p_offset:offset,
   }) : direct
-    ? remote.client.from('community_posts').select(board ? boardColumns : '*').order('created_at',{ascending:false}).order('id',{ascending:false}).limit(limit)
-    : remote.client.rpc('community_member_feed',{p_view:view});
+    ? remote.client.from('community_posts').select(board ? boardColumns : '*').order('created_at',{ascending:false}).order('id',{ascending:false}).range(offset,offset+limit-1)
+    : remote.client.rpc('community_member_feed',{p_view:view,p_limit:limit,p_offset:offset});
   if (view === 'mine') query = query.eq('author_id',remote.user.id);
   if (postId !== null) query = query.eq('id',postId);
   else if (!['mine','saved'].includes(view) && !keyword && !category) query = query.or('post_details->>status.is.null,post_details->>status.neq.taken');
-  const {data,error} = await query.abortSignal(AbortSignal.timeout(5500));
+  let {data,error} = await query.abortSignal(AbortSignal.timeout(5500));
+  if (error && offset === 0 && (keyword || category || !direct)) {
+    // 더보기 마이그레이션 적용 전이면 옛 서명으로 한 번 더 시도한다.
+    const legacy = keyword || category
+      ? remote.client.rpc('search_community_feed',{p_term:keyword,...(category ? {p_category:category} : {})})
+      : remote.client.rpc('community_member_feed',{p_view:view});
+    ({data,error} = await legacy.abortSignal(AbortSignal.timeout(5500)));
+  }
   if (error) throw error;
+  const pageFull = data.length >= limit;
   const rows = data.reverse().map(row=>({
     ...row, shared:true, viewerSignedIn:Boolean(remote.user), owned:row.author_id === remote.user?.id, createdAt:row.created_at,
     quoteId:row.quote_id,
@@ -54,7 +63,8 @@ export async function loadSharedPosts(view,postId = null,keyword = '',category =
     try {
       const {data:savedRows,error:savedError} = await remote.client
         .from('saved_community_posts').select('post_id,saved_at')
-        .order('saved_at',{ascending:false}).limit(100)
+        .order('saved_at',{ascending:false}).order('post_id',{ascending:false})
+        .range(offset,offset+limit-1)
         .abortSignal(AbortSignal.timeout(3000));
       if (!savedError && savedRows) {
         const savedAt = new Map(savedRows.map(row=>[row.post_id,row.saved_at]));
@@ -71,6 +81,8 @@ export async function loadSharedPosts(view,postId = null,keyword = '',category =
       }
     } catch { /* 저장 시각 조회 실패 시 기존 목록만 보여준다. */ }
   }
+  rows.hasMore = pageFull && postId === null;
+  rows.pageOffset = offset;
   return rows;
 }
 
@@ -155,7 +167,7 @@ export async function enrichSharedPosts(remote,rows,view,board = false) {
 
 // 방 글 필터 서버 조회. 마이그레이션 20261213036000 적용 전이면
 // RPC가 없으므로 기존 카테고리 검색으로 되돌아가고, 화면 매칭이 거른다.
-export async function loadRoomPosts(filters, keyword = '') {
+export async function loadRoomPosts(filters, keyword = '', {limit = 100,offset = 0} = {}) {
   const remote = await communityConnection();
   if (!remote) return [];
   const {data,error} = await remote.client.rpc('search_room_posts',{
@@ -166,8 +178,9 @@ export async function loadRoomPosts(filters, keyword = '') {
     p_available_by:filters.availableBy,
     p_room_type:filters.roomType,
     p_evidence_only:filters.evidenceOnly,
+    p_limit:limit,p_offset:offset,
   }).abortSignal(AbortSignal.timeout(5500));
-  if (error) return loadSharedPosts(null,null,keyword,'housing');
+  if (error) return offset ? Object.assign([],{hasMore:false}) : loadSharedPosts(null,null,keyword,'housing');
   const rows = data.reverse().map(row=>({
     ...row, shared:true, viewerSignedIn:Boolean(remote.user),
     owned:row.author_id === remote.user?.id, createdAt:row.created_at,
@@ -176,12 +189,13 @@ export async function loadRoomPosts(filters, keyword = '') {
     media:row.media.filter(file => file && filePath.test(file.path) && Object.hasOwn(extensions,file.type)),
   }));
   if (rows.length) await enrichSharedPosts(remote,rows,null);
+  rows.hasMore = data.length >= limit;
   return rows;
 }
 
 // 도움 글 필터 서버 조회. 마이그레이션 20261213037000 적용 전이면
 // RPC가 없으므로 기존 카테고리 검색으로 되돌아가고, 화면 매칭이 거른다.
-export async function loadHelpPosts(filters, keyword = '', category = 'help-wanted') {
+export async function loadHelpPosts(filters, keyword = '', category = 'help-wanted', {limit = 100,offset = 0} = {}) {
   const remote = await communityConnection();
   if (!remote) return [];
   const {data,error} = await remote.client.rpc('search_help_posts',{
@@ -191,8 +205,10 @@ export async function loadHelpPosts(filters, keyword = '', category = 'help-want
     p_region:filters.region,
     p_language:filters.language,
     p_sort:filters.sort,
+    p_limit:limit,p_offset:offset,
   }).abortSignal(AbortSignal.timeout(5500));
-  if (error) return loadSharedPosts(null,null,keyword,category);
+  if (error) return offset ? Object.assign([],{hasMore:false}) : loadSharedPosts(null,null,keyword,category);
+  const pageFull = data.length >= limit;
   const rows = data.reverse().map(row=>({
     ...row, shared:true, viewerSignedIn:Boolean(remote.user),
     owned:row.author_id === remote.user?.id, createdAt:row.created_at,
@@ -201,12 +217,13 @@ export async function loadHelpPosts(filters, keyword = '', category = 'help-want
     media:row.media.filter(file => file && filePath.test(file.path) && Object.hasOwn(extensions,file.type)),
   }));
   if (rows.length) await enrichSharedPosts(remote,rows,null);
+  rows.hasMore = pageFull;
   return rows;
 }
 
 // 커뮤니티 글 필터 서버 조회. 마이그레이션 20261213038000 적용 전이면
 // RPC가 없으므로 기존 카테고리 검색으로 되돌아가고, 화면 매칭이 거른다.
-export async function loadCommunityPosts(filters, keyword = '', category = 'all') {
+export async function loadCommunityPosts(filters, keyword = '', category = 'all', {limit = 100,offset = 0} = {}) {
   const remote = await communityConnection();
   if (!remote) return [];
   const {data,error} = await remote.client.rpc('search_community_posts',{
@@ -215,8 +232,9 @@ export async function loadCommunityPosts(filters, keyword = '', category = 'all'
     p_region:filters.region,
     p_photo_only:filters.photoOnly,
     p_sort:filters.sort,
+    p_limit:limit,p_offset:offset,
   }).abortSignal(AbortSignal.timeout(5500));
-  if (error) return loadSharedPosts(null,null,keyword,category);
+  if (error) return offset ? Object.assign([],{hasMore:false}) : loadSharedPosts(null,null,keyword,category);
   const rows = data.reverse().map(row=>({
     ...row, shared:true, viewerSignedIn:Boolean(remote.user),
     owned:row.author_id === remote.user?.id, createdAt:row.created_at,
@@ -225,6 +243,7 @@ export async function loadCommunityPosts(filters, keyword = '', category = 'all'
     media:row.media.filter(file => file && filePath.test(file.path) && Object.hasOwn(extensions,file.type)),
   }));
   if (rows.length) await enrichSharedPosts(remote,rows,null);
+  rows.hasMore = data.length >= limit;
   return rows;
 }
 

@@ -47,17 +47,47 @@ export async function mountListingMessages(container, params) {
   const query = client.from('listing_conversations').select('id,listing_title,created_at');
   const {data:threads,error:threadsError} = await (thread && uuid.test(thread)
     ? query.eq('id',thread)
-    : query.order('created_at',{ascending:false}).limit(50)).abortSignal(AbortSignal.timeout(6000));
+    : query.order('created_at',{ascending:false}).order('id',{ascending:false}).range(0,49)).abortSignal(AbortSignal.timeout(6000));
   if (threadsError) throw threadsError;
   status.textContent = '';
   if (!thread) {
     if (!threads.length) status.textContent = t('No conversations yet. Open a housing listing to message its host.');
-    for (const item of threads) {
-      const link = element('a',item.listing_title);
-      link.href = '/messages/?thread='+encodeURIComponent(item.id);
-      link.className = 'card message-thread-link';
-      container.append(link);
-    }
+    const seen = new Set();
+    const addThreads = rows => {
+      for (const item of rows) {
+        if (seen.has(item.id)) continue;
+        seen.add(item.id);
+        const link = element('a',item.listing_title);
+        link.href = '/messages/?thread='+encodeURIComponent(item.id);
+        link.className = 'card message-thread-link';
+        container.insertBefore(link,more);
+      }
+    };
+    const more = element('button',t('Load more'));
+    more.type = 'button';
+    more.className = 'button outline load-more';
+    more.hidden = threads.length < 50;
+    container.append(more);
+    addThreads(threads);
+    let offset = 50;
+    more.addEventListener('click',async ()=>{
+      if (more.disabled) return;
+      more.disabled = true;
+      try {
+        const {data,error:moreError} = await client.from('listing_conversations')
+          .select('id,listing_title,created_at')
+          .order('created_at',{ascending:false}).order('id',{ascending:false})
+          .range(offset,offset+49).abortSignal(AbortSignal.timeout(6000));
+        if (moreError) throw moreError;
+        offset += 50;
+        addThreads(data);
+        if (data.length < 50) more.hidden = true;
+      } catch {
+        status.textContent = t('Could not load more. Try again.');
+      } finally {
+        more.disabled = false;
+      }
+    });
     return;
   }
   const item = threads.find(item=>item.id===thread);
@@ -72,6 +102,11 @@ export async function mountListingMessages(container, params) {
   const refresh = element('button',t('Refresh messages'));
   refresh.type = 'button';
   refresh.className = 'button outline';
+  const older = element('button',t('Load older messages'));
+  older.type = 'button';
+  older.className = 'button outline';
+  older.hidden = true;
+  let historyCursor = null;
   const composer = document.createElement('form');
   composer.className = 'form card';
   composer.innerHTML = `<label>${t('Message')}<textarea required maxlength="2000" rows="3"></textarea></label><button class="button">${t('Send message')}</button><output aria-live="polite"></output>`;
@@ -85,7 +120,7 @@ export async function mountListingMessages(container, params) {
   let canSend = false;
   let changingBlock = false;
   send.disabled = block.disabled = true;
-  container.append(back,heading,refresh,history,block,permissionNotice,composer);
+  container.append(back,heading,refresh,older,history,block,permissionNotice,composer);
   async function loadPermissions() {
     try {
       const {data,error} = await client.rpc('listing_message_permissions',{p_thread:thread});
@@ -120,14 +155,19 @@ export async function mountListingMessages(container, params) {
       send.disabled = !canSend;
     }
   });
-  async function loadMessages() {
-    refresh.disabled = true;
+  async function loadMessages(append = false) {
+    refresh.disabled = older.disabled = true;
     try {
-      const {data,error} = await client.from('listing_messages').select('id,body,sender_id,created_at')
-        .eq('conversation_id',thread).order('created_at',{ascending:false}).order('id',{ascending:false}).limit(50)
-        .abortSignal(AbortSignal.timeout(6000));
+      let query = client.from('listing_messages').select('id,body,sender_id,created_at')
+        .eq('conversation_id',thread).order('created_at',{ascending:false}).order('id',{ascending:false}).limit(50);
+      if (append && historyCursor) {
+        query = query.or(`created_at.lt.${historyCursor.created_at},and(created_at.eq.${historyCursor.created_at},id.lt.${historyCursor.id})`);
+      }
+      const {data,error} = await query.abortSignal(AbortSignal.timeout(6000));
       if (error) throw error;
-      history.replaceChildren(...data.reverse().map(row=>{
+      historyCursor = data.at(-1) || historyCursor;
+      older.hidden = data.length < 50;
+      const cards = data.slice().reverse().map(row=>{
         const card = element('article','');
         card.className = 'card message-record';
         card.append(element('strong',row.sender_id === user.id ? t('You') : t('Other participant')),element('p',row.body));
@@ -149,15 +189,18 @@ export async function mountListingMessages(container, params) {
           card.append(report);
         }
         return card;
-      }));
-      status.textContent = data.length ? '' : t('No messages yet.');
-      markConversationRead(client,'listing',thread);
+      });
+      if (append) history.prepend(...cards);
+      else history.replaceChildren(...cards);
+      status.textContent = history.childElementCount ? '' : t('No messages yet.');
+      if (!append) markConversationRead(client,'listing',thread);
     } catch {
       status.textContent = t('Could not load messages. Refresh to try again.');
     } finally {
-      refresh.disabled = false;
+      refresh.disabled = older.disabled = false;
     }
   }
+  older.addEventListener('click',()=>loadMessages(true));
   refresh.addEventListener('click',()=>Promise.all([loadMessages(),loadPermissions()]));
   composer.addEventListener('submit',async event=>{
     event.preventDefault();
