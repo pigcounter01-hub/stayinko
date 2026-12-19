@@ -131,6 +131,7 @@ export async function mountReportQueue(container,client,status) {
         return;
       }
       if (error) throw error;
+      if (!reportId && !data.length && nextOffset > 0) return load(nextOffset - 50);
       offset = nextOffset;
       list.replaceChildren(...data.map(card));
       next.hidden = reportId || data.length < 50;

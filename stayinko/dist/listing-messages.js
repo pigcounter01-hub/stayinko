@@ -21,7 +21,7 @@ export async function mountListingMessages(container, params) {
   if (error) throw error;
   const user = data.session?.user;
   if (!user) {
-    location.replace('/login/');
+    location.replace('/login/?next='+encodeURIComponent(location.pathname+location.search+location.hash));
     return;
   }
   const listing = params.get('listing');
@@ -169,6 +169,7 @@ export async function mountListingMessages(container, params) {
     const blocked = blockedPublicContent(body);
     if (blocked) { result.textContent = t(blockedContentMessage(blocked)); return; }
     button.disabled = true;
+    input.readOnly = true;
     result.textContent = t('Sending…');
     try {
       const {error} = await client.from('listing_messages').insert({conversation_id:thread,body});
@@ -179,6 +180,7 @@ export async function mountListingMessages(container, params) {
     } catch (error) {
       result.textContent = error?.code==='PT422' ? t(error.message) : error?.code==='PT423' ? t('Your writing and messaging are temporarily restricted.') : error?.code==='PT429' ? t(spamGuardMessage(error,'message')) : t('Could not confirm delivery. Refresh the conversation before retrying.');
     } finally {
+      input.readOnly = false;
       button.disabled = !canSend || changingBlock;
     }
   });

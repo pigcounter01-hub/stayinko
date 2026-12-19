@@ -73,6 +73,9 @@ export async function refreshUnreadBadges(client) {
       await dataClient.auth.getSession();
     if (sessionError) throw sessionError;
     if (!sessionData.session) return renderUnreadCounts({alerts:0,messages:0});
+    // 재확인 알림은 목록을 열기 전에도 배지에 잡히게 먼저 만든다.
+    await dataClient.rpc('refresh_my_room_reconfirmation_alerts')
+      .abortSignal(AbortSignal.timeout(3000)).then(()=>{},()=>{});
     const {data,error} = await dataClient.rpc('my_unread_counts')
       .abortSignal(AbortSignal.timeout(5000));
     if (!error && data?.[0]) {

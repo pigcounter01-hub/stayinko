@@ -570,7 +570,7 @@ test('a fresh isolated database supports the core flows and enforces account bou
     const foodPost = (await db.query(
       "insert into public.community_posts(category,body) values('Food','My favorite cafe') returning id",
     )).rows[0].id;
-    await db.query("insert into public.community_posts(category,body) values('Places to stay','A spare room')");
+    await db.query("insert into public.community_posts(category,body) values('General','A trip note')");
     assert.deepEqual((await db.query("select id from public.community_member_feed('interests')")).rows,[{id:foodPost}]);
     await setActor(host);
     assert.equal((await db.query("select id from public.community_member_feed('interests')")).rows.length,0);

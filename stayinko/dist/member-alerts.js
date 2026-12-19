@@ -176,7 +176,7 @@ export async function mountAlerts(container) {
   const status = container.querySelector('output');
   const client = await getClient();
   if (!client) {
-    location.replace('/login/');
+    location.replace('/login/?next='+encodeURIComponent(location.pathname+location.search+location.hash));
     return;
   }
   const list = node('div','','notification-list');

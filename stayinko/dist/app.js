@@ -14,7 +14,12 @@ let params = new URLSearchParams(location.search);
 const path = location.pathname.replace(/\/$/, '') || '/';
 // 옛 별칭 경로는 커뮤니티 게시판으로 보낸다 (AGENTS.md 아키텍처 결정 1).
 const aliasPaths = {'/help':'/community/?cat=help-wanted','/housing':'/community/?cat=housing','/write':'/community/?compose=1','/search':'/community/'};
-if (aliasPaths[path]) location.replace(aliasPaths[path]);
+if (aliasPaths[path]) {
+  const target = new URL(aliasPaths[path], location.origin);
+  for (const [key,value] of params) if (!target.searchParams.has(key)) target.searchParams.set(key,value);
+  if (path === '/search' && params.get('keyword')) target.searchParams.set('keyword',params.get('keyword'));
+  location.replace(target.pathname + target.search);
+}
 
 const language = path.startsWith('/operator') ? 'ko' : interfaceLanguage();
 if (path.startsWith('/operator')) document.body.classList.add('operator-page');
@@ -288,7 +293,7 @@ function postFeed(items, {manage = false, cards = false, badges = false, photoGr
       const details = post.post_details;
       const money = value => typeof value === 'number' ? '₩'+value.toLocaleString(language) : '';
       metadata.push(money(details.rent),details.deposit !== undefined ? t('Deposit')+' '+money(details.deposit) : '',
-        details.available,details.moveIn,details.months ? details.months+' month(s)' : '',money(details.budget),
+        details.available,details.moveIn,details.months ? details.months+(language==='ko' ? '개월' : ' month(s)') : '',money(details.budget),
         services.find(([, ,id])=>id===details.service)?.[0],typeof details.when === 'string' ? details.when.replace('T',' ') : '',details.where);
     }
     if (badges && post.post_details?.kind==='room') {
@@ -417,7 +422,7 @@ function discover() {
     (!city || item.city === city) && matchesKeyword(term, item.name, item.city, item.description, item.university, item.station));
   return section(title(t('Search StayInKo'),t('Find posts, members and housing.')) + discoveryForm(keyword,{category,city,sort,interest:params.get('interest')})) +
     section(`<div data-explore-search lang="${language}"><p data-explore-status role="status">${t('Searching…')}</p><div data-search-housing hidden>${homes.map(item=>
-      `<li><p class="post-meta"><strong class="chip">${t('Housing')} · ${t('Verified stay')}</strong></p><a href="/community/?cat=housing&amp;listing=${encodeURIComponent(item.id)}#listing-${encodeURIComponent(item.id)}">${escape(item.name)}</a><p>${escape(item.city)} · ₩${Number(item.price).toLocaleString()}/month</p></li>`).join('')}</div></div>`,'surface');
+      `<li><p class="post-meta"><strong class="chip">${t('Housing')} · ${t('Verified stay')}</strong></p><a href="/community/?cat=housing&amp;listing=${encodeURIComponent(item.id)}#listing-${encodeURIComponent(item.id)}">${escape(item.name)}</a><p>${escape(item.city)} · ₩${Number(item.price).toLocaleString()}${language==='ko' ? '/월' : '/month'}</p></li>`).join('')}</div></div>`,'surface');
 }
 
 function matchesKeyword(term, ...fields) {
@@ -433,7 +438,7 @@ const listings = () => serverListings;
 function listingCards(items) {
   if (listingFailure) return `<div class="empty empty-state" role="status"><strong>${t('Could not load listings. Refresh to try again.')}</strong><div class="empty-actions"><button type="button" class="button outline" data-retry-load>${t('Try again')}</button></div></div>`;
   if (!items.length) return `<div class="empty"><strong>${t('No properties found')}</strong><p>${t('Try adjusting your filters or choosing another city.')}</p></div>`;
-  return `<div class="grid">${items.map(item => `<a class="card listing" href="/property?id=${encodeURIComponent(item.id)}">${item.photos?.length ? `<img src="${escape(item.photos[0])}" alt="" loading="lazy" decoding="async">` : ''}<h3>${escape(item.name)}</h3><p>${escape(item.city)} · ₩${Number(item.price).toLocaleString()}/month</p></a>`).join('')}</div>`;
+  return `<div class="grid">${items.map(item => `<a class="card listing" href="/property?id=${encodeURIComponent(item.id)}">${item.photos?.length ? `<img src="${escape(item.photos[0])}" alt="" loading="lazy" decoding="async">` : ''}<h3>${escape(item.name)}</h3><p>${escape(item.city)} · ₩${Number(item.price).toLocaleString()}${language==='ko' ? '/월' : '/month'}</p></a>`).join('')}</div>`;
 }
 
 const options = (values, selected = '') => values.map(([value, label]) =>
@@ -702,7 +707,7 @@ function communityEditor(kind = null) {
       +field('university','Nearest university','maxlength="80"','text',details.university,false)
       +roomFlag('women_only','Female Only')+roomFlag('pets','Pets allowed')+roomFlag('smoking','Smoking allowed')
       +select('status','Availability',[['available','Available'],['reserved','Reserved'],['taken','Taken']])
-      +`<label class="chip attachment-picker">${t('Photos')}<input type="file" multiple data-room-photo-picker accept="image/jpeg,image/png,image/webp"></label>
+      +`<label class="chip attachment-picker">${t('Photos')}<input type="file" name="roomPhotos" multiple data-room-photo-picker accept="image/jpeg,image/png,image/webp"></label>
         <p>${t('Add up to 10 photos per room post.')} ${t('The first photo is the cover.')}</p>
         <p>${t('New photos are reviewed before other members can see them.')}</p>
         <ol class="room-photo-list" data-room-photo-list></ol><p role="status"></p>`
@@ -750,7 +755,7 @@ function communityListingCard(item) {
   return `<article class="card listing community-listing" id="listing-${escape(item.id)}">
     <div class="post-meta"><strong class="chip">${t('Housing')} · ${t('Verified stay')}</strong></div>
     <a href="/property?id=${encodeURIComponent(item.id)}">${item.photos?.length ? `<img src="${escape(item.photos[0])}" alt="" loading="lazy" decoding="async">` : ''}
-    <h3>${escape(item.name)}</h3><p>${escape(item.city)} · ₩${Number(item.price).toLocaleString()}/month</p></a>
+    <h3>${escape(item.name)}</h3><p>${escape(item.city)} · ₩${Number(item.price).toLocaleString()}${language==='ko' ? '/월' : '/month'}</p></a>
   </article>`;
 }
 
@@ -1610,7 +1615,7 @@ if (path === '/concierge' && content.querySelector('[data-help-production]')) {
 
 
 content.addEventListener('submit', async event => {
-  if (event.target.matches('[data-room-filters]')) {
+  if (event.target.matches('[data-room-filters],[data-help-filters],[data-community-filters]')) {
     event.preventDefault();
     event.target.dispatchEvent(new Event('change',{bubbles:true}));
     return;
@@ -1960,7 +1965,7 @@ async function requireCommunityAccount() {
   } catch {
     // Continue to the account page so connection issues are visible there.
   }
-  location.assign('/login/');
+  location.assign('/login/?next='+encodeURIComponent(location.pathname+location.search+location.hash));
   return false;
 }
 
@@ -2406,7 +2411,18 @@ content.addEventListener('change', event => {
 revealThread();
 if (path === '/community') {
   void refreshCommunitySearch();
-  if (params.has('compose')) openDialog(document.getElementById('community-type-sheet'));
+  if (params.has('compose')) {
+    const composeKind = params.get('compose');
+    if (Object.hasOwn(postTypes,composeKind)) {
+      const holder = content.querySelector('[data-community-editor]');
+      if (holder) {
+        holder.innerHTML = communityEditor(composeKind);
+        mountActiveRoomEditor();
+        mountComposerDraftForm(holder.querySelector('form'));
+        openDialog(holder.querySelector('dialog'), content.querySelector('[data-open-composer]'));
+      }
+    } else openDialog(document.getElementById('community-type-sheet'));
+  }
   window.addEventListener('popstate',()=>{
     params = new URLSearchParams(location.search);
     content.querySelector('[data-community-search]').elements.keyword.value = params.get('keyword') || '';

@@ -86,7 +86,7 @@ test('manifest link swaps by language and meta stays english', async () => {
 
 test('service worker precaches offline page and both manifests', async () => {
   const sw = await read('dist/service-worker.js');
-  assert.match(sw,/CACHE_VERSION = 'stayinko-v13'/);
+  assert.match(sw,/CACHE_VERSION = 'stayinko-v14'/);
   for (const path of ['/offline.html','/manifest.webmanifest','/manifest.ko.webmanifest'])
     assert.ok(sw.includes(`'${path}'`),path);
   // 이동 요청이 네트워크에서 실패하면 캐시의 오프라인 페이지로 떨어진다.

@@ -395,6 +395,7 @@ export async function mountMemberProfile(container) {
       }
       const {error:saveError} = await save.select('nickname').single();
       if (saveError) {
+        if (saveError.code === '23505' && !exists) exists = true;
         status.textContent = saveError.code === 'PT422' ? t(saveError.message) : saveError.code === '23505' ? t('This nickname is already taken, or a profile was created in another tab. Reload or choose another nickname.') : t('Could not save your profile. Please try again.');
         return;
       }

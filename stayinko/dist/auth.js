@@ -63,6 +63,8 @@ export function passwordInputHint(value,capsLock) {
 
 export function safeReturnPath(next) {
   if (typeof next !== 'string' || !next.startsWith('/') || next.startsWith('//')) return null;
+  // 백슬래시·제어문자는 브라우저가 // 로 정규화해 외부 도메인이 될 수 있다.
+  if (/[\\\u0000-\u0020\u007f]/.test(next)) return null;
   if (next.startsWith('/login')) return null;
   return next;
 }
@@ -76,7 +78,7 @@ function loadSdk() {
     const script = document.createElement('script');
     script.src = '/vendor/supabase-2.119.2.js';
     script.onload = () => resolve(window.supabase);
-    script.onerror = () => reject(new Error('Authentication library could not load.'));
+    script.onerror = () => { sdkPromise = undefined; reject(new Error('Authentication library could not load.')); };
     document.head.append(script);
   });
 }

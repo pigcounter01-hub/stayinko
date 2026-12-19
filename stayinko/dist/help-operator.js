@@ -119,23 +119,44 @@ export async function mountOperator(container) {
         if (!window.confirm('회원의 탈퇴 요청과 보존 대상 데이터를 확인했습니까? 삭제를 되돌릴 수 없습니다.')) return;
         complete.disabled = true;
         try {
-          const evidence = await client.rpc('operator_account_deletion_evidence',{
-            p_member:row.member_id,
-          });
-          if (evidence.error) throw evidence.error;
-          const evidencePaths = (evidence.data || []).map(entry => entry.path).filter(Boolean);
-          if (evidencePaths.length) {
-            const removed = await client.storage.from('housing-documents').remove(evidencePaths);
-            if (removed.error) throw removed.error;
-            const confirmed = await client.rpc('operator_confirm_account_deletion_evidence',{
-              p_member:row.member_id,p_paths:evidencePaths,
-            });
-            if (confirmed.error) throw confirmed.error;
-          }
-          const result = await client.rpc('operator_complete_account_deletion',{
+          // 보존 기록으로 막히면 증빙을 건드리지 않는다. 먼저 완료 가능 여부를 본다.
+          let result = await client.rpc('operator_complete_account_deletion',{
             p_member:row.member_id,p_requested_at:row.requested_at,
           });
           if (result.error) throw result.error;
+          if (result.data === 'evidence_deletion_required') {
+            const evidence = await client.rpc('operator_account_deletion_evidence',{
+              p_member:row.member_id,
+            });
+            if (evidence.error) throw evidence.error;
+            const evidencePaths = (evidence.data || []).map(entry => entry.path).filter(Boolean);
+            if (evidencePaths.length) {
+              const removed = await client.storage.from('housing-documents').remove(evidencePaths);
+              if (removed.error) throw removed.error;
+              const confirmed = await client.rpc('operator_confirm_account_deletion_evidence',{
+                p_member:row.member_id,p_paths:evidencePaths,
+              });
+              if (confirmed.error) throw confirmed.error;
+            }
+            result = await client.rpc('operator_complete_account_deletion',{
+              p_member:row.member_id,p_requested_at:row.requested_at,
+            });
+            if (result.error) throw result.error;
+          }
+          if (result.data === 'storage_review_required') {
+            // 탈퇴 회원의 폴더 파일을 모든 버킷에서 지우고 다시 시도한다.
+            for (const bucket of ['community-media','profile-photos','housing-photos','housing-documents']) {
+              const listed = await client.storage.from(bucket).list(row.member_id,{limit:1000});
+              if (listed.error) continue;
+              const paths = (listed.data || []).filter(entry => entry.name)
+                .map(entry => row.member_id+'/'+entry.name);
+              if (paths.length) await client.storage.from(bucket).remove(paths);
+            }
+            result = await client.rpc('operator_complete_account_deletion',{
+              p_member:row.member_id,p_requested_at:row.requested_at,
+            });
+            if (result.error) throw result.error;
+          }
           const messages = {
             completed:'계정 삭제를 완료했습니다.',
             request_unavailable:'요청이 취소되었거나 변경되었습니다.',
