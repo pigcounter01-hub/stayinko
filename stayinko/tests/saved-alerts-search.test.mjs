@@ -20,7 +20,7 @@ test('saved posts show state, sort and explicit unsave', async () => {
 
 test('alert preferences include messages and refresh badges', async () => {
   const alerts = await read('dist/member-alerts.js');
-  assert.match(alerts, /\['message','post_like','post_reply','member_follow'\]/);
+  assert.match(alerts, /\['message','post_like','post_reply','member_follow','help_review'\]/);
   assert.match(alerts, /Preference saved\.'\);\s*\n\s*await refreshUnreadBadges\(client\)/);
 });
 

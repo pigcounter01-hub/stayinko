@@ -1,5 +1,17 @@
 const storageKey = 'stayinko-interface-language';
 const korean = {
+  "New help review":"새 도움 후기",
+  "Someone left a review about your help.":"누군가 도움에 대한 후기를 남겼습니다.",
+  "Help review":"도움 후기",
+  "Room reconfirmation due soon":"방 글 재확인 기한 임박",
+  "{count} room post(s) need reconfirmation within 3 days. Reconfirm to keep them visible in the list and search.":"방 글 {count}개가 3일 안에 재확인이 필요합니다. 목록과 검색에 계속 보이려면 재확인해 주세요.",
+  "Check my room posts":"내 방 글 확인",
+  "Reconfirmation due in {days} day(s)":"재확인 기한 {days}일 남음",
+  "Reconfirm before the deadline so this room stays visible.":"기한 전에 재확인하면 이 방이 계속 보입니다.",
+  "Copy profile link":"프로필 링크 복사",
+  "Profile link copied.":"프로필 링크를 복사했습니다.",
+  "Your profile is private, so people who open this link will not see your profile details.":"프로필이 비공개라 이 링크를 연 사람은 프로필 내용을 볼 수 없습니다.",
+  "Only signed-in members can see your profile details from this link.":"이 링크로는 로그인한 회원만 프로필 내용을 볼 수 있습니다.",
   "Sort saved posts":"저장한 글 정렬",
   "Recently saved":"최근 저장순",
   "Oldest saved":"오래된 저장순",

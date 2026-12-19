@@ -340,7 +340,7 @@ function postFeed(items, {manage = false, cards = false, badges = false, photoGr
       ${post.owned && post.post_details?.kind==='room' && post.roomReview?.status==='evidence_needed' ? `<p>${t('Evidence needed: attach a new evidence document by editing this post so an operator can check it.')}</p>` : ''}
       ${post.owned && post.post_details?.kind==='room' && post.roomReview && post.roomReview.status!=='evidence_needed' ? `<button class="button outline" type="button" data-post-action="delete-evidence" data-id="${id}">${t('Delete evidence document')}</button>` : ''}
       ${post.owned && roomReconfirmation(post)?.needed ? `<p>${t('Reconfirmation needed: this room post is hidden from the list and search until you confirm it is still available.')}</p><button class="button outline" type="button" data-post-action="reconfirm-room" data-id="${id}">${t('Still available — reconfirm')}</button>` : ''}
-      ${post.owned && roomReconfirmation(post) && !roomReconfirmation(post).needed ? `<p><small>${t('Room confirmed until')} ${escape(new Intl.DateTimeFormat(language,{dateStyle:'medium'}).format(roomReconfirmation(post).dueAt))}</small></p>` : ''}
+      ${post.owned && roomReconfirmation(post)?.dueSoon ? `<p class="reconfirm-soon"><strong>${t('Reconfirmation due in {days} day(s)').replace('{days}',roomReconfirmation(post).daysLeft)}</strong> ${t('Reconfirm before the deadline so this room stays visible.')}</p><button class="button outline" type="button" data-post-action="reconfirm-room" data-id="${id}">${t('Still available — reconfirm')}</button>` : post.owned && roomReconfirmation(post) && !roomReconfirmation(post).needed ? `<p><small>${t('Room confirmed until')} ${escape(new Intl.DateTimeFormat(language,{dateStyle:'medium'}).format(roomReconfirmation(post).dueAt))}</small></p>` : ''}
       ${post.shared && !post.viewerSignedIn && post.media.length ? `<p>${t("Log in to view attachments.")}</p>` : ''}
       ${recommendation ? `<p><a class="quiet-link" href="${escape(recommendation)}" target="_blank" rel="noopener noreferrer">${t('Recommended link')}</a></p>` : ''}
       ${post.quoteId || post.is_repost ? quotedPost(post.originalPost || originals.get(post.quoteId)) : ''}
@@ -1294,8 +1294,11 @@ function myPage() {
       'Share a tip or ask a question to meet other newcomers.',
       composeActions('/community/?compose=1','Create a post')),
   };
+  const reconfirmSoon = roomPosts.filter(post=>{const r=roomReconfirmation(post);return r&&(r.needed||r.dueSoon);});
+  const reconfirmBanner = reconfirmSoon.length ? `<div class="reconfirm-banner" role="status"><strong>${t('Room reconfirmation due soon')}</strong><p>${t('{count} room post(s) need reconfirmation within 3 days. Reconfirm to keep them visible in the list and search.').replace('{count}',reconfirmSoon.length)}</p><a class="button outline" href="#my-rooms">${t('Check my room posts')}</a></div>` : '';
   const stats = [[myRecords.length,t('Posts')],[savedPosts.length + savedListings.length,t('Saved')]].filter(([count])=>count > 0);
   return section(`<div class="my-profile-head"><span class="my-avatar" aria-hidden="true">S</span><div><h1>${t('My')}</h1><p>${t('Review your records and saved places.')}</p></div></div>`
+    + reconfirmBanner
     + (stats.length ? `<div class="my-stats">${stats.map(([count,label])=>`<div class="my-stat"><b>${count}</b><span>${label}</span></div>`).join('')}</div>` : '')
     + `<h2 class="my-section-title">${t('My activity')}</h2><nav class="my-menu" aria-label="${t('My activity')}">
       <a href="#my-rooms">${t('My room posts')}${roomPosts.length ? `<span class="my-count">${roomPosts.length}</span>` : ''}</a>

@@ -9,7 +9,9 @@ export function roomReconfirmation(post, now = Date.now()) {
     : Date.parse(post.room_reconfirmed_at || post.reviewed_at || post.created_at || '')
       + ROOM_RECONFIRMATION_DAYS * 24 * 60 * 60 * 1000;
   if (!Number.isFinite(dueAt)) return null;
-  return {dueAt, needed: post.roomReview?.reconfirmation_needed ?? dueAt <= now};
+  const needed = post.roomReview?.reconfirmation_needed ?? dueAt <= now;
+  const daysLeft = Math.ceil((dueAt - now) / (24 * 60 * 60 * 1000));
+  return {dueAt, needed, daysLeft, dueSoon: !needed && daysLeft <= 3};
 }
 
 export const postTypes = {

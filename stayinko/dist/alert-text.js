@@ -13,6 +13,7 @@ const bodies = {
   post_like:'Someone liked your community post.',
   post_reply:'Someone replied to your community post.',
   member_follow:'Someone followed your profile.',
+  help_review:'Someone left a review about your help.',
   meetup_approved:'Your meetup membership was approved.',
   meetup_reminder:'This meetup starts within 24 hours.',
   room_reconfirmation:'Please reconfirm that this room is still available.',
@@ -33,6 +34,7 @@ const serverTitles = new Set([
   'Room post',
   'Reported content',
   'Someone followed your profile',
+  'Help review',
 ]);
 
 export const knownAlertKinds = [...Object.keys(bodies),'report_result'];
