@@ -1,9 +1,6 @@
-import {mountRoomPhotoEditor} from './room-photo-editor.js';
 import {blockedContentMessage,blockedPublicContent,cityFromNeighborhood,communityCategories,communityPostKind,communityPostUrl,normalizeCommunityCategory,oldRoomPost,postTypes,roomReconfirmation} from './community-layout.js';
 import {mountPostTranslation} from './post-translation.js';
 import {interfaceLanguage,mountLanguageMenu,phrase} from './language.js';
-import {mountPwaInstall} from './pwa-install.js';
-import {draftOwner,mountComposerDraft} from './composer-drafts.js';
 import {friendlyError,guardSubmit,mountConnectionBanner,releaseSubmit} from './connection-status.js';
 import {applyRoomFiltersToParams,hasRoomFilters,matchesListingRoomFilters,matchesRoomFilters,parseRoomFilters,roomFilterCount,roomFilterKey,roomRentValue,sortRoomCards} from './room-filters.js';
 import {applyHelpFiltersToParams,hasHelpFilters,helpFilterCount,helpFilterKey,helpKindForCategory,helpPriceValue,helpServiceValuesByKind,matchesHelpFilters,parseHelpFilters,sortHelpCards} from './help-filters.js';
@@ -113,8 +110,8 @@ function guideIcon(name) {
 const samplePrice = value => '₩' + Number(value).toLocaleString('en-US');
 const serviceCards = () => `<div class="grid service-grid">${services.map(([name,copy,id,price]) =>
   `<a class="card service-card help-offer" href="/concierge/?service=${id}#help-request">
-    <span class="guide-icon">${guideIcon(id)}</span><h3>${name}</h3><p>${copy}</p>
-    <span class="help-demo-price">${'₩'+price/1000}k/hr · Demo price</span>
+    <span class="guide-icon">${guideIcon(id)}</span><h3>${t(name)}</h3><p>${t(copy)}</p>
+    <span class="help-demo-price">${'₩'+price/1000}k/${t('hr')} · ${t('Demo price')}</span>
   </a>`).join('')}</div>`;
 
 // 자주 찾는 동네·분야 제안. 고정 목록만 쓰며 검색 기록은 저장하지 않는다.
@@ -481,33 +478,33 @@ function arrivalGuide() {
 
 function concierge() {
   const selected = services.find(([, , id])=>id===params.get('service'));
-  return section(title('Local Help','Find a local person to help with your first days in Korea.') + serviceCards()) +
-    section(`<div id="help-request" class="narrow account-panel"><div data-help-production></div><div data-help-demo>${title('Book local help','This is a demo. Prices are examples and saving a request does not contact anyone or charge you.')}
+  return section(title(t('Local Help'),t('Find a local person to help with your first days in Korea.')) + serviceCards()) +
+    section(`<div id="help-request" class="narrow account-panel"><div data-help-production></div><div data-help-demo>${title(t('Book local help'),t('This is a demo. Prices are examples and saving a request does not contact anyone or charge you.'))}
       <form class="form card" data-mode="help-request">
-        <label>Service<select name="service" required><option value="">Choose a service</option>${options(services.map(([name,,id,price])=>[id,`${name} · ${samplePrice(price)}/hr (demo)`]),selected?.[2])}</select></label>
-        <label>City<select name="city" required>${cityOptions('Seoul')}</select></label>
-        <label>Preferred date<input type="date" name="date" required></label>
-        <label>Estimated hours<input type="number" name="hours" min="1" max="8" step="1" value="1" required></label>
-        <label>What do you need help with?<textarea name="details" maxlength="1000" rows="4" required></textarea></label>
-        <button class="button">Save demo request</button><output aria-live="polite"></output>
+        <label>${t('Service')}<select name="service" required><option value="">${t('Choose a service')}</option>${options(services.map(([name,,id,price])=>[id,`${t(name)} · ${samplePrice(price)}/${t('hr')} (${t('demo')})`]),selected?.[2])}</select></label>
+        <label>${t('City')}<select name="city" required>${cityOptions('Seoul')}</select></label>
+        <label>${t('Preferred date')}<input type="date" name="date" required></label>
+        <label>${t('Estimated hours')}<input type="number" name="hours" min="1" max="8" step="1" value="1" required></label>
+        <label>${t('What do you need help with?')}<textarea name="details" maxlength="1000" rows="4" required></textarea></label>
+        <button class="button">${t('Save demo request')}</button><output aria-live="polite"></output>
       </form></div></div>`, 'surface');
 }
 
 function helpActivity() {
   const entries = read(helpRequestKey);
-  if (!entries.length) return '<p class="empty">No demo requests yet. <a class="quiet-link" href="/concierge#help-request">Book local help</a></p>';
+  if (!entries.length) return `<p class="empty">${t('No demo requests yet.')} <a class="quiet-link" href="/concierge#help-request">${t('Book local help')}</a></p>`;
   const captions = {requested:'Requested', accepted:'Accepted', completed:'Completed', reviewed:'Reviewed'};
   const nextActions = {requested:'Simulate helper acceptance', accepted:'Mark as completed', completed:'Save feedback'};
   return `<div class="help-activity">${entries.slice().reverse().map(item=>`<article class="card help-request-item">
-    <div class="row"><h3>${escape(item.name)}</h3><span class="record-badge">${captions[item.status] || ''}</span></div>
-    <p>${escape(item.city)} · ${escape(item.date)} · ${Number(item.hours) || 0} hr</p>
-    <p>${samplePrice(item.rate * item.hours)} estimated · Demo price</p>
+    <div class="row"><h3>${escape(item.name)}</h3><span class="record-badge">${t(captions[item.status] || '')}</span></div>
+    <p>${escape(item.city)} · ${escape(item.date)} · ${Number(item.hours) || 0} ${t('hr')}</p>
+    <p>${samplePrice(item.rate * item.hours)} ${t('estimated')} · ${t('Demo price')}</p>
     <p class="post-body">${escape(item.details)}</p>
-    ${item.status==='reviewed' ? `<p><strong>Your demo feedback</strong><br>${Number(item.rating) || 0}/5 · ${escape(item.feedback)}</p>` :
+    ${item.status==='reviewed' ? `<p><strong>${t('Your demo feedback')}</strong><br>${Number(item.rating) || 0}/5 · ${escape(item.feedback)}</p>` :
       `<form class="form" data-mode="help-progress" data-id="${escape(item.id)}">
-        ${item.status==='completed' ? `<label>Rating<select name="rating" required>${options([1,2,3,4,5].map(value=>[String(value),`${value} / 5`]),'5')}</select></label>
-          <label>Feedback (optional)<textarea name="feedback" rows="2" maxlength="500"></textarea></label>` : ''}
-        <button class="button outline">${nextActions[item.status] || ''}</button><output aria-live="polite"></output>
+        ${item.status==='completed' ? `<label>${t('Rating')}<select name="rating" required>${options([1,2,3,4,5].map(value=>[String(value),`${value} / 5`]),'5')}</select></label>
+          <label>${t('Feedback (optional)')}<textarea name="feedback" rows="2" maxlength="500"></textarea></label>` : ''}
+        <button class="button outline">${t(nextActions[item.status] || '')}</button><output aria-live="polite"></output>
       </form>`}
   </article>`).join('')}</div>`;
 }
@@ -539,8 +536,8 @@ function saveHelpActivity(mode, form, entry) {
   }
   save(helpRequestKey,requests.map(record=>record.id===item.id ? updated : record));
   document.querySelector('#help-activity-list').innerHTML = helpActivity();
-  document.querySelector('#help-activity-status').textContent =
-    next==='accepted' ? 'Demo request accepted.' : next==='completed' ? 'Demo request completed.' : 'Demo feedback saved.';
+  document.querySelector('#help-activity-status').textContent = t(
+    next==='accepted' ? 'Demo request accepted.' : next==='completed' ? 'Demo request completed.' : 'Demo feedback saved.');
 }
 
 function postComposer(board, category) {
@@ -669,12 +666,19 @@ const roomTypes = {studio:'Independent Space',coliving:'Coliving',women_only:'Fe
 
 function mountActiveRoomEditor() {
   const form = content.querySelector('#post-editor [data-post-kind="room"]');
-  if (form) mountRoomPhotoEditor(form,posts().find(post=>post.id===form.dataset.id),t);
+  // 사진 편집기는 방 글 편집을 열 때만 받는다(첫 화면 로딩에서 제외).
+  if (form) import('/room-photo-editor.js')
+    .then(module=>{ if (form.isConnected) module.mountRoomPhotoEditor(form,posts().find(post=>post.id===form.dataset.id),t); })
+    .catch(()=>{});
 }
 
 // 글쓰기 임시저장: 계정별로 나눠 이 브라우저에만 저장하고, 다시 열면 복원을 묻는다.
 function mountComposerDraftForm(form) {
-  if (form) form.composerDraft = mountComposerDraft(form,{owner:draftOwner(currentUserId),t,language});
+  if (!form) return;
+  // 임시저장 모듈은 글쓰기를 열 때만 받는다(첫 화면 로딩에서 제외).
+  import('/composer-drafts.js')
+    .then(module=>{ if (form.isConnected) form.composerDraft = module.mountComposerDraft(form,{owner:module.draftOwner(currentUserId),t,language}); })
+    .catch(()=>{});
 }
 
 const simpleBoardKinds = new Set(['travel','food','language']);
@@ -1532,35 +1536,28 @@ const loadHousing = async () => {
     listingFailure = true;
   }
 };
-async function updateHomeAuthLinks() {
-  if (path !== '/') return;
-  const login = document.querySelector('[data-home-login]');
-  const signup = document.querySelector('[data-home-signup]');
-  if (!login || !signup) return;
-  login.textContent = t('Log in');
-  signup.textContent = t('Sign up');
-  try {
-    const {createDataClient} = await import('/auth.js');
-    const client = await createDataClient();
-    if (!client) return;
-    const {data,error} = await client.auth.getSession();
-    if (error || !data?.session) return;
-    login.href = '/my/';
-    login.textContent = t('My');
-    signup.hidden = true;
-  } catch {
-    // Keep the guest links when the optional session check cannot load.
-  }
-}
-void updateHomeAuthLinks();
 async function checkSignedIn() {
+  // 홈 로그인 링크와 로그인 상태는 같은 세션 조회 하나로 함께 정한다.
+  const login = path === '/' ? document.querySelector('[data-home-login]') : null;
+  const signup = path === '/' ? document.querySelector('[data-home-signup]') : null;
+  if (login && signup) {
+    login.textContent = t('Log in');
+    signup.textContent = t('Sign up');
+  }
   if (!['/','/community','/my','/mypage'].includes(path)) return;
   try {
     const {createDataClient} = await import('/auth.js');
     const client = await createDataClient();
     if (!client) return;
     const {data,error} = await client.auth.getSession();
-    if (!error) { signedIn = Boolean(data?.session); currentUserId = data?.session?.user?.id || null; }
+    if (error) return;
+    signedIn = Boolean(data?.session);
+    currentUserId = data?.session?.user?.id || null;
+    if (login && signup && data?.session) {
+      login.href = '/my/';
+      login.textContent = t('My');
+      signup.hidden = true;
+    }
   } catch {
     // Keep signedIn unknown; empty states then offer both writing and sign-in.
   }
@@ -1568,7 +1565,7 @@ async function checkSignedIn() {
 await Promise.all([loadCommunity(),loadHousing(),checkSignedIn()]);
 render();
 const installPage = content.querySelector('[data-pwa-install]');
-if (installPage) mountPwaInstall(installPage);
+if (installPage) import('/pwa-install.js').then(module=>module.mountPwaInstall(installPage)).catch(()=>{});
 const siteNotice = content.querySelector('[data-site-notice]');
 if (siteNotice) import('/site-notice.js').then(module=>module.mountSiteNotice(siteNotice,language)).catch(()=>siteNotice.remove());
 if (!path.startsWith('/operator')) {
@@ -1651,7 +1648,7 @@ if (operator) import('/help-operator.js').then(module => module.mountOperator(op
 });
 if (path === '/concierge' && content.querySelector('[data-help-production]')) {
   const production = content.querySelector('[data-help-production]');
-  if (production) import('/help-intake.js').then(module => module.mountIntake(production, content.querySelector('[data-help-demo]'), params.get('service'))).catch(() => { production.textContent = 'The Help request form is temporarily unavailable.'; });
+  if (production) import('/help-intake.js').then(module => module.mountIntake(production, content.querySelector('[data-help-demo]'), params.get('service'))).catch(() => { production.textContent = t('The Help request form is temporarily unavailable.'); });
 }
 
 

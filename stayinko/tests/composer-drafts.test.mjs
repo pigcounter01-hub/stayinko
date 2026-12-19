@@ -98,7 +98,7 @@ test('composer wires draft mount, publish clear and Korean pairs', async () => {
   const app = await read('dist/app.js');
   const language = await read('dist/language.js');
   const css = await read('dist/style.css');
-  assert.match(app, /mountComposerDraft\(form,\{owner:draftOwner\(currentUserId\),t,language\}\)/);
+  assert.match(app, /module\.mountComposerDraft\(form,\{owner:module\.draftOwner\(currentUserId\),t,language\}\)/);
   assert.match(app, /currentUserId = data\?\.session\?\.user\?\.id \|\| null/);
   // 종류 선택 후 글쓰기와 수정·인용 자동 열기 모두에서 임시저장을 연결한다.
   assert.equal(app.match(/mountComposerDraftForm\(/g).length, 4);
