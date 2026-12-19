@@ -8,8 +8,15 @@ import {
 } from '../dist/data-export.js';
 import {phrase} from '../dist/language.js';
 
-const migration = new URL(
-  '../supabase/migrations/20261213041000_my_data_export.sql',import.meta.url);
+// 운영 적용용 분할 마이그레이션(041000 긴 원본 대신 044000~049000 순서 적용).
+const migrationFiles = [
+  '20261213044000_my_data_export_helpers.sql',
+  '20261213045000_my_data_export_account_posts.sql',
+  '20261213046000_my_data_export_messages.sql',
+  '20261213047000_my_data_export_listings_saved.sql',
+  '20261213048000_my_data_export_reviews_alerts.sql',
+  '20261213049000_my_data_export_final.sql',
+];
 const member = '11111111-1111-4111-8111-111111111111';
 const other = '22222222-2222-4222-8222-222222222222';
 const post = '33333333-3333-4333-8333-333333333333';
@@ -168,9 +175,17 @@ async function exportDb({withTables = true} = {}) {
       values ('${member}','post_like');
     `);
   }
-  const sql = await readFile(migration,'utf8');
-  await db.exec(sql);
-  await db.exec(sql); // 멱등: 두 번 적용해도 된다.
+  for (const file of migrationFiles) {
+    const sql = await readFile(
+      new URL(`../supabase/migrations/${file}`,import.meta.url),'utf8');
+    assert.ok(sql.split('\n').length <= 150,`${file} over 150 lines`);
+    await db.exec(sql);
+  }
+  // 멱등: 같은 순서로 두 번 적용해도 된다.
+  for (const file of migrationFiles) {
+    await db.exec(await readFile(
+      new URL(`../supabase/migrations/${file}`,import.meta.url),'utf8'));
+  }
   return db;
 }
 
@@ -366,7 +381,8 @@ test('fallback export runs before the migration and marks missing sections',asyn
 test('My page download UI is wired, translated and mobile-safe',async () => {
   const app = await readFile(new URL('../dist/app.js',import.meta.url),'utf8');
   const css = await readFile(new URL('../dist/style.css',import.meta.url),'utf8');
-  const sql = await readFile(migration,'utf8');
+  const sql = (await Promise.all(migrationFiles.map(file => readFile(
+    new URL(`../supabase/migrations/${file}`,import.meta.url),'utf8')))).join('\n');
   assert.match(app,/data-data-export/);
   assert.match(app,/module\.mountDataExport\(dataExport\)/);
   assert.match(css,/\.data-export\{max-width:100%;box-sizing:border-box;overflow-wrap:anywhere\}/);
