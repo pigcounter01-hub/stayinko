@@ -29,7 +29,17 @@ test('first-version excluded features have no entry points', async () => {
 
 test('search and suggestions do not surface meetups or challenges', async () => {
   const explore = await read('dist/explore-search.js');
-  const suggestions = await read('dist/discovery-suggestions.js');
   assert.equal(/meetup|challenge/i.test(explore), false);
-  assert.equal(/meetup|challenge/i.test(suggestions), false);
+});
+
+test('dead excluded-scope code stays removed', async () => {
+  const app = await read('dist/app.js');
+  const worker = await read('dist/service-worker.js');
+  for (const dead of ['meetups.js','challenges.js','brand-partnerships.js',
+    'help-intake.js','help-status.js','meetup-fees.js','my-activity.js',
+    'discovery-suggestions.js','data-meetups','data-challenges',
+    'data-partnerships','data-help-production']) {
+    assert.equal(app.includes(dead), false, dead);
+    assert.equal(worker.includes(dead), false, dead);
+  }
 });

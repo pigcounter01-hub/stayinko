@@ -44,7 +44,7 @@ test('help demo and service cards are fully translated', async () => {
   // 하드코딩 영어 라벨이 남지 않는다.
   assert.doesNotMatch(app, /<label>Service<|<label>City<|<label>Preferred date</);
   assert.doesNotMatch(app, />Save demo request<|No demo requests yet\. <a/);
-  assert.match(app, /\$\{t\(name\)\}.*\$\{t\(copy\)\}/s);
+  assert.equal(app.includes('serviceCards'), false);
   const labels = [
     'Help finding a clinic or communicating during a visit',
     'Help planning your arrival and getting to your stay',

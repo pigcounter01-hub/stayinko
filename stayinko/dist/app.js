@@ -61,7 +61,6 @@ const services = [
   ['Paperwork','Help understanding forms and preparing for appointments','gov',25000],
   ['Translation','Everyday language support in person or online','translate',20000],
 ];
-const helpRequestKey = 'stayinko-help-pilot-requests';
 
 const escape = (value = '') => String(value ?? '').replace(/[&<>"']/g, c => ({
   '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;',
@@ -106,13 +105,6 @@ const guideIcons = {
 function guideIcon(name) {
   return `<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="${guideIcons[name] || ''}"></path></svg>`;
 }
-
-const samplePrice = value => '₩' + Number(value).toLocaleString('en-US');
-const serviceCards = () => `<div class="grid service-grid">${services.map(([name,copy,id,price]) =>
-  `<a class="card service-card help-offer" href="/concierge/?service=${id}#help-request">
-    <span class="guide-icon">${guideIcon(id)}</span><h3>${t(name)}</h3><p>${t(copy)}</p>
-    <span class="help-demo-price">${'₩'+price/1000}k/${t('hr')} · ${t('Demo price')}</span>
-  </a>`).join('')}</div>`;
 
 // 자주 찾는 동네·분야 제안. 고정 목록만 쓰며 검색 기록은 저장하지 않는다.
 function searchSuggestions() {
@@ -474,70 +466,6 @@ function arrivalGuide() {
     <span class="guide-icon">${guideIcon(id)}</span><div><h2>${t(name)}</h2><p>${t(description)}</p>
     ${link('/community/?cat=help-wanted',t(action),'outline')}</div>
   </article>`).join('')}</div>`);
-}
-
-function concierge() {
-  const selected = services.find(([, , id])=>id===params.get('service'));
-  return section(title(t('Local Help'),t('Find a local person to help with your first days in Korea.')) + serviceCards()) +
-    section(`<div id="help-request" class="narrow account-panel"><div data-help-production></div><div data-help-demo>${title(t('Book local help'),t('This is a demo. Prices are examples and saving a request does not contact anyone or charge you.'))}
-      <form class="form card" data-mode="help-request">
-        <label>${t('Service')}<select name="service" required><option value="">${t('Choose a service')}</option>${options(services.map(([name,,id,price])=>[id,`${t(name)} · ${samplePrice(price)}/${t('hr')} (${t('demo')})`]),selected?.[2])}</select></label>
-        <label>${t('City')}<select name="city" required>${cityOptions('Seoul')}</select></label>
-        <label>${t('Preferred date')}<input type="date" name="date" required></label>
-        <label>${t('Estimated hours')}<input type="number" name="hours" min="1" max="8" step="1" value="1" required></label>
-        <label>${t('What do you need help with?')}<textarea name="details" maxlength="1000" rows="4" required></textarea></label>
-        <button class="button">${t('Save demo request')}</button><output aria-live="polite"></output>
-      </form></div></div>`, 'surface');
-}
-
-function helpActivity() {
-  const entries = read(helpRequestKey);
-  if (!entries.length) return `<p class="empty">${t('No demo requests yet.')} <a class="quiet-link" href="/concierge#help-request">${t('Book local help')}</a></p>`;
-  const captions = {requested:'Requested', accepted:'Accepted', completed:'Completed', reviewed:'Reviewed'};
-  const nextActions = {requested:'Simulate helper acceptance', accepted:'Mark as completed', completed:'Save feedback'};
-  return `<div class="help-activity">${entries.slice().reverse().map(item=>`<article class="card help-request-item">
-    <div class="row"><h3>${escape(item.name)}</h3><span class="record-badge">${t(captions[item.status] || '')}</span></div>
-    <p>${escape(item.city)} · ${escape(item.date)} · ${Number(item.hours) || 0} ${t('hr')}</p>
-    <p>${samplePrice(item.rate * item.hours)} ${t('estimated')} · ${t('Demo price')}</p>
-    <p class="post-body">${escape(item.details)}</p>
-    ${item.status==='reviewed' ? `<p><strong>${t('Your demo feedback')}</strong><br>${Number(item.rating) || 0}/5 · ${escape(item.feedback)}</p>` :
-      `<form class="form" data-mode="help-progress" data-id="${escape(item.id)}">
-        ${item.status==='completed' ? `<label>${t('Rating')}<select name="rating" required>${options([1,2,3,4,5].map(value=>[String(value),`${value} / 5`]),'5')}</select></label>
-          <label>${t('Feedback (optional)')}<textarea name="feedback" rows="2" maxlength="500"></textarea></label>` : ''}
-        <button class="button outline">${t(nextActions[item.status] || '')}</button><output aria-live="polite"></output>
-      </form>`}
-  </article>`).join('')}</div>`;
-}
-
-function saveHelpActivity(mode, form, entry) {
-  const requests = read(helpRequestKey);
-  if (mode === 'help-request') {
-    const service = services.find(([, , id])=>id===entry.service);
-    const hours = Number(entry.hours);
-    const details = entry.details.trim();
-    if (!service || !cities.includes(entry.city) || !/^\d{4}-\d{2}-\d{2}$/.test(entry.date) ||
-       !Number.isInteger(hours) || hours < 1 || hours > 8 || !details || details.length > 1000) {
-      throw new Error('Check the service, date, hours, and request details.');
-    }
-    const [name,,,rate] = service;
-    save(helpRequestKey,[...requests,{id:crypto.randomUUID(),name,rate,city:entry.city,date:entry.date,hours,details,status:'requested'}]);
-    location.assign('/my/#help-activity');
-    return;
-  }
-  const item = requests.find(record=>record.id===form.dataset.id);
-  const next = {requested:'accepted',accepted:'completed',completed:'reviewed'}[item?.status];
-  if (!next) throw new Error('This request cannot be updated.');
-  const updated = {...item,status:next};
-  if (next==='reviewed') {
-    const rating = Number(entry.rating);
-    if (!Number.isInteger(rating) || rating<1 || rating>5) throw new Error('Select a rating from 1 to 5.');
-    updated.rating = rating;
-    updated.feedback = entry.feedback.trim();
-  }
-  save(helpRequestKey,requests.map(record=>record.id===item.id ? updated : record));
-  document.querySelector('#help-activity-list').innerHTML = helpActivity();
-  document.querySelector('#help-activity-status').textContent = t(
-    next==='accepted' ? 'Demo request accepted.' : next==='completed' ? 'Demo request completed.' : 'Demo feedback saved.');
 }
 
 function postComposer(board, category) {
@@ -1284,17 +1212,6 @@ function account(signUp) {
   </div>`;
 }
 
-function helpStatusPage() {
-  return section(`<div class="narrow account-panel" data-help-status id="help-status" lang="${language}">
-    ${title(t('Check your Help request'), t('Enter the reference from your receipt to see the latest status.'))}
-    <form class="form card">
-      <label>${t('Request reference')}<input name="reference" required maxlength="64" autocomplete="off" spellcheck="false"></label>
-      <button class="button" disabled>${t('Check status')}</button>
-      <output aria-live="polite"></output>
-    </form>
-  </div>`);
-}
-
 function myPage() {
   const favorites = read('stayinko-favorites');
   const myRecords = posts().filter(post=>post.shared ? post.owned : !samplePosts.some(sample=>sample.id===post.id)).reverse();
@@ -1610,10 +1527,6 @@ if (messages) import('/listing-messages.js').then(module => module.mountListingM
   messages.querySelector('output').textContent = t('Messages could not load. Refresh to try again.');
 });
 
-const statusPage = content.querySelector('[data-help-status]');
-if (statusPage) import('/help-status.js').then(module => module.mountHelpStatus(statusPage,language)).catch(() => {
-  statusPage.querySelector('output').textContent = t('Status lookup is temporarily unavailable.');
-});
 const myReviews = content.querySelector('[data-my-reviews]');
 if (myReviews) import('/help-reviews.js').then(module => module.mountMyReviews(myReviews)).catch(() => {
   myReviews.querySelector('output').textContent = t('Reviews are unavailable right now.');
@@ -1621,14 +1534,6 @@ if (myReviews) import('/help-reviews.js').then(module => module.mountMyReviews(m
 const memberProfile = content.querySelector('[data-member-profile]');
 if (memberProfile) import('/member-profile.js').then(module => module.mountMemberProfile(memberProfile)).catch(() => {
   memberProfile.querySelector('output').textContent = t('Could not load your profile. Reload to try again.');
-});
-const meetups = content.querySelector('[data-meetups]');
-if (meetups) import('/meetups.js').then(module=>module.mountMeetups(meetups,language)).catch(()=>{
-  meetups.querySelector('output').textContent = t('Meetups are temporarily unavailable.');
-});
-const challenges = content.querySelector('[data-challenges]');
-if (challenges) import('/challenges.js').then(module => module.mountChallenges(challenges,language)).catch(() => {
-  challenges.querySelector('output').textContent = t('Could not load challenges. Reload to try again.');
 });
 const dataExport = content.querySelector('[data-data-export]');
 if (dataExport) import('/data-export.js').then(module => module.mountDataExport(dataExport)).catch(() => {
@@ -1638,18 +1543,10 @@ const accountDeletion = content.querySelector('[data-account-deletion]');
 if (accountDeletion) import('/account-deletion.js').then(module => module.mountAccountDeletion(accountDeletion)).catch(() => {
   accountDeletion.querySelector('output').textContent = t('Account settings could not load.');
 });
-const partnerships = content.querySelector('[data-partnerships]');
-if (partnerships) import('/brand-partnerships.js').then(module=>module.mountBrandPartnerships(partnerships,language)).catch(()=>{
-  partnerships.querySelector('output').textContent = t('Could not load partnership requests. Reload to try again.');
-});
 const operator = content.querySelector('[data-help-operator]');
 if (operator) import('/help-operator.js').then(module => module.mountOperator(operator)).catch(() => {
   operator.querySelector('output').textContent = '운영 서버에 연결하지 못했습니다.';
 });
-if (path === '/concierge' && content.querySelector('[data-help-production]')) {
-  const production = content.querySelector('[data-help-production]');
-  if (production) import('/help-intake.js').then(module => module.mountIntake(production, content.querySelector('[data-help-demo]'), params.get('service'))).catch(() => { production.textContent = t('The Help request form is temporarily unavailable.'); });
-}
 
 
 content.addEventListener('submit', async event => {
