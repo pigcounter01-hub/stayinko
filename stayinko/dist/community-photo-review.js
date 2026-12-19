@@ -1,3 +1,8 @@
+import {phrase} from './language.js';
+
+// 운영자 화면은 한국어로 고정되지만, 새 문구는 영어 원문 + 한국어 번역 쌍으로 둔다.
+const t = english => phrase(english,'ko');
+
 export async function mountPhotoReviews(client,status,results,refresh) {
   async function load(message = '') {
     refresh.disabled = true;
@@ -6,7 +11,7 @@ export async function mountPhotoReviews(client,status,results,refresh) {
     try {
       const {data:rows,error} = await client.rpc('operator_community_photo_queue');
       if (error) throw error;
-      if (!rows.length) {
+      if (!rows?.length) {
         status.textContent = message || '검토 대기 중인 사진이 없습니다.';
         return;
       }
@@ -68,7 +73,7 @@ export async function mountPhotoReviews(client,status,results,refresh) {
           }
         }
         approve.addEventListener('click',()=>decide(true));
-        reject.addEventListener('click',()=>decide(false));
+        reject.addEventListener('click',()=>{ if (window.confirm(t('Reject this photo? It will stay hidden.'))) decide(false); });
         controls.append(approve,reject);
         card.append(title,body,image,controls,notice);
         results.append(card);
