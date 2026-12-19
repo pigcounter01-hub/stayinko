@@ -123,7 +123,7 @@ function mountAlertPreferences(container,client) {
       const {data,error} = await client.from('member_alert_mutes').select('kind');
       if (error) throw error;
       const muted = new Set(data.map(row=>row.kind));
-      for (const kind of ['post_like','post_reply','member_follow']) {
+      for (const kind of ['message','post_like','post_reply','member_follow']) {
         const label = node('label','');
         const input = document.createElement('input');
         Object.assign(input,{type:'checkbox',checked:!muted.has(kind)});
@@ -137,6 +137,7 @@ function mountAlertPreferences(container,client) {
             const {error:saveError} = await client.rpc('set_member_alert_mute',{p_kind:kind,p_muted:!input.checked});
             if (saveError) throw saveError;
             status.textContent = t('Preference saved.');
+            await refreshUnreadBadges(client);
           } catch {
             input.checked = !input.checked;
             status.textContent = t('Could not save preference. Try again.');
@@ -145,6 +146,7 @@ function mountAlertPreferences(container,client) {
           }
         });
       }
+      preferences.append(node('p',t('Reservation, room reconfirmation and report result notifications always stay on.')));
       status.textContent = '';
     } catch {
       status.textContent = t('Could not load preferences. Reopen to try again.');

@@ -112,6 +112,18 @@ const serviceCards = () => `<div class="grid service-grid">${services.map(([name
     <span class="help-demo-price">${'₩'+price/1000}k/hr · Demo price</span>
   </a>`).join('')}</div>`;
 
+// 자주 찾는 동네·분야 제안. 고정 목록만 쓰며 검색 기록은 저장하지 않는다.
+function searchSuggestions() {
+  const places = ['Sinchon','Hongdae','Gangnam','Itaewon','Seongsu','Jamsil'];
+  const fields = ['Hospital','Airport','Paperwork','Translation'];
+  const chip = (term,href) => `<a class="chip search-suggestion" href="${href}">${escape(t(term))}</a>`;
+  return `<nav class="search-suggestions" aria-label="${t('Popular searches')}">
+    <span>${t('Popular searches')}</span>
+    ${places.map(term=>chip(term,'/community/?keyword='+encodeURIComponent(term))).join('')}
+    ${fields.map(term=>chip(term,'/community/?cat=help-wanted&keyword='+encodeURIComponent(term))).join('')}
+  </nav>`;
+}
+
 function discoveryForm(value = '', filters = null) {
   return `<form class="search ${filters ? 'explore-form' : ''}" action="/discover" lang="${language}">
     <label><span aria-hidden="true">⌕</span><input type="search" name="keyword" aria-label="${t('Search StayInKo')}" maxlength="100" placeholder="${t('Try Seoul or Hanyang University')}" value="${escape(value)}"></label>
@@ -122,7 +134,7 @@ function discoveryForm(value = '', filters = null) {
       <label>${t('Post order')}<select name="sort">${options([['newest',t('Newest first')],['oldest',t('Oldest first')]], filters.sort)}</select></label>
     </div>` : ''}
     <button class="button">${t('Search')}</button>
-  </form>`;
+  </form>${filters ? '' : searchSuggestions()}`;
 }
 
 const postCategories = ['Destinations', 'Places to stay', 'Things to see', 'Food', 'Questions & help', 'General'];
@@ -243,7 +255,7 @@ function recommendedUrl(value) {
   }
 }
 
-function postFeed(items, {manage = false, cards = false, badges = false, photoGrid = false} = {}) {
+function postFeed(items, {manage = false, cards = false, badges = false, photoGrid = false, savedManage = false} = {}) {
   const saved = read('stayinko-saved-posts');
   const originals = new Map(posts().map(post => [post.id, post]));
   return `<div class="post-feed${cards ? ' record-feed' : ''}">${items.map(post => {
@@ -289,7 +301,10 @@ function postFeed(items, {manage = false, cards = false, badges = false, photoGr
     const roomReviewLabel = post.post_details?.kind==='room'
       ? {approved:'Evidence checked',pending:'Evidence review pending',rejected:'Evidence review rejected'}[post.review_status]
       : '';
-    const badgesHtml = badges ? `<div class="post-meta"><strong class="chip">${t(categoryLabel)}${badge === categoryLabel ? '' : ' · '+escape(t(badge))}</strong>${post.sponsored ? `<span class="chip">${t('Sponsored')}</span>` : ''}${roomReviewLabel && (post.review_status==='approved' || post.owned) ? `<span class="chip">${t(roomReviewLabel)}</span>` : ''}</div>` : '';
+    const savedState = !badges ? '' : post.moderation_hidden ? 'Hidden by operator'
+      : post.post_details?.status === 'taken' ? 'Closed'
+      : roomReconfirmation(post)?.needed ? 'Reconfirmation pending' : '';
+    const badgesHtml = badges ? `<div class="post-meta"><strong class="chip">${t(categoryLabel)}${badge === categoryLabel ? '' : ' · '+escape(t(badge))}</strong>${post.sponsored ? `<span class="chip">${t('Sponsored')}</span>` : ''}${roomReviewLabel && (post.review_status==='approved' || post.owned) ? `<span class="chip">${t(roomReviewLabel)}</span>` : ''}${savedState ? `<span class="chip saved-state">${t(savedState)}</span>` : ''}</div>` : '';
     return `<article class="post-card${homeCard ? ' home-post-card' : ''}${photoCard ? ' community-photo-card' : ''}">
       ${photoCard ? `<a class="community-cover" href="${postUrl}" aria-label="${escape(post.subject || t('Open post'))}">${postMedia([cover])}${badgesHtml}${sample ? `<span class="community-sample-label">${t('Sample post')}</span>` : ''}</a>` : ''}
       ${photoCard ? '' : `<span class="post-avatar ${sample ? 'sample-avatar' : ''}" aria-hidden="true">${escape(author[0] || 'S')}</span>`}
@@ -336,6 +351,7 @@ function postFeed(items, {manage = false, cards = false, badges = false, photoGr
         ${post.shared ? `<button type="button" class="post-icon" data-post-action="share" data-id="${id}" aria-label="${t('Share post')}" title="${t('Share post')}"><svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><path d="M12 15V3m-4 4 4-4 4 4M5 12v8h14v-8"/></svg></button>` : ''}
         <button type="button" class="post-icon" data-post-action="save" data-id="${id}" aria-label="${t('Save post')}" title="${t('Save post')}" aria-pressed="${bookmarked}">${postIcon('save')}</button>
       </div>
+      ${savedManage ? `<button class="button outline" type="button" data-post-action="save" data-id="${id}">${t('Remove from saved')}</button>` : ''}
       ${!homeCard && canReport ? `<button class="button outline" type="button" data-report-kind="post" data-report-id="${id}">${t('Report post')}</button>` : ''}
       ${badges && group==='housing' && params.get('post')===post.id ? `<p class="safety-notice">${t('Never send a deposit before seeing the room and signing a contract.')} ${t('Keep contact in in-app messages, and report or block anyone who asks for advance payment.')}</p>` : ''}
       ${badges && post.shared && ['request','offer'].includes(post.post_details?.kind) && params.get('post')===post.id ? `<div data-help-reviews="${id}"></div>` : ''}
@@ -550,6 +566,7 @@ function communityPage() {
       <label><span aria-hidden="true">⌕</span><input name="keyword" type="search" maxlength="100" aria-label="${t('Search posts, rooms, help…')}" placeholder="${t('Search posts, rooms, help…')}" value="${escape(params.get('keyword'))}"></label>
       <button class="button">${t('Search')}</button>
     </form>
+    ${searchSuggestions()}
     <nav class="post-filters community-category-scroll" aria-label="${t('Post categories')}">${Object.entries(communityCategories)
       .filter(([key])=>key!=='help-offered')
       .map(([key,label])=>`<button type="button" class="chip" data-community-category="${key}" aria-pressed="false">${t(key==='help-wanted' ? 'Help' : label)}</button>`).join('')}</nav>
@@ -1246,7 +1263,18 @@ function helpStatusPage() {
 function myPage() {
   const favorites = read('stayinko-favorites');
   const myRecords = posts().filter(post=>post.shared ? post.owned : !samplePosts.some(sample=>sample.id===post.id)).reverse();
-  const savedPosts = posts().filter(post => post.shared ? post.bookmarked : read('stayinko-saved-posts').includes(post.id)).reverse();
+  const localSavedOrder = new Map(read('stayinko-saved-posts').map((id,index)=>[id,index]));
+  const savedSort = ['oldestSaved','newestPost'].includes(params.get('savedSort')) ? params.get('savedSort') : 'recentSaved';
+  const savedKey = post => post.savedAt ? Date.parse(post.savedAt)
+    : (localSavedOrder.get(post.id) ?? 0);
+  const savedPosts = posts()
+    .filter(post => post.shared ? post.bookmarked : localSavedOrder.has(post.id))
+    .sort((a,b) => savedSort === 'oldestSaved' ? savedKey(a)-savedKey(b)
+      : savedSort === 'newestPost'
+        ? String(b.createdAt||'').localeCompare(String(a.createdAt||''))
+        : savedKey(b)-savedKey(a));
+  const unavailableSaved = savedPosts.filter(post=>post.unavailable);
+  const visibleSaved = savedPosts.filter(post=>!post.unavailable);
   const savedListings = listings().filter(item=>favorites.includes(item.id));
   const roomPosts = myRecords.filter(post=>['room','looking'].includes(post.post_details?.kind));
   const helpPosts = myRecords.filter(post=>['request','offer'].includes(post.post_details?.kind));
@@ -1298,8 +1326,17 @@ function myPage() {
       + myGroup('my-community','My community posts',otherPosts,myEmpty.community)
       + `<div id="my-reviews" data-my-reviews>`+title(t('Reviews about me'))+'<output aria-live="polite">'+t('Loading…')+'</output></div>'
       + '</div>', 'surface') +
-    section(`<div id="my-saved">`+title(t('Saved')) + (savedListings.length || savedPosts.length
-      ? savedListings.map(communityListingCard).join('') + (savedPosts.length ? postFeed(savedPosts,{badges:true}) : '')
+    section(`<div id="my-saved">`+title(t('Saved'))
+      + (savedPosts.length ? `<label class="saved-sort">${t('Sort saved posts')}
+          <select data-saved-sort>${options([['recentSaved',t('Recently saved')],['oldestSaved',t('Oldest saved')],['newestPost',t('Newest post')]],savedSort)}</select></label>` : '')
+      + (savedListings.length || savedPosts.length
+      ? savedListings.map(communityListingCard).join('')
+        + (visibleSaved.length ? postFeed(visibleSaved,{badges:true,savedManage:true}) : '')
+        + unavailableSaved.map(post=>`<article class="post-card saved-unavailable">
+            <div class="post-content"><div class="post-meta"><span class="chip saved-state">${t('No longer available')}</span></div>
+            <p class="post-body">${t('This saved post is hidden or waiting for the author to reconfirm it, so it cannot be opened right now.')}</p>
+            <button class="button outline" type="button" data-post-action="save" data-id="${escape(post.id)}">${t('Remove from saved')}</button>
+            <p data-reaction-status role="status"></p></div></article>`).join('')
       : emptyState('No saved posts yet.',
           'Save rooms and posts you want to come back to.',
           link('/community/?cat=housing',t('Browse rooms'))
@@ -1402,7 +1439,9 @@ const loadCommunity = async () => {
       const [own,saved] = await Promise.allSettled([loadSharedPosts('mine'),loadSharedPosts('saved')]);
       const byId = new Map();
       for (const result of [own,saved]) {
-        if (result.status === 'fulfilled') for (const post of result.value) byId.set(post.id,post);
+        if (result.status === 'fulfilled') for (const post of result.value) {
+          if (!post.unavailable || !byId.has(post.id)) byId.set(post.id,post);
+        }
       }
       sharedPosts = [...byId.values()].sort((a,b)=>a.createdAt.localeCompare(b.createdAt));
     } else {
@@ -2277,6 +2316,12 @@ if (path === '/community' && (params.has('quote') || params.has('edit') || param
 }
 
 content.addEventListener('change', event => {
+  if (event.target.matches('[data-saved-sort]')) {
+    const next = new URLSearchParams(location.search);
+    next.set('savedSort', event.target.value);
+    location.assign(path + '?' + next.toString() + '#my-saved');
+    return;
+  }
   const communityFilterForm = event.target.closest('[data-community-filters]');
   if (communityFilterForm) {
     const data = new FormData(communityFilterForm);
