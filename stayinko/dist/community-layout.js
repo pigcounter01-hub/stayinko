@@ -14,6 +14,20 @@ export function roomReconfirmation(post, now = Date.now()) {
   return {dueAt, needed, daysLeft, dueSoon: !needed && daysLeft <= 3};
 }
 
+// 오래된 방 글 마감 확인 기준(일). 14일 재확인과 별개로, 오래 공개된 글만 묻는다.
+export const OLD_ROOM_POST_DAYS = 60;
+
+export function oldRoomPost(post, now = Date.now()) {
+  if (post?.post_details?.kind !== 'room' || post.review_status !== 'approved'
+      || post.post_details.status === 'taken') return null;
+  const reconfirm = roomReconfirmation(post, now);
+  if (reconfirm?.needed || reconfirm?.dueSoon) return null;
+  const created = Date.parse(post.created_at || '');
+  if (!Number.isFinite(created)) return null;
+  const ageDays = Math.floor((now - created) / (24 * 60 * 60 * 1000));
+  return ageDays >= OLD_ROOM_POST_DAYS ? {ageDays} : null;
+}
+
 export const postTypes = {
   room: {label:'Room available', group:'housing', category:'Places to stay', topic:'Offering a room'},
   looking: {label:'Looking for a room', group:'housing', category:'Places to stay', topic:'Looking for a room'},

@@ -43,8 +43,56 @@ export async function mountOperatorDashboard(container,client,status) {
   heading.textContent = t('Work queues');
   const grid = document.createElement('div');
   grid.className = 'operator-stat-grid';
-  container.replaceChildren(heading,grid);
-  await load();
+  const statsHeading = document.createElement('h2');
+  statsHeading.textContent = t('Recent activity');
+  const statsGrid = document.createElement('div');
+  statsGrid.className = 'operator-stat-grid';
+  container.replaceChildren(heading,grid,statsHeading,statsGrid);
+  await Promise.all([load(),loadStats()]);
+
+  async function loadStats() {
+    const {data,error} = await client.rpc('operator_stats');
+    if (error) {
+      const note = document.createElement('p');
+      note.textContent = t('Could not load recent activity.');
+      statsGrid.replaceChildren(note);
+      return;
+    }
+    const stats = Array.isArray(data) ? data[0] : data;
+    const rows = [
+      ['New members','signups_7d','signups_30d'],
+      ['Room posts','room_posts_7d','room_posts_30d'],
+      ['Help posts','help_posts_7d','help_posts_30d'],
+      ['Community posts','community_posts_7d','community_posts_30d'],
+      ['Reports received','reports_7d','reports_30d'],
+    ];
+    const cards = rows.map(([label,key7,key30]) => statCard(label,stats?.[key7],stats?.[key30]));
+    const evidence = document.createElement('div');
+    evidence.className = 'card operator-stat';
+    const evidenceLabel = document.createElement('span');
+    evidenceLabel.className = 'operator-stat-label';
+    evidenceLabel.textContent = t('Evidence waiting');
+    const evidenceValue = document.createElement('strong');
+    evidenceValue.textContent = (Number(stats?.evidence_pending) || 0).toLocaleString('ko-KR');
+    evidence.append(evidenceLabel,evidenceValue);
+    cards.push(evidence);
+    statsGrid.replaceChildren(...cards);
+  }
+
+  function statCard(label,value7,value30) {
+    const card = document.createElement('div');
+    card.className = 'card operator-stat';
+    const headingEl = document.createElement('span');
+    headingEl.className = 'operator-stat-label';
+    headingEl.textContent = t(label);
+    const value = document.createElement('strong');
+    value.textContent = (Number(value7) || 0).toLocaleString('ko-KR');
+    const note = document.createElement('small');
+    note.textContent = t('Last 7 days')+' · '+t('Last 30 days')+': '
+      +(Number(value30) || 0).toLocaleString('ko-KR');
+    card.append(headingEl,value,note);
+    return card;
+  }
 
   async function load() {
     status.textContent = t('Loading work queues…');
