@@ -1,39 +1,42 @@
+@import url('https://fonts.googleapis.com/css2?family=Poppins:wght@600;700&display=swap');
+@import url('https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/static/pretendard.min.css');
 @font-face{font-family:Manrope;src:url('assets/fonts/manrope.ttf') format('truetype');font-weight:200 800;font-style:normal;font-display:swap}
-/* Design tokens (2026-12-17): blue professional theme, sample 3. Light blue
-   background, blue accent, deep navy text. --primary is a darker blue so
-   white button text keeps strong contrast; badges use light blue with
-   deep blue text. */
+/* Design tokens (2026-12-20): editorial theme from the main logo.
+   Brand orange #F97316 on ivory #FFF7ED, warm black text, one accent
+   color only. --primary is a darker orange so white button text keeps
+   strong contrast; evidence/help marks are plain text, not pastel badges. */
 :root{
   color-scheme:light;
-  --font-ui:Manrope,system-ui,sans-serif;
-  --brand:#2563EB;
-  --brand-orange:#2563EB;
-  --accent:#2563EB;
-  --primary:#1D4ED8;
-  --primary-pressed:#1E40AF;
-  --accent-sand:#DBEAFE;
-  --sand:#DBEAFE;
-  --bg:#EEF4FF;
+  --font-ui:Pretendard,Manrope,system-ui,sans-serif;
+  --font-display:Poppins,Pretendard,Manrope,system-ui,sans-serif;
+  --brand:#F97316;
+  --brand-orange:#F97316;
+  --accent:#F97316;
+  --primary:#C2410C;
+  --primary-pressed:#9A3412;
+  --accent-sand:#FFEDD5;
+  --sand:#FFEDD5;
+  --bg:#FFF7ED;
   --surface:#FFFFFF;
-  --surface-warm:#E8EFFC;
-  --paper:#EEF4FF;
-  --text:#17365D;
-  --ink:#17365D;
-  --text-muted:#3D5A80;
-  --muted:#3D5A80;
-  --border:#C9D9F2;
-  --control-border:#5B7DB1;
-  --line:#C9D9F2;
-  --soft:#E8EFFC;
-  --badge-bg:#DBEAFE;
-  --badge-text:#1E40AF;
+  --surface-warm:#FFF1E0;
+  --paper:#FFF7ED;
+  --text:#1A1A1A;
+  --ink:#1A1A1A;
+  --text-muted:#5F5348;
+  --muted:#5F5348;
+  --border:#EAD9C2;
+  --control-border:#7A6A56;
+  --line:#EAD9C2;
+  --soft:#FFF1E0;
+  --badge-bg:#FFEDD5;
+  --badge-text:#9A3412;
   --danger:#B3261E;
   --warning-bg:#FFF4E0;
-  --shadow:0 2px 10px #17365D14;
-  --radius:.75rem;
+  --shadow:none;
+  --radius:4px;
   --gutter:clamp(1rem,4vw,2rem);
   --section-space:clamp(1.5rem,4vw,2.6rem);
-  --header-height:clamp(64px,8vw,78px);
+  --header-height:56px;
 }
 *{box-sizing:border-box}
 body{margin:0;background:var(--paper);color:var(--ink);font:16px/1.6 var(--font-ui)}
@@ -933,7 +936,7 @@ a.operator-stat:hover,a.operator-stat:focus-visible{border-color:var(--primary)}
 .my-menu a{display:flex;justify-content:space-between;align-items:center;gap:1rem;padding:.85rem .15rem;border-bottom:1px solid var(--border);font-weight:600}
 .my-count{background:var(--accent-sand);color:var(--text);border-radius:999px;padding:.1rem .6rem;font-size:.78rem;font-weight:750;font-variant-numeric:tabular-nums}
 .my-supplier{background:var(--primary);color:#fff;border-radius:1rem;padding:1.1rem;margin-top:1rem}
-.my-supplier p{color:#DBEAFE}
+.my-supplier p{color:#FFEDD5}
 .my-supplier .button{background:#fff;color:var(--primary)}
 .my-section-title{font-size:.85rem;letter-spacing:.05em;color:var(--text-muted);text-transform:uppercase;margin:1.4rem 0 .3rem}
 
@@ -1036,3 +1039,53 @@ a.operator-stat:hover,a.operator-stat:focus-visible{border-color:var(--primary)}
 .load-more{display:block;width:100%;min-height:44px;margin:16px 0}
 .load-more-row .load-more{margin:0}
 @media (max-width:480px){.load-more{width:100%}}
+
+/* Editorial layer (2026-12-20, UI v8 plan 1): magazine home, newspaper
+   list rows, ledger detail. No gradients, pastel badges, big radii or
+   shadows; sections are separated by rules, spacing is a steady 16px,
+   prices and titles are large, time/views are small and grey. */
+h1,h2,h3,.brand,.price,.record-price{font-family:var(--font-display);letter-spacing:-.01em}
+.card,details,.empty,.search label,.form input,.form select,.form textarea,
+.filters input,.filters select,.button,.chip{border-radius:4px;box-shadow:none}
+.button{padding:.85rem 1.2rem}
+.button.outline{background:var(--surface);color:var(--ink);border-color:var(--control-border)}
+.button.outline:hover{background:var(--soft);color:var(--primary-pressed);border-color:var(--primary)}
+.chip{background:var(--surface);border-color:var(--border)}
+.chip[aria-current],.chip[aria-pressed="true"]{background:var(--ink);color:#fff;border-color:var(--ink)}
+.home-page .post-filters .chip{border-radius:4px}
+.home-page .post-filters .chip[aria-current]{background:var(--ink);border-color:var(--ink);color:#fff}
+.home-page .home-auth-link{border-radius:4px}
+.home-intro-panel h1{font-size:clamp(2rem,3.5vw,3rem);line-height:1.2}
+.home-intro-panel nav a{border-radius:4px}
+.section .heading h2{font-size:clamp(1.35rem,3vw,1.8rem);border-top:2px solid var(--ink);padding-top:.8rem}
+.record-feed .post-card,.home-page .record-feed .post-card,
+.home-page .record-feed .home-post-card{
+  background:transparent;border:0;border-top:1px solid var(--ink);
+  border-radius:0;padding:1rem 0;box-shadow:none}
+.post-card h3,.record-feed .post-card h3{font-size:1.08rem;font-weight:700;line-height:1.4}
+.post-card .post-body{color:var(--ink)}
+.post-meta,.post-byline time,small{color:var(--muted)}
+.record-badge,.home-post-card .record-badge{
+  background:transparent;border:0;border-radius:0;padding:0;
+  color:var(--primary);font-weight:700;font-size:.78rem}
+.post-media :is(img,video),.home-post-card .post-media :is(img,video),
+.listing img{border-radius:0;aspect-ratio:4/3;object-fit:cover}
+.home-page .record-feed .post-media img{aspect-ratio:16/10}
+.primary-nav a[aria-current]{background:transparent;color:var(--primary)}
+@media(max-width:1023px){.primary-nav{box-shadow:none}}
+.main-layout .card,.main-layout .record-feed .post-card{background-color:transparent}
+@media(min-width:900px){
+  .main-layout>header{border-radius:0}
+}
+.skeleton-line,.skeleton-card{background:var(--soft);border-radius:0}
+.empty-state{border-style:solid;border-color:var(--border);background:transparent}
+table{border-collapse:collapse}
+td,th{border-bottom:1px solid var(--line)}
+.city{border-radius:0}
+.city img{filter:none}
+.home-landing-hero::after{background:none}
+:focus-visible{outline-color:var(--primary)}
+@media(max-width:480px){
+  .section .heading h2{font-size:1.3rem}
+  .record-feed .post-card,.home-page .record-feed .home-post-card{padding:.9rem 0}
+}
