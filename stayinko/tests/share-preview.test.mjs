@@ -35,7 +35,7 @@ test('OG cover image is a local 1200x630 SVG with the three pillars', async () =
   assert.match(svg, /Evidence-checked rooms/);
   assert.match(svg, /Local help &amp; reviews/);
   assert.match(svg, /Community &amp; friends/);
-  assert.match(svg, /#2563eb/);
+  assert.match(svg, /#f97316/);
 });
 
 test('excluded scope stays out of search results', async () => {

@@ -4,13 +4,13 @@ import test from 'node:test';
 
 const read = path => readFile(new URL('../'+path, import.meta.url), 'utf8');
 
-test('manifest is installable and blue professional themed', async () => {
+test('manifest is installable and editorial orange themed', async () => {
   const manifest = JSON.parse(await read('dist/manifest.webmanifest'));
   assert.equal(manifest.short_name, 'StayInKo');
   assert.equal(manifest.start_url, '.');
   assert.equal(manifest.display, 'standalone');
-  assert.equal(manifest.background_color, '#eef4ff');
-  assert.equal(manifest.theme_color, '#1d4ed8');
+  assert.equal(manifest.background_color, '#fff7ed');
+  assert.equal(manifest.theme_color, '#f97316');
   const sizes = manifest.icons.map(icon => icon.sizes);
   assert.ok(sizes.includes('192x192'));
   assert.ok(sizes.includes('512x512'));
@@ -18,7 +18,7 @@ test('manifest is installable and blue professional themed', async () => {
   for (const icon of manifest.icons) {
     const svg = await read('dist/'+icon.src);
     assert.match(svg, /StayInKo/);
-    assert.match(svg, /#1d4ed8|#2563eb/);
+    assert.match(svg, /#c2410c|#f97316/);
   }
 });
 

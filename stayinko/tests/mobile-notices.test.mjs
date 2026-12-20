@@ -14,17 +14,18 @@ const contrast = (a,b) => {
   return (hi+0.05)/(lo+0.05);
 };
 
-test('blue professional theme tokens keep strong contrast', async () => {
+test('editorial orange theme tokens keep strong contrast', async () => {
   const css = await read('dist/style.css');
   const token = name => css.match(new RegExp(`--${name}:(#[0-9A-Fa-f]{6})`))[1];
-  assert.equal(token('paper').toLowerCase(), '#eef4ff');
-  assert.equal(token('accent').toLowerCase(), '#2563eb');
-  // Body text on cream, white text on primary buttons, badge text on badge bg.
+  assert.equal(token('paper').toLowerCase(), '#fff7ed');
+  assert.equal(token('accent').toLowerCase(), '#f97316');
+  // Body text on ivory, white text on primary buttons, badge text on badge bg.
   assert.ok(contrast(token('text'), token('paper')) >= 7, 'body contrast');
   assert.ok(contrast('#FFFFFF', token('primary')) >= 4.5, 'button contrast');
   assert.ok(contrast(token('badge-text'), token('badge-bg')) >= 4.5, 'badge contrast');
   assert.ok(contrast(token('muted'), token('paper')) >= 4.5, 'muted contrast');
-  // No deep-green primary left.
+  // No blue or deep-green primary left.
+  assert.equal(css.includes('#2563EB'), false);
   assert.equal(css.includes('#14532D'), false);
   assert.equal(css.includes('#0E3D21'), false);
 });

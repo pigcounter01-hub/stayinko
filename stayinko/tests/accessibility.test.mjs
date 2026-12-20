@@ -61,8 +61,8 @@ test('header popover buttons announce a popup', async () => {
 
 test('form control borders and placeholder meet contrast floors', async () => {
   const css = await read('dist/style.css');
-  // --control-border #5B7DB1: 흰 배경 4.19:1, 연파랑 배경 3.79:1 (비텍스트 3:1 이상)
-  assert.match(css, /--control-border:#5B7DB1/);
+  // --control-border #7A6A56: 흰 배경 5.22:1, 아이보리 배경 4.92:1 (비텍스트 3:1 이상)
+  assert.match(css, /--control-border:#7A6A56/);
   assert.match(css, /\.form input,\.form select,\.form textarea[^{]*\{[^}]*border:1px solid var\(--control-border\)/);
   assert.match(css, /::placeholder\{color:var\(--muted\);opacity:1\}/);
   assert.match(css, /\.operator-top \.button\{min-height:44px/);
