@@ -786,7 +786,7 @@ function renderCommunityFeed() {
     if (!linkedPost && roomFilterActive && hasRoomFilters(roomFilters)
         && roomKind === 'room' && !matchesRoomFilters(post,roomFilters)) continue;
     if (!linkedPost && !matchesKeyword(term,group,label,post.category,post.topic,post.subject,post.body,post.region,post.area,...Object.values(details))) continue;
-    const html = linkedPost ? postFeed([post],{manage:true,badges:true}) : communityBoardRow(post);
+    const html = linkedPost ? postFeed([post],{manage:true,badges:true}) : category === 'housing' ? communityBoardRow(post) : postFeed([post],{manage:true});
     cards.push({date:post.createdAt || '',rent:roomRentValue(post),html});
   }
   if (!linkedPost && category==='housing' && housingView!=='looking') {
@@ -1127,23 +1127,39 @@ function myPage() {
   const oldRooms = roomPosts.filter(post=>oldRoomPost(post));
   const oldRoomBanner = oldRooms.length ? `<div class="reconfirm-banner" role="status"><strong>${t('Old room posts to check')}</strong><p>${t('{count} room post(s) have been open for 60 days or more. Close any that are no longer available.').replace('{count}',oldRooms.length)}</p><a class="button outline" href="#my-rooms">${t('Check my room posts')}</a></div>` : '';
   const stats = [[myRecords.length,t('Posts')],[savedPosts.length + savedListings.length,t('Saved')]].filter(([count])=>count > 0);
-  return section(`<div class="my-profile-head"><span class="my-avatar" aria-hidden="true">S</span><div><h1>${t('My')}</h1><p>${t('Review your records and saved places.')}</p></div></div>`
+  const myIcon = path => `<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="${path}"></path></svg>`;
+  const myRow = (href,icon,label,count=0,value='') => `<a class="my-row" href="${href}"><span class="my-row-icon">${myIcon(icon)}</span><span class="my-row-label">${t(label)}</span>${count ? `<span class="my-count">${count}</span>` : ''}${value ? `<span class="my-row-value">${value}</span>` : ''}<span class="my-chevron" aria-hidden="true">›</span></a>`;
+  const icons = {
+    posts:'M6 3h9l4 4v14H6zM15 3v4h4M9 12h6M9 16h6',
+    rooms:'M3 18v-8a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2v8M3 18h18M3 21v-3m18 3v-3M6 8V6h12v2',
+    saved:'M6 3h12v18l-6-4-6 4z',
+    messages:'M20 11.5a8 8 0 0 1-8 8H4l1.5-4A8 8 0 1 1 20 11.5Z',
+    bell:'M18 8a6 6 0 0 0-12 0c0 7-3 7-3 9h18c0-2-3-2-3-9m-8 12a2 2 0 0 0 4 0',
+    reviews:'M12 3l2.7 5.6 6.1.8-4.4 4.3 1 6.1-5.4-2.9-5.4 2.9 1-6.1L3.2 9.4l6.1-.8z',
+    profile:'M12 12a4 4 0 1 0 0-8 4 4 0 0 0 0 8Zm-8 9a8 8 0 0 1 16 0',
+    listings:'M4 21V5a2 2 0 0 1 2-2h8a2 2 0 0 1 2 2v16M2 21h20M9 7h2m-2 4h2m-2 4h2',
+    install:'M12 3v12m0 0 4-4m-4 4-4-4M4 19h16',
+    language:'M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18Zm-9-9h18M12 3c2.5 2.6 3.8 5.7 3.8 9S14.5 18.4 12 21c-2.5-2.6-3.8-5.7-3.8-9S9.5 5.6 12 3Z',
+  };
+  return section(`<div class="my-profile-head"><span class="my-avatar" aria-hidden="true">S</span><div class="my-profile-text"><h1>${t('My')}</h1><p>${t('Review your records and saved places.')}</p></div><a class="my-edit-profile" href="/profile/">${t('Edit profile')}</a></div>`
     + reconfirmBanner
     + oldRoomBanner
     + (stats.length ? `<div class="my-stats">${stats.map(([count,label])=>`<div class="my-stat"><b>${count}</b><span>${label}</span></div>`).join('')}</div>` : '')
-    + `<h2 class="my-section-title">${t('My activity')}</h2><nav class="my-menu" aria-label="${t('My activity')}">
-      <a href="#my-rooms">${t('My room posts')}${roomPosts.length ? `<span class="my-count">${roomPosts.length}</span>` : ''}</a>
-      <a href="#my-community">${t('My community posts')}${communityPosts.length ? `<span class="my-count">${communityPosts.length}</span>` : ''}</a>
-      <a href="#my-reviews">${t('Reviews about me')}</a>
-      <a href="#my-saved">${t('Saved rooms & posts')}${savedPosts.length + savedListings.length ? `<span class="my-count">${savedPosts.length + savedListings.length}</span>` : ''}</a>
-      <a href="/messages/">${t('Messages')}</a>
-      <a href="/alerts/">${t('Notifications')}</a></nav>`
-    + `<h2 class="my-section-title">${t('Settings')}</h2><nav class="my-menu" aria-label="${t('Settings')}">
-      <a href="/profile/">${t('Profile settings')}</a>
-      <a href="/host">${t('My listings')}</a>
-      <a href="/install/">${t('Install app')}</a>
-</nav>` +
-    `<form class="form account-form" data-auth="logout" method="post" hidden><fieldset disabled><p>${t('Signed in as')} <strong data-session-email></strong></p><button class="button outline">${t('Log out')}</button></fieldset><output aria-live="polite"></output></form><section class="data-export" data-data-export hidden>
+    + `<nav class="my-menu" aria-label="${t('My activity')}">`
+    + myRow('#my-records',icons.posts,'My posts',myRecords.length)
+    + myRow('#my-rooms',icons.rooms,'My room posts',roomPosts.length)
+    + myRow('#my-community',icons.posts,'My community posts',communityPosts.length)
+    + myRow('#my-saved',icons.saved,'Saved',savedPosts.length + savedListings.length)
+    + myRow('/messages/',icons.messages,'Messages')
+    + myRow('/alerts/',icons.bell,'Notifications')
+    + myRow('#my-reviews',icons.reviews,'Reviews about me')
+    + `</nav><h2 class="my-section-title">${t('Settings')}</h2><nav class="my-menu" aria-label="${t('Settings')}">`
+    + myRow('/profile/',icons.profile,'Profile settings')
+    + myRow('/host',icons.listings,'My listings')
+    + `<button class="my-row" type="button" data-my-language><span class="my-row-icon">${myIcon(icons.language)}</span><span class="my-row-label">${t('Language')}</span><span class="my-row-value">${language === 'ko' ? '한국어' : 'English'}</span><span class="my-chevron" aria-hidden="true">›</span></button>`
+    + myRow('/install/',icons.install,'Install app')
+    + `</nav>`
+    + `<form class="my-logout" data-auth="logout" method="post" hidden><fieldset disabled><p>${t('Signed in as')} <strong data-session-email></strong></p><button class="my-row my-logout-row" type="submit"><span class="my-row-label">${t('Log out')}</span><span class="my-chevron" aria-hidden="true">›</span></button></fieldset><output aria-live="polite"></output></form><section class="data-export" data-data-export hidden>
       <h3>${t('Download my data')}</h3>
       <p>${t('Get a JSON file with your profile, posts, replies and messages. Evidence documents and other members’ private information are not included.')}</p>
       <button type="button" class="button outline" disabled>${t('Download my data')}</button>
@@ -1152,7 +1168,7 @@ function myPage() {
       <h3>${t('Account deletion')}</h3>
       <button type="button" class="button outline" disabled>${t('Request account deletion')}</button>
       <output aria-live="polite"></output>
-    </section><div class="buttons">${link('/login',t('Log in'),'outline')}${link('/signup',t('Create account'),'outline')}${link('/profile/',t('Profile settings'),'outline')}${link('/install/',t('Install app'),'outline')}${link('/host',t('My listings'),'outline')}${link('/messages/',t('Messages'),'outline')}${link('/alerts/',t('Notifications'),'outline')}</div>`) +
+    </section><div class="buttons my-auth-buttons">${link('/login',t('Log in'),'outline')}${link('/signup',t('Create account'),'outline')}</div>`) +
     section(`<div id="my-records">`
       + myGroup('my-rooms','My room posts',roomPosts,myEmpty.rooms)
       + myGroup('my-community','My community posts',communityPosts,myEmpty.community)
@@ -1778,6 +1794,10 @@ async function requireCommunityAccount() {
   return false;
 }
 
+document.addEventListener('click',event=>{
+  if (!event.target.closest('[data-my-language]')) return;
+  try { localStorage.setItem('stayinko-interface-language', language === 'ko' ? 'en' : 'ko'); location.reload(); } catch {}
+});
 document.addEventListener('click',event=>{
   if (path !== '/' || content.contains(event.target)) return;
   for (const menu of content.querySelectorAll('.home-post-card .post-more[open]')) menu.open = false;

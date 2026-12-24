@@ -7,7 +7,7 @@ const read = path => readFile(new URL('../'+path, import.meta.url), 'utf8');
 test('My page groups room and community posts with review badges', async () => {
   const app = await read('dist/app.js');
   for (const id of ['my-rooms', 'my-community', 'my-reviews', 'my-saved']) {
-    assert.equal(app.includes(`href="#${id}"`), true, id);
+    assert.equal(app.includes(`'#${id}'`), true, id);
   }
   assert.match(app, /\['room','looking'\]\.includes\(post\.post_details\?\.kind\)/);
   // Manage lists pass badges so room evidence status and availability show in My.
@@ -51,4 +51,23 @@ test('new My page strings have Korean translations', async () => {
   ]) {
     assert.equal(language.includes(`"${english}":`), true, english);
   }
+});
+
+test('My page is a settings-style row list', async () => {
+  const app = await read('dist/app.js');
+  const css = await read('dist/style.css');
+  for (const label of ['My posts','Saved','Messages','Notifications','Language','Settings','Log out','Edit profile']) {
+    assert.equal(app.includes(label), true, label);
+  }
+  assert.equal(app.includes('data-my-language'), true);
+  assert.match(css, /\.my-row\{/);
+  const language = await read('dist/language.js');
+  assert.equal(language.includes('"Edit profile":'), true);
+});
+
+test('Community list is a feed, rooms keep board rows', async () => {
+  const app = await read('dist/app.js');
+  assert.match(app, /category === 'housing' \? communityBoardRow\(post\) : postFeed\(\[post\],\{manage:true\}\)/);
+  const css = await read('dist/style.css');
+  assert.match(css, /\.community-feed \.post-card\{border:0;border-bottom/);
 });

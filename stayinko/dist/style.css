@@ -929,20 +929,31 @@ a.operator-stat:hover,a.operator-stat:focus-visible{border-color:var(--primary)}
 .community-listing .post-meta strong.chip{background:var(--primary);color:#fff;border-color:var(--primary)}
 .listing p,.community-listing p{font-variant-numeric:tabular-nums}
 .help-demo-price{font-variant-numeric:tabular-nums}
-/* My screen (dev spec ch.9) */
-.my-profile-head{display:flex;gap:.9rem;align-items:center;background:var(--surface-warm);border:1px solid var(--border);border-radius:1rem;padding:1rem}
-.my-avatar{display:grid;place-items:center;flex:none;width:3.4rem;height:3.4rem;border-radius:50%;background:var(--primary);color:#fff;font-weight:800;font-size:1.25rem}
-.my-stats{display:flex;gap:.5rem;margin-top:.8rem}
-.my-stat{flex:1;background:var(--bg);border:1px solid var(--border);border-radius:.75rem;padding:.6rem;text-align:center}
-.my-stat b{display:block;color:var(--primary);font-variant-numeric:tabular-nums}
-.my-stat span{font-size:.72rem;color:var(--text-muted)}
+/* My screen: settings-style rows (Threads-like, white/black/dividers) */
+.my-profile-head{display:flex;gap:1rem;align-items:center;padding:1.2rem 0 1rem;border-bottom:1px solid var(--border)}
+.my-avatar{display:grid;place-items:center;flex:none;width:4rem;height:4rem;border-radius:50%;background:#111;color:#fff;font-weight:800;font-size:1.4rem}
+.my-profile-text{flex:1;min-width:0}
+.my-profile-text h1{font-size:1.5rem;margin:0;letter-spacing:-.02em}
+.my-profile-text p{margin:.2rem 0 0;color:var(--text-muted);font-size:.9rem}
+.my-edit-profile{flex:none;border:1px solid var(--border);border-radius:999px;padding:.45rem .9rem;font-weight:600;font-size:.85rem;color:var(--text)}
+.my-stats{display:flex;margin-top:.4rem;border-bottom:1px solid var(--border)}
+.my-stat{flex:1;padding:.8rem 0;text-align:center}
+.my-stat b{display:block;font-size:1.05rem;font-variant-numeric:tabular-nums}
+.my-stat span{font-size:.75rem;color:var(--text-muted)}
 .my-menu{display:grid}
-.my-menu a{display:flex;justify-content:space-between;align-items:center;gap:1rem;padding:.85rem .15rem;border-bottom:1px solid var(--border);font-weight:600}
-.my-count{background:var(--accent-sand);color:var(--text);border-radius:999px;padding:.1rem .6rem;font-size:.78rem;font-weight:750;font-variant-numeric:tabular-nums}
-.my-supplier{background:var(--primary);color:#fff;border-radius:1rem;padding:1.1rem;margin-top:1rem}
-.my-supplier p{color:#FFEDD5}
-.my-supplier .button{background:#fff;color:var(--primary)}
-.my-section-title{font-size:.85rem;letter-spacing:.05em;color:var(--text-muted);text-transform:uppercase;margin:1.4rem 0 .3rem}
+.my-row{display:flex;align-items:center;gap:.9rem;width:100%;padding:.95rem .1rem;border:0;border-bottom:1px solid var(--border);background:none;font:inherit;font-weight:600;color:var(--text);text-align:left;cursor:pointer;text-decoration:none}
+.my-row:hover{background:rgba(0,0,0,.03)}
+.my-row-icon{display:grid;place-items:center;flex:none;color:var(--text)}
+.my-row-label{flex:1}
+.my-row-value{color:var(--text-muted);font-weight:500;font-size:.9rem}
+.my-chevron{color:var(--text-muted);font-size:1.2rem;line-height:1}
+.my-count{background:var(--primary);color:#fff;border-radius:999px;padding:.1rem .55rem;font-size:.75rem;font-weight:750;font-variant-numeric:tabular-nums}
+.my-section-title{font-size:.85rem;letter-spacing:.05em;color:var(--text-muted);text-transform:uppercase;margin:1.6rem 0 .2rem}
+.my-logout{margin-top:1.6rem}
+.my-logout fieldset{border:0;margin:0;padding:0;min-width:0}
+.my-logout p{color:var(--text-muted);font-size:.85rem;margin:0 0 .4rem;overflow-wrap:anywhere}
+.my-logout-row{border-top:1px solid var(--border)}
+.my-auth-buttons{margin-top:1.2rem}
 
 /* Operator login: standalone card, separated from the public layout. */
 .operator-login{max-width:26rem;margin:clamp(2rem,8vh,5rem) auto;padding-inline:1rem}
@@ -1149,3 +1160,9 @@ a.header-icon{text-decoration:none;position:relative}
  .main-layout .primary-nav{display:none}
  .main-layout{padding-bottom:2rem}
 }
+
+/* Community feed: Threads-like, dividers only, no cards */
+.community-feed .post-feed{border-block:0}
+.community-feed .post-card{border:0;border-bottom:1px solid var(--line);background:transparent;box-shadow:none;border-radius:0}
+.community-feed .post-avatar{background:#111;color:#fff}
+.community-feed .post-byline strong{color:var(--ink)}
