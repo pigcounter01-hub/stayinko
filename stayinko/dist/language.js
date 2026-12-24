@@ -447,7 +447,7 @@ const korean = {
   'Welcome back to StayInKo.':'StayInKo에 다시 오신 것을 환영합니다.',
   'New password':'새 비밀번호','Password':'비밀번호','Display name':'표시 이름','Email':'이메일',
   'I agree to the':'다음 정책에 동의합니다',
-  'Terms of Service':'이용약관','Privacy Policy':'개인정보 처리방침','and':'및',
+  'Terms of Service':'이용약관','Admin login':'관리자 로그인','Privacy Policy':'개인정보 처리방침','and':'및',
   'Send reset link':'재설정 링크 보내기','Save password':'비밀번호 저장','Forgot password?':'비밀번호를 잊으셨나요?',
   'Please accept the terms and privacy policy.':'이용약관과 개인정보 처리방침에 동의해 주세요.',
   'Check your email and password, then try again.':'이메일과 비밀번호를 확인한 뒤 다시 시도해 주세요.',
