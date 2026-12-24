@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {readFile} from 'node:fs/promises';
-import {hasAuthCallbackError, sendAuthRequest, startSocialSignIn} from '../dist/auth.js';
+import {authRedirectUrl, hasAuthCallbackError, sendAuthRequest, startSocialSignIn} from '../dist/auth.js';
 import {phrase} from '../dist/language.js';
 
 const values = entries => new Map(Object.entries(entries));
@@ -16,6 +16,15 @@ test('password reset request and recovery use the recovery redirect and confirm 
     'reset', values({email:' member@example.com '}), origin);
   assert.match(notice, /reset link/);
   assert.deepEqual(resetArgs, ['member@example.com', {redirectTo:origin + '/login/?recovery=1'}]);
+
+  // GitHub Pages 하위 경로에서는 재설정 링크에 /stayinko 기준 경로가 붙어야 한다.
+  await sendAuthRequest(
+    {resetPasswordForEmail: async (...args) => { resetArgs = args; return {data:{}, error:null}; }},
+    'reset', values({email:'member@example.com'}), 'https://stayinko.github.io', false, '/stayinko');
+  assert.deepEqual(resetArgs, ['member@example.com',
+    {redirectTo:'https://stayinko.github.io/stayinko/login/?recovery=1'}]);
+  assert.equal(authRedirectUrl('https://stayinko.github.io', '/login/?confirmed=1', '/stayinko'),
+    'https://stayinko.github.io/stayinko/login/?confirmed=1');
 
   // 존재하지 않는 이메일이어도 같은 안내로 존재 여부를 숨긴다.
   const hidden = await sendAuthRequest(
