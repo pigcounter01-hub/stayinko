@@ -5,6 +5,16 @@ import {BASE_PATH, withBase} from './base-path.js';
 const confirmationPath = '/login/?confirmed=1';
 const recoveryPath = '/login/?recovery=1';
 
+// 메일 링크 착지 파라미터는 이 모듈이 처음 평가될 때 캡처한다.
+// Supabase 클라이언트(detectSessionInUrl)가 먼저 만들어지면 주소창의
+// #access_token… 해시를 소비하고 지워서, 나중에 mountAccount가 읽으면
+// 복구 토큰이 사라진 것처럼 보인다. 정책 동의·배지 같은 다른 모듈이
+// 로그인 화면보다 먼저 클라이언트를 만들 수 있어 순서에 기대면 안 된다.
+const landingAtLoad = typeof location === 'undefined' ? null : {
+  query:new URLSearchParams(location.search),
+  fragment:new URLSearchParams(location.hash.slice(1)),
+};
+
 // GitHub Pages 하위 경로(/stayinko/) 배포에서는 메일 링크에도 기준 경로가
 // 붙어야 한다. 빠지면 Supabase 허용 목록에 없는 주소라 옛 Site URL로 떨어진다.
 export function authRedirectUrl(origin, path, base = BASE_PATH) {
@@ -148,7 +158,7 @@ export async function startSocialSignIn(auth,provider,origin,accepted,storage,ba
   }
 }
 
-async function mountSocialSignIn(form,auth,status,t) {
+async function mountSocialSignIn(form,auth,showStatus,t) {
   const panel = form.parentElement.querySelector('[data-social-sign-in]');
   if (!panel) return;
   const {url,publishableKey} = await configPromise;
@@ -189,7 +199,7 @@ async function mountSocialSignIn(form,auth,status,t) {
     button.disabled = false;
     button.addEventListener('click',async () => {
       if (!consent.checked) {
-        status.textContent = t('Please accept the terms and privacy policy.');
+        showStatus('Please accept the terms and privacy policy.','error');
         consent.focus();
         return;
       }
@@ -202,7 +212,7 @@ async function mountSocialSignIn(form,auth,status,t) {
           apple:'Could not open Apple sign-in. Please try again.',
           kakao:'Could not open Kakao sign-in. Please try again.',
         };
-        status.textContent = t(openErrors[provider]);
+        showStatus(openErrors[provider],'error');
         for (const control of buttons) control.disabled = false;
       }
     });
@@ -285,6 +295,65 @@ export function hasAuthCallbackError(query,fragment) {
   return ['error','error_code'].some(key=>query.has(key) || fragment.has(key));
 }
 
+// 비밀번호 재설정 메일 링크의 착지 형태를 한곳에서 판정한다.
+// - 해시 토큰: #access_token=…&refresh_token=…&type=recovery (implicit)
+// - PKCE 코드: ?recovery=1&code=… (exchangeCodeForSession 필요)
+// - 토큰 해시: ?token_hash=…&type=recovery (verifyOtp 필요)
+// - 토큰 없음: 해시가 이미 소비·삭제됐거나 새로고침한 경우. 이때는
+//   recovery 맥락(?recovery=1 또는 type=recovery)과 기존 세션이
+//   함께 있을 때만 허용한다. 맥락 없는 일반 로그인 세션으로는
+//   이 화면에서 비밀번호를 바꿀 수 없다.
+export function recoveryLanding(query,fragment) {
+  const code = query.get('code');
+  const tokenHash = query.get('token_hash');
+  const accessToken = fragment.get('access_token');
+  const refreshToken = fragment.get('refresh_token');
+  const type = fragment.get('type') || query.get('type');
+  return {
+    code, tokenHash, accessToken, refreshToken, type,
+    failed:hasAuthCallbackError(query,fragment),
+    hasContext:query.has('recovery') || type === 'recovery'
+      || Boolean(code || tokenHash || accessToken),
+  };
+}
+
+// 착지 형태에 맞춰 복구 세션을 확정한다. 토큰 문자열이 기존 세션과
+// 같은지는 보지 않는다: detectSessionInUrl이 세션을 만들며 토큰을
+// 갱신하면 문자열이 달라져 정상 링크도 막혔기 때문이다. 대신 해시
+// 토큰이 있으면 그 토큰으로 setSession해 해당 계정 세션으로 확정하고,
+// 코드·토큰 해시는 교환·검증해 세션을 만든다.
+export async function establishRecoverySession(auth,landing,existingSession = null) {
+  if (!landing?.hasContext) return {session:null, reason:'no-context'};
+  if (landing.failed) return {session:null, reason:'expired'};
+  try {
+    if (landing.code) {
+      const {data,error} = await auth.exchangeCodeForSession(landing.code);
+      if (error || !data?.session) return {session:null, reason:'expired'};
+      return {session:data.session, reason:'code'};
+    }
+    if (landing.tokenHash) {
+      const {data,error} = await auth.verifyOtp({token_hash:landing.tokenHash, type:'recovery'});
+      if (error || !data?.session) return {session:null, reason:'expired'};
+      return {session:data.session, reason:'token-hash'};
+    }
+    if (landing.accessToken) {
+      if (existingSession?.access_token === landing.accessToken) {
+        return {session:existingSession, reason:'hash'};
+      }
+      if (!landing.refreshToken) return {session:null, reason:'expired'};
+      const {data,error} = await auth.setSession({
+        access_token:landing.accessToken, refresh_token:landing.refreshToken,
+      });
+      if (error || !data?.session) return {session:null, reason:'expired'};
+      return {session:data.session, reason:'hash'};
+    }
+  } catch {
+    return {session:null, reason:'error'};
+  }
+  if (existingSession) return {session:existingSession, reason:'existing'};
+  return {session:null, reason:'expired'};
+}
+
 export async function mountAccount(container,language='en') {
   const t = text => phrase(text,language);
   const form = container.querySelector('[data-auth]');
@@ -292,8 +361,43 @@ export async function mountAccount(container,language='en') {
   const operatorForm = form.hasAttribute('data-operator-login');
   const status = form.querySelector('output');
   const fields = form.querySelector('fieldset');
-  const callback = new URLSearchParams(location.hash.slice(1));
   const mode = form.dataset.auth;
+  // 캡처해 둔 착지 파라미터와 현재 주소 파라미터를 합친다. SDK가 해시를
+  // 지웠어도 캡처본이 남고, 그 뒤 주소가 바뀌었으면 현재 값이 이긴다.
+  const mergeParams = (captured,current) => {
+    const merged = new URLSearchParams(captured || '');
+    for (const [key,value] of new URLSearchParams(current)) merged.set(key,value);
+    return merged;
+  };
+  const query = mergeParams(landingAtLoad?.query, location.search);
+  const callback = mergeParams(landingAtLoad?.fragment, location.hash.slice(1));
+  // 결과 문구는 작게 지나가지 않게 종류별 상자로 보여준다. 제출 중·실패·
+  // 완료가 모두 같은 자리에 분명히 떠야 "눌러도 반응이 없다"가 안 된다.
+  let statusAnchor = status;
+  const clearAuthLinks = () => {
+    for (const link of form.querySelectorAll('[data-auth-link]')) link.remove();
+    statusAnchor = status;
+  };
+  const showStatus = (message,kind = 'info') => {
+    status.textContent = message ? t(message) : '';
+    status.className = message ? `auth-status auth-status-${kind}` : '';
+    if (message) status.dataset.kind = kind;
+    else delete status.dataset.kind;
+  };
+  const addAuthLink = (href,label) => {
+    const link = document.createElement('a');
+    link.className = 'quiet-link';
+    link.dataset.authLink = '';
+    link.href = withBase(href);
+    link.textContent = t(label);
+    statusAnchor.after(link);
+    statusAnchor = link;
+    return link;
+  };
+  const focusStatus = () => {
+    status.tabIndex = -1;
+    status.focus({preventScroll:false});
+  };
   // 이메일 오타 제안과 비밀번호 입력 상태(캡스락·한글) 안내.
   const emailInput = form.querySelector('input[name="email"]');
   if (emailInput) {
@@ -329,31 +433,47 @@ export async function mountAccount(container,language='en') {
     passwordInput.addEventListener('input',checkPassword);
     passwordInput.addEventListener('blur',() => { hint.textContent = ''; });
   }
-  const query = new URLSearchParams(location.search);
   const callbackFailed = hasAuthCallbackError(query,callback);
   const confirmation = mode === 'login' && !operatorForm && query.has('confirmed');
   const offerResetRetry = message => {
-    status.textContent = t(message);
-    const retry = document.createElement('a');
-    retry.className = 'quiet-link';
-    retry.href = '/login/?reset=1';
-    retry.textContent = t('Request a new password reset link');
-    status.after(retry);
+    clearAuthLinks();
+    showStatus(message,'error');
+    addAuthLink('/login/?reset=1','Request a new password reset link');
   };
   if (mode === 'recovery' && callbackFailed) {
     offerResetRetry('This email link expired or was already used.');
     return;
   }
-  const recoveryToken = callback.get('type') === 'recovery' ? callback.get('access_token') : null;
+  // 폼이 비활성인 동안에도 이유가 보이게 먼저 알린다.
+  if (mode === 'recovery') showStatus('Checking your reset link…','info');
   try {
     const auth = await createAuthClient();
     if (!auth) {
-      if (form.dataset.auth !== 'logout') status.textContent = t('Account service is not connected yet.');
+      if (form.dataset.auth !== 'logout') {
+        showStatus('Account service is not connected yet.','error');
+        if (mode === 'recovery') addAuthLink('/login/?reset=1','Request a new password reset link');
+      }
       return;
     }
     const {data, error} = await auth.getSession();
     if (error) throw error;
-    const {session} = data;
+    let {session} = data;
+    if (mode === 'recovery') {
+      const established = await establishRecoverySession(
+        auth, recoveryLanding(query,callback), session);
+      if (!established.session) {
+        offerResetRetry(established.reason === 'error'
+          ? 'We could not check this reset link. Please try again or request a new link.'
+          : 'This email link expired or was already used.');
+        return;
+      }
+      session = established.session;
+      clearAuthLinks();
+      showStatus('');
+      // 주소창에 토큰·코드를 남기지 않는다. 새로고침해도 확정된 세션과
+      // recovery 맥락으로 폼이 다시 열리고, 일회용 코드를 다시 쓰지 않는다.
+      try { history.replaceState(null,'',withBase(recoveryPath)); } catch { /* 주소 정리 실패는 저장을 막지 않는다 */ }
+    }
     if (mode === 'login' && !operatorForm && query.has('social')) {
       if (session && !callbackFailed && sessionStorage.getItem(socialConsent) === consentVersion) {
         if (session.user.user_metadata?.accepted_policy_version !== consentVersion
@@ -362,9 +482,9 @@ export async function mountAccount(container,language='en') {
           if (update.error) {
             await auth.signOut({scope:'local'});
             sessionStorage.removeItem(socialConsent);
-            status.textContent = t('Could not save your consent. Please try social sign-in again.');
+            showStatus('Could not save your consent. Please try social sign-in again.','error');
             fields.disabled = false;
-            mountSocialSignIn(form,auth,status,t).catch(()=>{});
+            mountSocialSignIn(form,auth,showStatus,t).catch(()=>{});
             return;
           }
         }
@@ -373,65 +493,76 @@ export async function mountAccount(container,language='en') {
         return;
       }
       sessionStorage.removeItem(socialConsent);
-      status.textContent = t('Social sign-in did not complete. Please try again.');
+      showStatus('Social sign-in did not complete. Please try again.','error');
     }
     if (confirmation) {
-      status.textContent = t(callbackFailed
+      showStatus(callbackFailed
         ? 'This confirmation link is no longer available. Request a new confirmation email below.'
-        : session ? 'Your email is confirmed. You can open My Page.' : 'If you have confirmed your email, you can log in now.');
-      if (callbackFailed) {
-        const resend = document.createElement('a');
-        resend.className = 'quiet-link';
-        resend.href = '/login/?resend=1';
-        resend.textContent = t('Resend confirmation email');
-        status.after(resend);
-      }
-      if (session && !callbackFailed) {
-        const account = document.createElement('a');
-        account.href = '/mypage/';
-        account.textContent = t('Open My Page');
-        status.after(account);
-      }
+        : session ? 'Your email is confirmed. You can open My Page.' : 'If you have confirmed your email, you can log in now.',
+        callbackFailed ? 'error' : 'success');
+      if (callbackFailed) addAuthLink('/login/?resend=1','Resend confirmation email');
+      if (session && !callbackFailed) addAuthLink('/mypage/','Open My Page');
     }
     if (form.dataset.auth === 'logout') {
       if (!session) return;
       form.hidden = false;
       form.querySelector('[data-session-email]').textContent = session.user.email || '';
     }
-    if (form.dataset.auth === 'recovery' && (!recoveryToken || session?.access_token !== recoveryToken)) {
-      offerResetRetry('This reset link is unavailable. Request a new link.');
-      return;
-    }
+    const submitButton = fields.querySelector('button');
+    const submitLabel = submitButton?.innerHTML;
     form.addEventListener('submit', async event => {
       event.preventDefault();
       const values = new FormData(form);
+      const recovery = form.dataset.auth === 'recovery';
       fields.disabled = true;
-      status.textContent = '';
+      clearAuthLinks();
+      showStatus(recovery ? 'Saving…' : 'Please wait…','info');
+      form.setAttribute('aria-busy','true');
+      if (submitButton) {
+        submitButton.textContent = t(recovery ? 'Saving…' : 'Please wait…');
+        submitButton.setAttribute('aria-busy','true');
+      }
       let keepDisabled = false;
       try {
         const notice = await sendAuthRequest(auth,form.dataset.auth,values,location.origin,operatorForm);
-        if (!notice && form.dataset.auth === 'recovery') {
+        if (!notice && recovery) {
           keepDisabled = true;
-          status.textContent = t('Your password has been changed.');
-          const account = document.createElement('a');
-          account.className = 'quiet-link';
-          account.href = '/mypage/';
-          account.textContent = t('Open My Page');
-          status.after(account);
-        } else if (notice) status.textContent = t(notice);
-        else {
+          showStatus('Your password has been changed.','success');
+          addAuthLink('/mypage/','Open My Page');
+          addAuthLink('/login/','Log in');
+          if (submitButton) submitButton.textContent = t('Password saved');
+          focusStatus();
+        } else if (notice) {
+          showStatus(notice,'error');
+          if (recovery) {
+            addAuthLink('/login/?reset=1','Request a new password reset link');
+            focusStatus();
+          }
+        } else {
           const operatorLogin = operatorForm || (form.dataset.auth === 'login' && new URLSearchParams(location.search).get('next') === 'operator');
           location.assign(withBase(operatorLogin ? '/operator/' : form.dataset.auth === 'logout' ? '/login/' : safeReturnPath(new URLSearchParams(location.search).get('next')) || '/mypage/'));
         }
       } catch {
-        status.textContent = operatorForm ? '연결이 끊겼습니다. 다시 시도해 주세요.' : t('The connection was interrupted. Please try again.');
+        showStatus(operatorForm ? '연결이 끊겼습니다. 다시 시도해 주세요.' : 'The connection was interrupted. Please try again.','error');
+        if (recovery) {
+          addAuthLink('/login/?reset=1','Request a new password reset link');
+          focusStatus();
+        }
       } finally {
         fields.disabled = keepDisabled;
+        form.removeAttribute('aria-busy');
+        if (submitButton) {
+          submitButton.removeAttribute('aria-busy');
+          if (!keepDisabled && submitLabel !== undefined) submitButton.innerHTML = submitLabel;
+        }
       }
     });
     fields.disabled = false;
-    if (!operatorForm && ['login','signup'].includes(mode)) mountSocialSignIn(form,auth,status,t).catch(()=>{});
+    if (!operatorForm && ['login','signup'].includes(mode)) mountSocialSignIn(form,auth,showStatus,t).catch(()=>{});
   } catch {
-    if (form.dataset.auth !== 'logout') status.textContent = t('Account service could not load. Please try again later.');
+    if (form.dataset.auth !== 'logout') {
+      showStatus('Account service could not load. Please try again later.','error');
+      if (mode === 'recovery') addAuthLink('/login/?reset=1','Request a new password reset link');
+    }
   }
 }

@@ -208,6 +208,10 @@ button.chip,a.chip,label.chip{min-height:44px;display:inline-flex;align-items:ce
 .account-links a,.auth-reset-link a{display:inline-flex;align-items:center;min-height:44px}
 .account-consent a,.account-links a{color:var(--primary);text-decoration:underline;text-underline-offset:.18em}
 .account-form output:empty{display:none}
+.account-form output.auth-status{display:block;margin-top:.9rem;padding:.8rem .9rem;border:1px solid var(--line);border-inline-start:4px solid var(--primary);border-radius:.7rem;background:var(--paper);font-weight:700;line-height:1.5;overflow-wrap:anywhere}
+.account-form output.auth-status-error{border-inline-start-color:var(--danger);color:#7a271a;background:#fef3f2}
+.account-form output.auth-status-success{border-inline-start-color:#027a48;color:#054f31;background:#ecfdf3}
+.account-form output.auth-status:focus{outline:2px solid var(--primary);outline-offset:2px}
 .account-form fieldset:disabled .button{opacity:.65;cursor:default}
 
 .quoted-post{display:grid;gap:.35rem;margin:1rem 0 0;padding:.8rem 1rem;border:1px solid var(--line);border-inline-start:3px solid var(--primary);border-radius:.7rem;background:var(--paper);overflow-wrap:anywhere}
