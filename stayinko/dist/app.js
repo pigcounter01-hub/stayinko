@@ -2299,3 +2299,33 @@ if (['/alerts','/messages','/direct-messages','/my','/mypage','/profile'].includ
     if (event.persisted) location.reload();
   });
 }
+
+// UI patterns: scroll reveal + stagger, sticky-header shadow, toast.
+(() => {
+  const header = document.querySelector('header');
+  if (header) {
+    const onScroll = () => header.classList.toggle('scrolled', scrollY > 8);
+    addEventListener('scroll', onScroll, { passive: true }); onScroll();
+  }
+  window.stayinkoToast = message => {
+    let toast = document.querySelector('.toast');
+    if (!toast) { toast = document.createElement('div'); toast.className = 'toast'; toast.setAttribute('role', 'status'); document.body.append(toast); }
+    toast.textContent = message;
+    requestAnimationFrame(() => toast.classList.add('show'));
+    clearTimeout(toast._timer);
+    toast._timer = setTimeout(() => toast.classList.remove('show'), 2600);
+  };
+  if (matchMedia('(prefers-reduced-motion: reduce)').matches || !('IntersectionObserver' in window)) return;
+  const seen = new WeakSet();
+  const io = new IntersectionObserver(entries => {
+    for (const entry of entries) if (entry.isIntersecting) { entry.target.classList.add('revealed'); io.unobserve(entry.target); }
+  }, { rootMargin: '0px 0px -6% 0px' });
+  const tag = () => {
+    document.querySelectorAll('main .section, main .post-card, main .community-listing, main .empty').forEach((el, i) => {
+      if (seen.has(el)) return; seen.add(el);
+      el.classList.add('reveal'); el.style.setProperty('--reveal-i', String(i % 6)); io.observe(el);
+    });
+  };
+  tag();
+  new MutationObserver(tag).observe(document.getElementById('content') || document.body, { childList: true, subtree: true });
+})();
