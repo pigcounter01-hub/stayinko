@@ -306,6 +306,7 @@ const korean = {
   "Posts":"게시글",
   "Saved":"저장",
   "My posts":"내 글",
+  "Edit profile":"프로필 수정",
   "Saved rooms & posts":"저장한 방·글",
   "Help requests":"도움 요청",
   "Room inquiries & bookings":"방 문의·예약",
