@@ -1314,3 +1314,29 @@ h1,h2,h3,.brand,.board-tab,.board-home-title,.stream-heading h2,.post-card h3,.b
 header.scrolled{box-shadow:0 1px 0 var(--line)}
 .toast{border-radius:4px}
 .create-plus{box-shadow:none}
+
+/* Modern web guidance (2026-12-25): current CSS that fits a plain
+   board, all progressive enhancement (older browsers ignore it).
+   Not adopted: scroll-driven parallax/glass (fight the board look),
+   container-query redesign and view-transition page morphs (big
+   change, needs owner approval first). */
+@view-transition{navigation:auto}
+::view-transition-old(root),::view-transition-new(root){animation-duration:.18s}
+html{scrollbar-gutter:stable}
+body{text-rendering:optimizeLegibility}
+h1,h2,h3,.board-tab{text-wrap:balance}
+p,.post-body,.board-row-excerpt{text-wrap:pretty}
+::selection{background:var(--badge-bg);color:var(--ink)}
+:root{accent-color:var(--primary)}
+input,textarea{caret-color:var(--primary)}
+textarea{field-sizing:content;max-height:16rem}
+[id]{scroll-margin-top:calc(var(--header-height) + 1rem)}
+dialog{overscroll-behavior:contain}
+@starting-style{
+ dialog[open]{opacity:0;transform:translateY(8px)}
+}
+dialog[open]{opacity:1;transform:none;transition:opacity .2s ease,transform .2s ease}
+@media(prefers-reduced-motion:reduce){
+ ::view-transition-old(root),::view-transition-new(root){animation:none}
+ dialog[open]{transition:none}
+}
