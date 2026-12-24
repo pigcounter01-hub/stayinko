@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {readFile} from 'node:fs/promises';
-import {authRedirectUrl, hasAuthCallbackError, sendAuthRequest, startSocialSignIn} from '../dist/auth.js';
+import {authRedirectUrl, establishRecoverySession, hasAuthCallbackError, recoveryLanding, sendAuthRequest, startSocialSignIn} from '../dist/auth.js';
 import {phrase} from '../dist/language.js';
 
 const values = entries => new Map(Object.entries(entries));
@@ -140,6 +140,105 @@ test('account pages wire every entry point and deletion guidance in both languag
     'Choose a password you have not used for this account.',
     'This email link expired or was already used. Request a new one.',
     'You can cancel this request until an operator processes it. After deletion, you cannot log in with this account again.',
+  ]) {
+    assert.notEqual(phrase(english, 'ko'), english, `Korean translation exists: ${english}`);
+  }
+});
+
+test('recovery landing forms establish a session before the password submit', async () => {
+  const params = text => new URLSearchParams(text);
+  const submit = async auth => sendAuthRequest(auth, 'recovery',
+    values({password:'new-password-1', 'password-confirm':'new-password-1'}), origin);
+
+  // 해시 토큰 착지: 세션이 갱신돼 토큰 문자열이 달라도 해시 토큰으로 확정한다.
+  let setArgs;
+  let updated = 0;
+  const hashAuth = {
+    setSession: async args => { setArgs = args; return {data:{session:{access_token:'hash-token'}}, error:null}; },
+    updateUser: async () => { updated += 1; return {data:{}, error:null}; },
+  };
+  const hashLanding = recoveryLanding(params('recovery=1'),
+    params('access_token=hash-token&refresh_token=hash-refresh&type=recovery'));
+  assert.equal(hashLanding.hasContext, true);
+  const fromHash = await establishRecoverySession(hashAuth, hashLanding, {access_token:'refreshed-token'});
+  assert.equal(fromHash.session.access_token, 'hash-token');
+  assert.deepEqual(setArgs, {access_token:'hash-token', refresh_token:'hash-refresh'});
+  assert.equal(await submit(hashAuth), null);
+  assert.equal(updated, 1, 'hash landing reaches updateUser on submit');
+
+  // 이미 같은 토큰으로 세션이 확정됐으면 다시 세우지 않는다.
+  setArgs = undefined;
+  const same = await establishRecoverySession(hashAuth, hashLanding, {access_token:'hash-token'});
+  assert.equal(same.reason, 'hash');
+  assert.equal(setArgs, undefined);
+
+  // PKCE 코드 착지: 해시에 토큰이 없어도 코드를 교환해 세션을 만든다.
+  let exchanged;
+  const codeAuth = {
+    exchangeCodeForSession: async code => { exchanged = code; return {data:{session:{access_token:'code-token'}}, error:null}; },
+    updateUser: async () => { updated += 1; return {data:{}, error:null}; },
+  };
+  const fromCode = await establishRecoverySession(codeAuth,
+    recoveryLanding(params('recovery=1&code=pkce-code'), params('')), null);
+  assert.equal(exchanged, 'pkce-code');
+  assert.equal(fromCode.session.access_token, 'code-token');
+  assert.equal(await submit(codeAuth), null);
+  assert.equal(updated, 2, 'code landing reaches updateUser on submit');
+
+  // 토큰 해시 착지.
+  let verifyArgs;
+  const tokenHashAuth = {
+    verifyOtp: async args => { verifyArgs = args; return {data:{session:{access_token:'otp-token'}}, error:null}; },
+  };
+  const fromTokenHash = await establishRecoverySession(tokenHashAuth,
+    recoveryLanding(params('token_hash=abc&type=recovery'), params('')), null);
+  assert.deepEqual(verifyArgs, {token_hash:'abc', type:'recovery'});
+  assert.equal(fromTokenHash.session.access_token, 'otp-token');
+
+  // 토큰이 이미 소비·삭제된 뒤 새로고침: recovery 맥락 + 기존 세션이면 연다.
+  const existing = {access_token:'persisted-token'};
+  const fromExisting = await establishRecoverySession({}, recoveryLanding(params('recovery=1'), params('')), existing);
+  assert.equal(fromExisting.session, existing);
+  // 맥락 없는 일반 로그인 세션으로는 열지 않는다.
+  const noContext = await establishRecoverySession({}, recoveryLanding(params(''), params('')), existing);
+  assert.equal(noContext.session, null);
+  assert.equal(noContext.reason, 'no-context');
+
+  // 만료·재사용: 콜백 오류, 코드 교환 실패, 해시 세션 실패, 세션 없음.
+  assert.equal((await establishRecoverySession({},
+    recoveryLanding(params('recovery=1&error=access_denied&error_code=otp_expired'), params('')), existing)).reason,
+    'expired');
+  assert.equal((await establishRecoverySession(
+    {exchangeCodeForSession: fail('otp_expired')},
+    recoveryLanding(params('recovery=1&code=used-code'), params('')), null)).reason, 'expired');
+  assert.equal((await establishRecoverySession(
+    {setSession: fail('otp_expired')}, hashLanding, null)).reason, 'expired');
+  assert.equal((await establishRecoverySession({},
+    recoveryLanding(params('recovery=1'), params('')), null)).reason, 'expired');
+});
+
+test('recovery submit shows saving, success and failure states prominently', async () => {
+  const [auth, style] = await Promise.all([
+    readFile(new URL('../dist/auth.js', import.meta.url), 'utf8'),
+    readFile(new URL('../dist/style.css', import.meta.url), 'utf8'),
+  ]);
+  // 비활성 동안 이유, 제출 중 표시, 완료·실패 문구와 이동·재요청 링크.
+  assert.match(auth, /Checking your reset link…/);
+  assert.match(auth, /showStatus\(recovery \? 'Saving…' : 'Please wait…','info'\)/);
+  assert.match(auth, /submitButton\.textContent = t\(recovery \? 'Saving…' : 'Please wait…'\)/);
+  assert.match(auth, /showStatus\('Your password has been changed\.','success'\)/);
+  assert.match(auth, /addAuthLink\('\/mypage\/','Open My Page'\)/);
+  assert.match(auth, /addAuthLink\('\/login\/','Log in'\)/);
+  assert.match(auth, /showStatus\(notice,'error'\)/);
+  assert.match(auth, /addAuthLink\('\/login\/\?reset=1','Request a new password reset link'\)/);
+  // 착지 파라미터는 SDK가 해시를 지우기 전에 캡처하고, 토큰 동일성 검사는 없다.
+  assert.match(auth, /const landingAtLoad/);
+  assert.doesNotMatch(auth, /session\?\.access_token !== recoveryToken/);
+  assert.match(style, /\.account-form output\.auth-status-error\{/);
+  assert.match(style, /\.account-form output\.auth-status-success\{/);
+  for (const english of [
+    'Checking your reset link…', 'Saving…', 'Please wait…', 'Password saved',
+    'We could not check this reset link. Please try again or request a new link.',
   ]) {
     assert.notEqual(phrase(english, 'ko'), english, `Korean translation exists: ${english}`);
   }
