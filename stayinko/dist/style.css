@@ -1244,3 +1244,19 @@ small,.post-meta,.board-row-excerpt{font-size:var(--text-sm)}
 .button{font-size:.9375rem}
 input,select,textarea{font-size:var(--text-base)}
 @media(max-width:480px){body{font-size:.9375rem}input,select,textarea{font-size:1rem}}
+
+/* Type hierarchy (2026-12-25): section title above tabs, meta quieter. */
+.board-tab{font-size:clamp(1.25rem,4vw,1.5rem)}
+.board-home-title{font-size:clamp(1.5rem,4vw,1.75rem);line-height:1.2;letter-spacing:-.02em;margin:.6rem 0 .2rem}
+.stream-heading h2{font-size:1.375rem}
+.post-meta,.board-row-meta{font-size:.75rem}
+.board-row-evidence{font-size:.75rem;font-weight:700}
+.header-actions{gap:.45rem}
+.header-icon{width:40px}
+.home-auth-link{padding:.4rem .55rem}
+.foot strong{font-size:.6875rem;letter-spacing:.04em;text-transform:uppercase}
+footer .brand{font-size:1.125rem}
+@media(max-width:640px){
+ .header-actions{gap:.15rem}
+ .header-icon{width:32px}
+}
