@@ -60,7 +60,7 @@ test('account deletion checks retained records before deleting evidence', async 
 
 test('photo rejection confirms and operator screens have no excluded-scope entry points', async () => {
   const photo = await read('dist/community-photo-review.js');
-  assert.match(photo, /Reject this photo\? It will stay hidden\./);
+  assert.match(photo, /Reject this attachment\? It will stay hidden\./);
   for (const file of ['dist/help-operator.js','dist/operator-dashboard.js','dist/room-post-review.js',
     'dist/listing-review.js','dist/content-reports.js','dist/community-photo-review.js']) {
     const source = await read(file);
@@ -76,7 +76,7 @@ test('new operator phrases have Korean pairs and a 375px guard', async () => {
     'Reject this room post and send the note to the author?',
     'Dismiss this report? This cannot be undone here.','Report dismissed.',
     'Content hidden from public view.','Content restored to public view.',
-    'No more items to show.','Reject this photo? It will stay hidden.',
+    'No more items to show.','Reject this attachment? It will stay hidden.',
     'Mark this help request as completed?','Help request accepted.','Help request completed.',
     'Some evidence files could not be deleted. Check again before completing account deletion.']) {
     assert.ok(language.includes(`"${phrase}":`), phrase);

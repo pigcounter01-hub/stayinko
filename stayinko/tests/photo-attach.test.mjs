@@ -16,7 +16,7 @@ test('looking, question and living-info forms include photo attachment', () => {
 
 test('list, feed and detail render post photos', () => {
   // board row cover
-  assert.ok(app.includes("const cover = post.media?.find(file=>file.type?.startsWith('image/') && file.src);"));
+  assert.ok(app.includes("const cover = post.media?.find(file=>(file.type?.startsWith('image/') || file.type?.startsWith('video/')) && file.src);"));
   // feed/detail media
   assert.ok(app.includes('postMedia(visibleMedia)'));
 });

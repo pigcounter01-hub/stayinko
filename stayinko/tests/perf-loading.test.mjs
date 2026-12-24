@@ -19,7 +19,7 @@ test('home board loads a trimmed post list', async () => {
     assert.ok(!boardColumns.includes(column), column);
 });
 
-test('board enrichment signs only the cover image and skips other queries', async () => {
+test('board enrichment signs only the cover attachment and skips other queries', async () => {
   const signedPaths = [];
   const remote = {
     user: {id: 'member-1'},
@@ -42,8 +42,9 @@ test('board enrichment signs only the cover image and skips other queries', asyn
     {id: 'p3', media: []},
   ];
   await enrichSharedPosts(remote, rows, null, true);
-  assert.deepEqual(signedPaths.sort(), ['a/cover.jpg', 'b/cover.png']);
-  assert.equal(rows[0].media[1].src, 'https://example.test/a/cover.jpg');
+  assert.deepEqual(signedPaths.sort(), ['a/v.mp4', 'b/cover.png']);
+  assert.equal(rows[0].media[0].src, 'https://example.test/a/v.mp4');
+  assert.equal(rows[0].media[1].src, undefined);
   assert.equal(rows[0].media[2].src, undefined);
   // 비로그인 홈은 서명 요청 자체를 하지 않는다.
   signedPaths.length = 0;

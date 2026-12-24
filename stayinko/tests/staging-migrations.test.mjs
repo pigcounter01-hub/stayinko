@@ -74,14 +74,14 @@ test('a fresh isolated database supports the core flows and enforces account bou
       [JSON.stringify(media)],
     )).rows[0].id;
     assert.equal((await visibleMedia()).length,4);
-    assert.equal((await db.query('select * from public.my_community_photo_reviews($1)',[[photoPost]])).rows.length,3);
+    assert.equal((await db.query('select * from public.my_community_photo_reviews($1)',[[photoPost]])).rows.length,4);
     await setActor(outsider);
-    assert.deepEqual(await visibleMedia(),[photos[2]]);
+    assert.deepEqual(await visibleMedia(),[]);
     await assert.rejects(db.query('select * from public.operator_community_photo_queue()'),{code:'42501'});
     await assert.rejects(db.query('select public.operator_decide_community_photo($1,true)',[photos[0]]),{code:'42501'});
     await setActor(host);
     assert.equal((await visibleMedia()).length,4);
-    assert.equal((await db.query('select * from public.operator_community_photo_queue()')).rows.length,3);
+    assert.equal((await db.query('select * from public.operator_community_photo_queue()')).rows.length,4);
     for (const [index,approval] of [[0,true],[1,false]]) {
       const decision = await db.query('select public.operator_decide_community_photo($1,$2) as changed',[photos[index],approval]);
       assert.equal(decision.rows[0].changed,true);
@@ -96,7 +96,7 @@ test('a fresh isolated database supports the core flows and enforces account bou
     assert(photoAudit.every(row=>row.operator_id===host && row.occurred_at));
     await setActor(outsider);
     await assert.rejects(readPhotoAudit(),{code:'42501'});
-    assert.deepEqual(await visibleMedia(),[photos[0],photos[2]]);
+    assert.deepEqual(await visibleMedia(),[photos[0]]);
     await setActor(guest);
     assert.equal((await visibleMedia()).length,4);
     const newPhoto = guest+'/new-photo.jpg';
@@ -272,7 +272,9 @@ test('a fresh isolated database supports the core flows and enforces account bou
       [JSON.stringify(roomDetails),JSON.stringify(media)],
     );
     await assert.rejects(createRoom([...roomPhotos,{path:roomAuthor+'/extra.jpg',type:'image/jpeg'}]),{code:'23514'});
-    await assert.rejects(createRoom([{path:roomAuthor+'/video.mp4',type:'video/mp4'}]),{code:'PT422'});
+    await assert.rejects(createRoom([{path:roomAuthor+'/anim.gif',type:'image/gif'}]),{code:'PT422'});
+    const roomVideo = (await createRoom([{path:roomAuthor+'/video.mp4',type:'video/mp4'}])).rows[0];
+    await db.query('delete from public.community_posts where id=$1',[roomVideo.id]);
     const {rows:[room]} = await createRoom(roomPhotos);
     assert.equal(room.edited_at,null);
     // 기획 v2: 방 글은 증빙 확인 전 비공개다.
