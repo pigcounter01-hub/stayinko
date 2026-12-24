@@ -40,3 +40,20 @@ test('board page has sub tabs and in-list write button, no help distinction',()=
   assert.ok(!app.includes('Help Wanted'));
   assert.ok(!app.includes('Help Offered'));
 });
+
+test('mobile header fits logo, language, auth links and icons in one line',()=>{
+  const css=readFileSync(new URL('../dist/style.css',import.meta.url),'utf8');
+  assert.match(css,/\.header-logo,\.main-layout \.header-logo\{width:68px;flex:none\}/);
+  assert.match(css,/\.header-icon\{width:30px;height:44px\}/);
+  assert.match(css,/\.home-language-toggle\{font-size:\.68rem/);
+  assert.match(css,/\.home-page \.home-auth-link\{font-size:\.7rem/);
+});
+
+test('footer has small admin login link to existing operator login only',()=>{
+  const html=readFileSync(new URL('../dist/index.html',import.meta.url),'utf8');
+  const footer=html.match(/<footer>[\s\S]*<\/footer>/)[0];
+  assert.match(footer,/class="footer-admin-login" href="operator\/login">Admin login</);
+  assert.ok(!html.split('<footer>')[0].includes('Admin login'));
+  const lang=readFileSync(new URL('../dist/language.js',import.meta.url),'utf8');
+  assert.match(lang,/'Admin login':'관리자 로그인'/);
+});

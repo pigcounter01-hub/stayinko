@@ -1117,3 +1117,16 @@ a.header-icon{text-decoration:none;position:relative}
 .board-row-evidence{color:var(--primary);font-weight:800;font-size:.85rem;margin-top:.3rem}
 .community-listing{border:0;border-bottom:1px solid var(--line);border-radius:0;background:transparent;box-shadow:none;padding:1rem 0}
 @media(max-width:480px){.board-row img{width:4.8rem}.header-actions{gap:.1rem}.header-icon{width:40px}}
+
+/* Mobile header fit (2026-12-24): logo + language + login/signup + 4 icons
+   must fit one line at 375px/390px without clipping or shrinking the logo away. */
+@media(max-width:640px){
+ .top{gap:0}
+ .header-logo,.main-layout .header-logo{width:68px;flex:none}
+ .header-actions,.home-page .header-actions{gap:0;flex:none}
+ .header-icon{width:30px;height:44px}
+ .home-language-toggle{font-size:.68rem;padding-inline:.35rem}
+ .home-page .home-auth-link{font-size:.7rem;padding:.3rem .35rem}
+}
+
+.footer-admin-login{font-size:.78rem;opacity:.75}
