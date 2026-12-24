@@ -1167,3 +1167,38 @@ a.header-icon{text-decoration:none;position:relative}
 .community-feed .post-card{border:0;border-bottom:1px solid var(--line);background:transparent;box-shadow:none;border-radius:0}
 .community-feed .post-avatar{background:#111;color:#fff}
 .community-feed .post-byline strong{color:var(--ink)}
+
+/* UI patterns (2026-12-25): only patterns that fit a board/feed app.
+   Smooth transitions, hover + micro-interactions, scroll reveal with
+   stagger, photo carousel with scroll snap, accordion, toast.
+   No glassmorphism/parallax/bento: they fight the plain board look. */
+html{scroll-behavior:smooth}
+a,button,.chip,.button,input,select,textarea{transition:color .18s ease,background-color .18s ease,border-color .18s ease,transform .12s ease,opacity .18s ease}
+.button:active,.chip:active,button:active{transform:scale(.98)}
+@media(hover:hover){
+ .post-card:hover,.community-listing:hover{background:#FFF9F2}
+ .listing-gallery img:hover,.post-media img:hover{opacity:.94}
+}
+header.scrolled{box-shadow:0 1px 0 var(--line),0 6px 18px rgb(26 26 26/.06)}
+.reveal{opacity:0;transform:translateY(10px);transition:opacity .45s ease,transform .45s ease;transition-delay:calc(var(--reveal-i,0)*55ms)}
+.reveal.revealed{opacity:1;transform:none}
+@media(prefers-reduced-motion:reduce){
+ html{scroll-behavior:auto}
+ .reveal{opacity:1;transform:none;transition:none}
+ a,button,.chip,.button{transition:none}
+}
+/* Photo carousel: horizontal scroll snap on narrow screens */
+@media(max-width:700px){
+ .listing-gallery{display:flex;overflow-x:auto;scroll-snap-type:x mandatory;scrollbar-width:none;padding-bottom:.25rem}
+ .listing-gallery::-webkit-scrollbar{display:none}
+ .listing-gallery img{flex:0 0 86%;scroll-snap-align:start}
+}
+/* Accordion (native details) */
+details.accordion{border-bottom:1px solid var(--line)}
+details.accordion>summary{padding:.9rem 0;font-weight:700;list-style:none;display:flex;justify-content:space-between;gap:1rem}
+details.accordion>summary::-webkit-details-marker{display:none}
+details.accordion>summary::after{content:"+";color:var(--primary);font-weight:800}
+details.accordion[open]>summary::after{content:"–"}
+/* Toast / snackbar */
+.toast{position:fixed;left:50%;bottom:calc(4.5rem + env(safe-area-inset-bottom));transform:translate(-50%,1rem);z-index:80;background:#1A1A1A;color:#fff;padding:.7rem 1.1rem;border-radius:999px;font-size:.9rem;font-weight:600;opacity:0;pointer-events:none;transition:opacity .25s ease,transform .25s ease;max-width:min(92vw,26rem);text-align:center}
+.toast.show{opacity:1;transform:translate(-50%,0)}
