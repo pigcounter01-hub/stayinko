@@ -1285,3 +1285,32 @@ h1,h2,h3,.brand,.board-tab,.board-home-title,.stream-heading h2,.post-card h3,.b
 @media(max-width:899px){
  .create-plus{margin-top:-14px}
 }
+
+/* Design restraint (2026-12-25, gemini-frontend-design principles,
+   Apache-2.0 skill): one visual direction, no decorative excess.
+   Auth screens were the last holdout: beige panels, 26px radii, soft
+   shadows and off-token browns/blue. Bring them onto the same tokens
+   as the board: white, orange primary, 4px radius, divider lines.
+   Provider brand marks (Kakao yellow, Apple black) stay as-is. */
+.auth-page{background:var(--paper)}
+.auth-intro,.auth-card{border-radius:4px}
+.auth-intro{background:var(--soft)}
+.auth-wordmark{color:var(--primary);letter-spacing:-.02em}
+.auth-intro h2{letter-spacing:-.02em}
+.auth-intro p{color:var(--muted)}
+.auth-card{border-color:var(--line);background:var(--surface);box-shadow:none}
+.auth-card h1{letter-spacing:-.02em}
+.auth-card .social-sign-in .button{border-radius:4px;background:var(--surface);color:var(--ink);border-color:var(--control-border)}
+.auth-provider-mark{background:var(--soft);color:var(--primary)}
+.auth-divider::before,.auth-divider::after{border-top-color:var(--line)}
+.auth-card .account-form input:not([type=checkbox]){border-radius:4px}
+.auth-card .account-form fieldset > .button{border-radius:4px;background:var(--primary);color:#fff}
+.auth-card .account-form fieldset > .button:hover{background:var(--primary-pressed)}
+.auth-card .account-links{border-top-color:var(--line)}
+.home-intro-panel h1{letter-spacing:-.02em}
+.home-post-card .post-avatar{border-color:var(--line);background:var(--soft);color:var(--primary)}
+.home-post-card .post-actions .post-icon[aria-pressed=true]{background:var(--soft);color:var(--primary-pressed)}
+.operator-state{background:var(--soft)}
+header.scrolled{box-shadow:0 1px 0 var(--line)}
+.toast{border-radius:4px}
+.create-plus{box-shadow:none}
