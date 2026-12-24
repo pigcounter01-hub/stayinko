@@ -67,3 +67,10 @@ test('menu labels stay English and background is white, not ivory',()=>{
   assert.match(css,/--bg:#FFFFFF/);
   assert.ok(!/fff7ed/i.test(css));
 });
+
+test('menu appears once: no left explore menu, bottom nav mobile only',()=>{
+  const html=readFileSync(new URL('../dist/index.html',import.meta.url),'utf8');
+  assert.ok(!html.includes('Explore StayInKo'));
+  const css=readFileSync(new URL('../dist/style.css',import.meta.url),'utf8');
+  assert.match(css,/@media\(min-width:900px\)\{\s*\.main-layout \.primary-nav\{display:none\}/);
+});

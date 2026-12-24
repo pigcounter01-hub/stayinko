@@ -1142,3 +1142,10 @@ a.header-icon{text-decoration:none;position:relative}
  .main-layout>header>.top{flex-wrap:wrap;height:auto;min-height:var(--header-height);row-gap:0}
  .main-layout .top-nav{order:3;flex:1 1 100%}
 }
+
+/* Menu appears once (2026-12-24): board tabs in content are the menu.
+   Bottom primary-nav is mobile only; footer links stay. */
+@media(min-width:900px){
+ .main-layout .primary-nav{display:none}
+ .main-layout{padding-bottom:2rem}
+}
