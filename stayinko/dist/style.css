@@ -1340,3 +1340,19 @@ dialog[open]{opacity:1;transform:none;transition:opacity .2s ease,transform .2s 
  ::view-transition-old(root),::view-transition-new(root){animation:none}
  dialog[open]{transition:none}
 }
+
+/* Accessibility pass (2026-12-25, a11y-debugging checks):
+   contrast measured -- ink/white 17.4, muted/white 7.45,
+   white/primary 5.18, badge 6.38, danger 6.54 (all pass AA).
+   Brand orange #F97316 on white is 2.8, so it stays logo/decoration
+   only; text and buttons use --primary #C2410C.
+   Fixes below: touch targets under 44px and a faded footer link. */
+.chip{display:inline-flex;align-items:center;min-height:44px}
+.board-subtab{display:inline-flex;align-items:center;min-height:44px}
+.top-nav a{display:inline-flex;align-items:center;min-height:44px}
+.footer-admin-login{display:inline-flex;align-items:center;min-height:44px;opacity:1;color:var(--muted)}
+:focus-visible{outline:3px solid var(--primary);outline-offset:2px}
+@media(forced-colors:active){
+ :focus-visible{outline:3px solid Highlight}
+ .create-plus{forced-color-adjust:none}
+}
