@@ -3,9 +3,9 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<meta name="theme-color" content="#fff7ed">
+<meta name="theme-color" content="#ffffff">
 <title>StayInKo — Offline</title>
-<style>body{margin:0;font-family:system-ui,sans-serif;background:#fff7ed;color:#1a1a1a;display:grid;place-items:center;min-height:100vh;padding:24px;box-sizing:border-box}main{width:min(420px,100%);background:#fff;border:1px solid #ffedd5;border-radius:16px;padding:28px;box-sizing:border-box;overflow-wrap:anywhere}h1{margin:0 0 12px;font-size:24px}p{line-height:1.6}button{min-height:44px;max-width:100%;padding:10px 18px;border:0;border-radius:10px;background:#c2410c;color:#fff;font-size:16px}</style>
+<style>body{margin:0;font-family:system-ui,sans-serif;background:#ffffff;color:#1a1a1a;display:grid;place-items:center;min-height:100vh;padding:24px;box-sizing:border-box}main{width:min(420px,100%);background:#fff;border:1px solid #ffedd5;border-radius:16px;padding:28px;box-sizing:border-box;overflow-wrap:anywhere}h1{margin:0 0 12px;font-size:24px}p{line-height:1.6}button{min-height:44px;max-width:100%;padding:10px 18px;border:0;border-radius:10px;background:#c2410c;color:#fff;font-size:16px}</style>
 </head>
 <body>
 <main>
@@ -17,13 +17,12 @@
 <script>
 // 오프라인 페이지는 서비스 워커 캐시에서 단독으로 뜨므로 외부 파일을 불러오지 않는다.
 // 언어는 앱에서 고른 값(stayinko-interface-language)을 먼저 쓰고, 없으면 브라우저
-// 언어를 따른다. language.js의 resolveLanguage와 같은 규칙이다. 기본 마크업은
+// 기본은 영어다. language.js의 resolveLanguage와 같은 규칙이다. 기본 마크업은
 // 영어라서 스크립트가 막혀도 영어 안내가 보인다.
 (function () {
   var stored = null;
   try { stored = window.localStorage.getItem('stayinko-interface-language'); } catch (e) { /* 브라우저 언어로 대체 */ }
-  var language = (stored === 'en' || stored === 'ko') ? stored
-    : (/^ko(?:-|$)/i.test(navigator.language || '') ? 'ko' : 'en');
+  var language = (stored === 'en' || stored === 'ko') ? stored : 'en';
   if (language !== 'ko') return;
   document.documentElement.lang = 'ko';
   document.title = 'StayInKo — 오프라인';

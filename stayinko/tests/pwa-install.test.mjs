@@ -9,7 +9,7 @@ test('manifest is installable and editorial orange themed', async () => {
   assert.equal(manifest.short_name, 'StayInKo');
   assert.equal(manifest.start_url, '.');
   assert.equal(manifest.display, 'standalone');
-  assert.equal(manifest.background_color, '#fff7ed');
+  assert.equal(manifest.background_color, '#ffffff');
   assert.equal(manifest.theme_color, '#f97316');
   const sizes = manifest.icons.map(icon => icon.sizes);
   assert.ok(sizes.includes('192x192'));
