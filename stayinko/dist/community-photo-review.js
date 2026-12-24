@@ -7,12 +7,12 @@ export async function mountPhotoReviews(client,status,results,refresh) {
   async function load(message = '') {
     refresh.disabled = true;
     results.replaceChildren();
-    status.textContent = '사진을 불러오는 중…';
+    status.textContent = '사진·동영상을 불러오는 중…';
     try {
       const {data:rows,error} = await client.rpc('operator_community_photo_queue');
       if (error) throw error;
       if (!rows?.length) {
-        status.textContent = message || '검토 대기 중인 사진이 없습니다.';
+        status.textContent = message || '검토 대기 중인 사진·동영상이 없습니다.';
         return;
       }
       const bucket = client.storage.from('community-media');
@@ -25,8 +25,10 @@ export async function mountPhotoReviews(client,status,results,refresh) {
         title.textContent = row.subject || '커뮤니티 게시물';
         const body = document.createElement('p');
         body.textContent = row.body;
-        const image = document.createElement('img');
-        image.alt = '심사 대상 사진';
+        const isVideo = /\.(mp4|webm|mov)$/i.test(row.path);
+        const image = document.createElement(isVideo ? 'video' : 'img');
+        if (isVideo) { image.controls = true; image.playsInline = true; image.preload = 'metadata'; }
+        else image.alt = '심사 대상 사진';
         image.style.width = 'min(100%, 420px)';
         const notice = document.createElement('p');
         notice.setAttribute('role','status');
@@ -41,17 +43,17 @@ export async function mountPhotoReviews(client,status,results,refresh) {
         approve.disabled = true;
         const src = urls.get(row.path);
         if (src) {
-          image.addEventListener('load',()=>{
+          image.addEventListener(isVideo ? 'loadedmetadata' : 'load',()=>{
             imageReady = true;
             if (!deciding) approve.disabled = false;
           },{once:true});
           image.addEventListener('error',()=>{
-            notice.textContent = '사진 미리보기를 불러오지 못했습니다.';
+            notice.textContent = '미리보기를 불러오지 못했습니다.';
           },{once:true});
           image.src = src;
         } else {
           image.hidden = true;
-          notice.textContent = '사진 미리보기를 불러오지 못했습니다.';
+          notice.textContent = '미리보기를 불러오지 못했습니다.';
         }
         async function decide(p_approve) {
           if (deciding) return;
@@ -62,7 +64,7 @@ export async function mountPhotoReviews(client,status,results,refresh) {
             if (error) throw error;
             card.remove();
             const message = !data ? '사진이 삭제되었거나 이미 처리되었습니다.'
-              : p_approve ? '사진을 승인했습니다.' : '사진을 반려했습니다.';
+              : p_approve ? '승인했습니다.' : '반려했습니다.';
             if (!results.childElementCount) await load(message);
             else status.textContent = message;
           } catch {
@@ -73,14 +75,14 @@ export async function mountPhotoReviews(client,status,results,refresh) {
           }
         }
         approve.addEventListener('click',()=>decide(true));
-        reject.addEventListener('click',()=>{ if (window.confirm(t('Reject this photo? It will stay hidden.'))) decide(false); });
+        reject.addEventListener('click',()=>{ if (window.confirm(t('Reject this attachment? It will stay hidden.'))) decide(false); });
         controls.append(approve,reject);
         card.append(title,body,image,controls,notice);
         results.append(card);
       }
-      status.textContent = message || `검토 대기 사진 ${rows.length}장`;
+      status.textContent = message || `검토 대기 사진·동영상 ${rows.length}건`;
     } catch (error) {
-      status.textContent = error.code === '42501' ? '관리자 권한이 필요합니다.' : '사진 목록을 불러오지 못했습니다.';
+      status.textContent = error.code === '42501' ? '관리자 권한이 필요합니다.' : '목록을 불러오지 못했습니다.';
     } finally {
       refresh.disabled = false;
     }

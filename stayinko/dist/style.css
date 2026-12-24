@@ -873,7 +873,7 @@ a.operator-stat:hover,a.operator-stat:focus-visible{border-color:var(--primary)}
 .room-photo-list li{padding-block:.3rem}
 .room-photo-list .buttons{flex-wrap:wrap;gap:.3rem;margin-block:.25rem .65rem}
 .room-photo-list .button{min-height:44px;padding:.35rem .55rem}
-.room-photo-list img{display:inline-block;vertical-align:middle;object-fit:cover;border-radius:var(--radius);margin-inline-end:.5rem}
+.room-photo-list img,.room-photo-list video{display:inline-block;vertical-align:middle;object-fit:cover;border-radius:var(--radius);margin-inline-end:.5rem}
 
 .community-stream .community-photo-heading{font-size:clamp(1.55rem,5.6vw,2.4rem);line-height:1.16;margin-bottom:1rem;text-wrap:balance}
 .community-stream .community-photo-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:.75rem;align-items:start}
@@ -982,7 +982,7 @@ a.operator-stat:hover,a.operator-stat:focus-visible{border-color:var(--primary)}
 .board-row > a{display:flex;align-items:center;gap:.8rem;padding:.75rem;color:var(--ink);text-decoration:none}
 .board-row > a:hover h2,.board-row > a:focus-visible h2{text-decoration:underline}
 .board-row > a > div{min-width:0}
-.board-row img{width:4.5rem;aspect-ratio:1;object-fit:cover;border-radius:.5rem}
+.board-row img,.board-row video{width:4.5rem;aspect-ratio:1;object-fit:cover;border-radius:.5rem;background:var(--ink)}
 .board-row h2{margin:.15rem 0;font-size:1rem;overflow-wrap:anywhere}
 .board-row p{margin:0}
 .board-row-meta{color:var(--muted);font-size:.8125rem;overflow-wrap:anywhere}
@@ -1126,11 +1126,11 @@ a.header-icon{text-decoration:none;position:relative}
 .board-page .community-feed{gap:0}
 .board-row{border:0;border-bottom:1px solid var(--line);border-radius:0;background:transparent}
 .board-row > a{padding:1rem 0;align-items:flex-start}
-.board-row img{width:6rem;aspect-ratio:1;border-radius:0}
+.board-row img,.board-row video{width:6rem;aspect-ratio:1;border-radius:0}
 .board-row h2{font-size:1.12rem;line-height:1.35}
 .board-row-evidence{color:var(--primary);font-weight:800;font-size:.875rem;margin-top:.3rem}
 .community-listing{border:0;border-bottom:1px solid var(--line);border-radius:0;background:transparent;box-shadow:none;padding:1rem 0}
-@media(max-width:480px){.board-row img{width:4.8rem}.header-actions{gap:.1rem}.header-icon{width:40px}}
+@media(max-width:480px){.board-row img,.board-row video{width:4.8rem}.header-actions{gap:.1rem}.header-icon{width:40px}}
 
 /* Mobile header fit (2026-12-24): logo + language + login/signup + 4 icons
    must fit one line at 375px/390px without clipping or shrinking the logo away. */

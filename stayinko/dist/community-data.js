@@ -1,6 +1,6 @@
 import {preparePhotoUpload,isStaticPhoto} from './photo-upload.js';
 import {createDataClient} from './auth.js';
-import {validateMedia} from './post-media.js';
+import {validateMedia,validateVideoDurations} from './post-media.js';
 import {spamGuardMessage} from './connection-status.js';
 
 const extensions = {
@@ -103,7 +103,7 @@ export async function enrichSharedPosts(remote,rows,view,board = false) {
     // 홈 보드 행은 대표 사진 한 장만 보여준다. 반응·북마크·프로필·신뢰
     // 배지 조회와 나머지 사진 서명은 상세·카드 화면에서만 필요하다.
     if (!remote.user) return;
-    const covers = rows.map(row=>row.media.find(file=>file.type?.startsWith('image/'))).filter(Boolean);
+    const covers = rows.map(row=>row.media.find(file=>file.type?.startsWith('image/') || file.type?.startsWith('video/'))).filter(Boolean);
     const paths = [...new Set(covers.map(file=>file.path))];
     if (!paths.length) return;
     const {data} = await signedMediaUrls(remote.bucket,paths);
@@ -265,11 +265,11 @@ export async function writeSharedPost(remote, fields, files, existing, replaceAt
     if (new Set(indices).size!==indices.length || indices.some(index=>!Number.isInteger(index) || !previous[index])) {
       throw new Error('This post was changed on another device. Your draft is kept here. Reopen it before saving to see the latest version.');
     }
-    validateMedia(files,indices.length,{maxFiles:10,photosOnly:true,maxPhotoBytes:20});
+    validateMedia(files,indices.length,{maxFiles:10,maxPhotoBytes:20});
   } else {
     validateMedia(files,media.length,{maxPhotoBytes:20});
   }
-  if (files.some(file => file.size > 25 * 1024 * 1024)) throw new Error('Videos must be 25 MB or smaller.');
+  await validateVideoDurations(files);
   const evidence = fields.roomEvidence || null;
   const evidenceExtensions = {'application/pdf':'pdf','image/jpeg':'jpg','image/png':'png'};
   if (evidence && (!evidence.consent || !Object.hasOwn(evidenceExtensions,evidence.file?.type)
@@ -322,7 +322,7 @@ export async function writeSharedPost(remote, fields, files, existing, replaceAt
     const result = await request.select('id').maybeSingle();
     if (result.error?.code==='PT403') throw new Error('Verify your email before offering help.');
     if (result.error?.code==='PT422') throw new Error([
-      'Room posts accept JPG, PNG, or WebP photos.',
+      'Room posts accept JPG, PNG, or WebP photos and MP4, WebM, or MOV short videos.',
       'Remove contact details and use in-app messages.',
       'Advance payment requests are not allowed. Keep payment until you see the room and sign a contract.',
     ].includes(result.error.message) ? result.error.message

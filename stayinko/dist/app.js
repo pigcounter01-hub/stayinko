@@ -318,8 +318,8 @@ function postFeed(items, {manage = false, cards = false, badges = false, photoGr
       : post.shared && !post.owned ? t('Community member') : t('You');
     const authorCity = sample ? post.sampleCity : path === '/community' ? post.publicProfile?.city : '';
     const visibleMedia = post.shared ? post.media.filter(file=>file.src) : post.media;
-    const photoCard = photoGrid && visibleMedia?.some(file=>file.type.startsWith('image/'));
-    const cover = photoCard ? visibleMedia.find(file=>file.type.startsWith('image/')) : null;
+    const photoCard = photoGrid && visibleMedia?.some(file=>file.type.startsWith('image/') || file.type.startsWith('video/'));
+    const cover = photoCard ? visibleMedia.find(file=>file.type.startsWith('image/') || file.type.startsWith('video/')) : null;
     const postUrl = escape(communityPostUrl(post));
     const homeCard = path === '/' && cards;
     const canEdit = manage && !sample && (!post.shared || post.owned);
@@ -378,8 +378,8 @@ function postFeed(items, {manage = false, cards = false, badges = false, photoGr
       <p class="post-body">${escape(post.body)}</p>
       ${post.body?.trim() && globalThis.Translator ? `<div class="post-translation"><button type="button" class="quiet-link" data-translate-post aria-expanded="false">${t(language === 'ko' ? 'Translate English to Korean' : 'Translate Korean to English')}</button><output class="post-body" aria-live="polite" hidden></output></div>` : ''}
       ${path !== '/' && !photoCard ? postMedia(visibleMedia) : ''}
-      ${post.owned && post.media.some(file=>file.reviewStatus === 'pending') ? `<p>${t('Photos awaiting review are visible only to you and moderators.')}</p>` : ''}
-      ${post.owned && post.media.some(file=>file.reviewStatus === 'rejected') ? `<p>${t('Rejected photos remain private.')}</p>` : ''}
+      ${post.owned && post.media.some(file=>file.reviewStatus === 'pending') ? `<p>${t('Photos and short videos awaiting review are visible only to you and moderators.')}</p>` : ''}
+      ${post.owned && post.media.some(file=>file.reviewStatus === 'rejected') ? `<p>${t('Rejected photos and short videos remain private.')}</p>` : ''}
       ${post.owned && post.moderation_hidden ? `<p class="safety-notice">${t('This post is hidden from public view while an operator reviews reports about it. It will be restored if it follows the rules.')}</p>` : ''}
       ${post.owned && post.post_details?.kind==='room' && post.review_status==='pending' ? `<p>${t('This room post is private until an operator checks your evidence.')}</p>` : ''}
       ${post.owned && post.roomReview?.review_note ? `<p>${t('Operator note')}: ${escape(post.roomReview.review_note)}</p>` : ''}
@@ -529,8 +529,8 @@ function postComposer(board, category) {
         <label class="chip attachment-picker"><span aria-hidden="true">+</span> ${t('Photos or videos')}
           <input type="file" name="media" multiple accept="image/jpeg,image/png,image/webp,image/gif,video/mp4,video/webm,video/quicktime" aria-describedby="media-help">
         </label>
-        <p id="media-help">${t('Up to 5 attachments. Photos up to 20 MB (resized before upload) and videos up to 25 MB each.')}</p>
-        <p>${t('New photos are reviewed before other members can see them.')}</p>
+        <p id="media-help">${t('Up to 5 attachments. Photos up to 20 MB (resized before upload) and short videos (MP4, WebM, or MOV) up to 60 seconds and 25 MB each.')}</p>
+        <p>${t('New photos and short videos are reviewed before other members can see them.')}</p>
         ${editing?.media?.length ? `<p>${editing.media.length} ${t('existing attachments')}</p>
           <label><span><input type="checkbox" name="replaceAttachments"> ${t('Remove existing attachments')}</span></label>
           <p>${t('Select new files as well to replace the existing attachments.')}</p>` : ''}
@@ -647,9 +647,9 @@ function communityEditor(kind = null) {
   const simpleFields = () => titleField()
     +field('region','Region (optional)','maxlength="80"','text',details.region || editing?.region,false)
     +media;
-  const media = `<label class="chip attachment-picker">${t('Photos')}<input type="file" name="media" multiple accept="image/jpeg,image/png,image/webp,image/gif" aria-describedby="community-photo-limit"></label>
-       <p id="community-photo-limit">${t('Up to 5 attachments. Photos up to 20 MB (resized before upload) and videos up to 25 MB each.')}</p>
-       <p>${t('New photos are reviewed before other members can see them.')}</p>
+  const media = `<label class="chip attachment-picker">${t('Photos or videos')}<input type="file" name="media" multiple accept="image/jpeg,image/png,image/webp,image/gif,video/mp4,video/webm,video/quicktime" aria-describedby="community-photo-limit"></label>
+       <p id="community-photo-limit">${t('Up to 5 attachments. Photos up to 20 MB (resized before upload) and short videos (MP4, WebM, or MOV) up to 60 seconds and 25 MB each.')}</p>
+       <p>${t('New photos and short videos are reviewed before other members can see them.')}</p>
        ${editing?.media?.length ? `<label><span><input type="checkbox" name="replaceAttachments"> ${t('Remove existing attachments')}</span></label>` : ''}
        <p data-media-selection aria-live="polite"></p>`;
   const fields = {
@@ -662,9 +662,9 @@ function communityEditor(kind = null) {
       +field('university','Nearest university','maxlength="80"','text',details.university,false)
       +roomFlag('women_only','Female Only')+roomFlag('pets','Pets allowed')+roomFlag('smoking','Smoking allowed')
       +select('status','Availability',[['available','Available'],['reserved','Reserved'],['taken','Taken']])
-      +`<label class="chip attachment-picker">${t('Photos')}<input type="file" name="roomPhotos" multiple data-room-photo-picker accept="image/jpeg,image/png,image/webp"></label>
-        <p>${t('Add up to 10 photos per room post.')} ${t('The first photo is the cover.')}</p>
-        <p>${t('New photos are reviewed before other members can see them.')}</p>
+      +`<label class="chip attachment-picker">${t('Photos or videos')}<input type="file" name="roomPhotos" multiple data-room-photo-picker accept="image/jpeg,image/png,image/webp,video/mp4,video/webm,video/quicktime"></label>
+        <p>${t('Add up to 10 photos or short videos per room post.')} ${t('Short videos (MP4, WebM, or MOV) up to 60 seconds and 25 MB each.')} ${t('The first attachment is the cover.')}</p>
+        <p>${t('New photos and short videos are reviewed before other members can see them.')}</p>
         <ol class="room-photo-list" data-room-photo-list></ol><p role="status"></p>`
       +select('roomEvidenceType','Evidence type',[['lease','Lease contract'],['business','Business registration'],['other','Other proof of authority']])
       +`<label class="chip attachment-picker">${t(editing && editing.review_status==='approved' ? 'Replace evidence (optional)' : 'Evidence document (required)')}<input type="file" name="roomEvidence" accept="application/pdf,image/jpeg,image/png"${editing && editing.review_status==='approved' ? '' : ' required'}></label>
@@ -682,12 +682,12 @@ function communityEditor(kind = null) {
         details.region || (Array.isArray(details.regions) ? details.regions.join(', ') : '') || editing?.region)
       +field('hourly_price','Hourly price (KRW, optional)','min="1" max="100000000" step="1" inputmode="numeric"','number',details.hourly_price,false)
       +field('languages','Available languages (optional)','maxlength="180"','text',details.languages,false)
-      +field('days','Available days (optional)','maxlength="120"','text',details.days,false),
+      +field('days','Available days (optional)','maxlength="120"','text',details.days,false)+media,
     travel:simpleFields,
     food:simpleFields,
     language:simpleFields,
     beauty:()=>select('service_type','Service type',[['hair','Hair'],['nail','Nails'],['skin','Skincare'],['clinic','Clinic']])
-      +region()+amount('price','Price (KRW)',0)+yesNo('english_support','Service in English'),
+      +region()+amount('price','Price (KRW)',0)+yesNo('english_support','Service in English')+media,
     question:()=>titleField()+media,
     general:()=>titleField()+media,
   };
@@ -726,7 +726,7 @@ function communityBoardRow(post) {
   const date = post.createdAt && new Date(post.createdAt);
   const dateLabel = date && Number.isFinite(date.valueOf())
     ? new Intl.DateTimeFormat(language,{dateStyle:'medium'}).format(date) : '';
-  const cover = post.media?.find(file=>file.type?.startsWith('image/') && file.src);
+  const cover = post.media?.find(file=>(file.type?.startsWith('image/') || file.type?.startsWith('video/')) && file.src);
   const nickname = post.publicProfile?.nickname || (post.owned ? t('You') : t('Community member'));
   const comments = post.comments || [];
   const replyCount = comments.reduce((count,comment)=>count + 1 + (comment.replies?.length || 0),0);
@@ -739,7 +739,9 @@ function communityBoardRow(post) {
     : [nickname,dateLabel,replyCount ? t('Comments')+' '+replyCount : ''].filter(Boolean).join(' · ');
   return `<article class="board-row">
     <a href="${escape(communityPostUrl(post))}">
-      ${cover ? `<img src="${escape(cover.src)}" alt="" loading="lazy" referrerpolicy="no-referrer">` : ''}
+      ${cover ? (cover.type.startsWith('video/')
+        ? `<video src="${escape(cover.src)}" muted playsinline preload="metadata" aria-label="${t('Post video')}"></video>`
+        : `<img src="${escape(cover.src)}" alt="" loading="lazy" referrerpolicy="no-referrer">`) : ''}
       <div>
         <h2>${escape(summary)}</h2>
         ${excerpt && excerpt !== summary ? `<p class="board-row-excerpt">${escape(excerpt)}</p>` : ''}
@@ -1734,6 +1736,7 @@ content.addEventListener('submit', async event => {
             mediaModule = await import('./post-media.js');
             try {
               mediaModule.validateMedia(files, existing.length);
+              await mediaModule.validateVideoDurations(files);
             } catch (error) {
               event.target.querySelector('output').textContent = friendlyError(error,t,navigator.onLine);
               return;

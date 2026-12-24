@@ -5,7 +5,7 @@ export function mountRoomPhotoEditor(form, existing, translate) {
   const notice = list.nextElementSibling;
   const previous = existing?.storedMedia || existing?.media || [];
   const urls = new Map((existing?.media || []).map(file=>[file.path,file.src]));
-  const plan = previous.map((file,index)=>({index,label:file?.name || translate('Photo'),src:urls.get(file?.path)}));
+  const plan = previous.map((file,index)=>({index,label:file?.name || translate('Photo'),type:file?.type,src:urls.get(file?.path)}));
   form.roomPhotoPlan = plan;
   form.closest('dialog')?.addEventListener('close',()=>{
     for (const photo of plan) if (photo.file) URL.revokeObjectURL(photo.src);
@@ -16,7 +16,7 @@ export function mountRoomPhotoEditor(form, existing, translate) {
     plan.forEach((photo,index)=>{
       const row = document.createElement('li');
       const name = document.createElement('span');
-      name.textContent = (index===0 ? translate('Cover photo')+' · ' : '')+photo.label;
+      name.textContent = (index===0 ? translate('Cover')+' · ' : '')+photo.label;
       const controls = document.createElement('div');
       controls.className = 'buttons';
       function action(label,disabled,change) {
@@ -36,19 +36,21 @@ export function mountRoomPhotoEditor(form, existing, translate) {
       action('Move up',index===0,()=>move(index-1));
       action('Move down',index===plan.length-1,()=>move(index+1));
       action('Make cover',index===0,()=>move(0));
-      action('Remove photo',false,()=>{
+      action('Remove attachment',false,()=>{
         plan.splice(index,1);
         if (photo.file) URL.revokeObjectURL(photo.src);
         notice.textContent = plan.length+'/10';
         render(Math.min(index,plan.length-1));
       });
       if (photo.src) {
-        const image = document.createElement('img');
-        image.src = photo.src;
-        image.alt = '';
-        image.width = 64;
-        image.height = 48;
-        row.append(image);
+        const isVideo = photo.type?.startsWith('video/') || photo.file?.type?.startsWith('video/');
+        const thumb = document.createElement(isVideo ? 'video' : 'img');
+        thumb.src = photo.src;
+        if (isVideo) { thumb.muted = true; thumb.playsInline = true; thumb.preload = 'metadata'; }
+        else thumb.alt = '';
+        thumb.width = 64;
+        thumb.height = 48;
+        row.append(thumb);
       }
       row.append(name,controls);
       list.append(row);
@@ -63,14 +65,15 @@ export function mountRoomPhotoEditor(form, existing, translate) {
     const files = [...picker.files];
     picker.value = '';
     if (plan.length+files.length>10) {
-      notice.textContent = translate('Add up to 10 photos per room post.');
+      notice.textContent = translate('Add up to 10 photos or short videos per room post.');
       return;
     }
-    if (files.some(file=>!['image/jpeg','image/png','image/webp'].includes(file.type) || !file.size || file.size>8*1024*1024)) {
-      notice.textContent = translate('Choose JPG, PNG or WebP photos up to 8 MB each.');
+    if (files.some(file=>!['image/jpeg','image/png','image/webp','video/mp4','video/webm','video/quicktime'].includes(file.type)
+        || !file.size || file.size>(file.type.startsWith('video/') ? 25 : 20)*1024*1024)) {
+      notice.textContent = translate('Choose JPG, PNG, or WebP photos up to 20 MB, or MP4, WebM, or MOV short videos up to 25 MB each.');
       return;
     }
-    plan.push(...files.map(file=>({file,label:file.name,src:URL.createObjectURL(file)})));
+    plan.push(...files.map(file=>({file,label:file.name,type:file.type,src:URL.createObjectURL(file)})));
     notice.textContent = plan.length+'/10';
     render();
   });
