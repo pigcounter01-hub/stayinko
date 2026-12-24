@@ -449,7 +449,10 @@ export async function mountAccount(container,language='en') {
   try {
     const auth = await createAuthClient();
     if (!auth) {
-      if (form.dataset.auth !== 'logout') {
+      if (form.dataset.auth === 'logout') {
+        const authButtons = container.querySelector('.my-auth-buttons');
+        if (authButtons) authButtons.hidden = false;
+      } else {
         showStatus('Account service is not connected yet.','error');
         if (mode === 'recovery') addAuthLink('/login/?reset=1','Request a new password reset link');
       }
@@ -504,7 +507,12 @@ export async function mountAccount(container,language='en') {
       if (session && !callbackFailed) addAuthLink('/mypage/','Open My Page');
     }
     if (form.dataset.auth === 'logout') {
-      if (!session) return;
+      const authButtons = container.querySelector('.my-auth-buttons');
+      if (!session) {
+        if (authButtons) authButtons.hidden = false;
+        return;
+      }
+      if (authButtons) authButtons.remove();
       form.hidden = false;
       form.querySelector('[data-session-email]').textContent = session.user.email || '';
     }
@@ -560,7 +568,10 @@ export async function mountAccount(container,language='en') {
     fields.disabled = false;
     if (!operatorForm && ['login','signup'].includes(mode)) mountSocialSignIn(form,auth,showStatus,t).catch(()=>{});
   } catch {
-    if (form.dataset.auth !== 'logout') {
+    if (form.dataset.auth === 'logout') {
+      const authButtons = container.querySelector('.my-auth-buttons');
+      if (authButtons) authButtons.hidden = false;
+    } else {
       showStatus('Account service could not load. Please try again later.','error');
       if (mode === 'recovery') addAuthLink('/login/?reset=1','Request a new password reset link');
     }
