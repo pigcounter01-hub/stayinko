@@ -14,7 +14,7 @@ test('board categories: rooms and community questions/living info only',()=>{
   assert.deepEqual(boardGroups('life'),['travel','food','language','beauty','qa']);
 });
 
-test('shell menus show only Rooms/Community on top and Home/Rooms/Community/My at bottom',()=>{
+test('shell has no duplicate top menu, bottom Home/Rooms/Community/My only',()=>{
   const pages=readdirSync(new URL('../dist/',import.meta.url),{recursive:true})
     .filter(name=>String(name).endsWith('index.html'));
   let checked=0;
@@ -22,7 +22,7 @@ test('shell menus show only Rooms/Community on top and Home/Rooms/Community/My a
     const html=readFileSync(new URL('../dist/'+name,import.meta.url),'utf8');
     if (!html.includes('primary-nav')) continue;
     checked++;
-    assert.match(html,/class="top-nav"[^>]*>.*Rooms.*Community/s,name);
+    assert.ok(!html.includes('class="top-nav"'),name+' duplicate top menu');
     const bottom=html.match(/<nav class="primary-nav"[\s\S]*?<\/nav>/)[0];
     for (const label of ['Home','Rooms','Community','My']) assert.ok(bottom.includes('>'+label+'<'),name+' '+label);
     for (const banned of ['Explore by city','Become a Host','List your home','Browse housing','Plan your stay','Busan','My Profile','menu-panel'])
@@ -66,10 +66,4 @@ test('menu labels stay English and background is white, not ivory',()=>{
   const css=readFileSync(new URL('../dist/style.css',import.meta.url),'utf8');
   assert.match(css,/--bg:#FFFFFF/);
   assert.ok(!/fff7ed/i.test(css));
-});
-
-test('desktop board menu stays inside the 560px main column',()=>{
-  const css=readFileSync(new URL('../dist/style.css',import.meta.url),'utf8');
-  assert.match(css,/\.main-layout>header>\.top\{flex-wrap:wrap/);
-  assert.match(css,/\.main-layout \.top-nav\{order:3;flex:1 1 100%\}/);
 });
