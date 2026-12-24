@@ -52,6 +52,44 @@ for (const item of document.querySelectorAll('[data-nav]')) {
   item.setAttribute('aria-current', item.getAttribute('href').replace(/\/$/,'') === path.replace(/\/$/,'') ? 'page' : 'location');
 }
 
+// Threads-style create button: center of the bottom nav (mobile) and a
+// bottom-center button on desktop, where the bottom nav itself is hidden.
+// Tapping it asks for the category first; signed-out users go to login.
+if (!path.startsWith('/operator') && !['/login','/signup'].includes(path)) {
+  const nav = document.querySelector('.primary-nav');
+  if (nav && !nav.querySelector('[data-create-plus]')) {
+    const plus = document.createElement('button');
+    plus.type = 'button';
+    plus.className = 'create-plus';
+    plus.dataset.createPlus = '';
+    plus.setAttribute('aria-label', t('Create a post'));
+    plus.setAttribute('aria-haspopup', 'dialog');
+    plus.innerHTML = '<svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"></path></svg>';
+    const communityItem = nav.querySelector('[data-nav="community"]');
+    nav.insertBefore(plus, communityItem);
+    const sheet = document.createElement('dialog');
+    sheet.className = 'post-editor create-sheet';
+    sheet.setAttribute('aria-labelledby', 'create-sheet-title');
+    const choices = [
+      ['/community/?cat=housing&compose=room', 'List a room'],
+      ['/community/?cat=housing&housingView=looking&compose=looking', 'Post a room request'],
+      ['/community/?cat=question&compose=request', 'Write a community question'],
+      ['/community/?cat=life&compose=general', 'Write living info'],
+    ];
+    sheet.innerHTML = `<div class="composer-heading"><h2 id="create-sheet-title">${t('Choose a post type')}</h2><button type="button" class="chip" data-create-close aria-label="${t('Close')}">${t('Close')}</button></div>`
+      + '<div class="create-choices">'
+      + choices.map(([href,label]) => `<a class="create-choice" href="${href}"><span>${t(label)}</span><span aria-hidden="true">›</span></a>`).join('')
+      + '</div>';
+    document.body.append(sheet);
+    plus.addEventListener('click', async () => {
+      if (await requireCommunityAccount()) openDialog(sheet, plus);
+    });
+    sheet.addEventListener('click', event => {
+      if (event.target.closest('[data-create-close]') || event.target === sheet) sheet.close();
+    });
+  }
+}
+
 const cities = ['Seoul', 'Busan', 'Daejeon', 'Gwangju'];
 const categories = [
   ['Independent Space', 'propertyType=studio'], ['Coliving', 'propertyType=coliving'],

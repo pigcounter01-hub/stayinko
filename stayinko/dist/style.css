@@ -1264,3 +1264,24 @@ footer .brand{font-size:1.125rem}
    never to Pretendard -- so headings and board tabs stay visibly serif
    even while Noto Serif KR is still loading. Weight 700 is a loaded weight. */
 h1,h2,h3,.brand,.board-tab,.board-home-title,.stream-heading h2,.post-card h3,.board-row h2{font-family:var(--font-display);font-weight:700;letter-spacing:-.01em}
+
+/* Create (+) button (2026-12-25): Threads-style center of bottom nav.
+   Mobile: 5 columns Home/Rooms/+/Community/My. Desktop: bottom nav stays
+   hidden (no duplicate menu) and only the round + shows, bottom center. */
+.primary-nav{grid-template-columns:repeat(5,minmax(0,1fr))!important}
+.create-plus{justify-self:center;align-self:center;width:48px;height:48px;min-height:48px!important;padding:0!important;border:0;border-radius:999px;background:var(--primary);color:#fff;display:grid!important;place-items:center;cursor:pointer;box-shadow:0 6px 16px rgb(249 115 22/.35)}
+.create-plus:hover{filter:brightness(1.05)}
+.create-plus:active{transform:scale(.95)}
+.create-sheet{width:min(26rem,calc(100% - 2rem))}
+.create-choices{display:grid;padding:.25rem 0}
+.create-choice{display:flex;justify-content:space-between;align-items:center;gap:1rem;padding:1rem .25rem;border-bottom:1px solid var(--line);color:var(--ink);text-decoration:none;font-weight:700;font-size:1rem}
+.create-choice:last-child{border-bottom:0}
+.create-choice:hover{color:var(--primary)}
+@media(min-width:900px){
+ .primary-nav{display:block!important;position:fixed;left:50%;right:auto;bottom:1.25rem;transform:translateX(-50%);width:auto;height:auto;z-index:9;background:transparent;border:0;box-shadow:none;padding:0}
+ .primary-nav>a{display:none}
+ .create-plus{width:56px;height:56px;min-height:56px!important}
+}
+@media(max-width:899px){
+ .create-plus{margin-top:-14px}
+}
