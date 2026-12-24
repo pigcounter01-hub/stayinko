@@ -51,7 +51,7 @@ test('shell, manifest and service worker resolve under a subpath', async () => {
     assert.match(html, /__STAYINKO_BASE__/, page);
     // base는 파서 단계에서 확정돼야 뒤의 상대 자산 경로가 하위 경로로 풀린다.
     assert.match(html, /document\.write\('<base href=/, page);
-    assert.match(html, /href="style\.css\?v=33"/, page);
+    assert.match(html, /href="style\.css\?v=34"/, page);
     assert.match(html, /href="manifest\.webmanifest"/, page);
     assert.doesNotMatch(html, /(?:href|src)="\/(?:assets|community|my|style\.css|app\.js)/, page);
   }
@@ -63,7 +63,7 @@ test('shell, manifest and service worker resolve under a subpath', async () => {
     for (const shortcut of manifest.shortcuts) assert.doesNotMatch(shortcut.url, /^\//);
   }
   const sw = await read('dist/service-worker.js');
-  assert.match(sw, /stayinko-v33/);
+  assert.match(sw, /stayinko-v34/);
   assert.match(sw, /registration\?\.scope/);
   assert.match(sw, /'\/base-path\.js'/);
   assert.match(sw, /scoped\('\/offline\.html'\)/);

@@ -633,12 +633,12 @@ function communityEditor(kind = null) {
         <p>${t('Attach a lease contract, business registration, or other proof that you may list this room. Only operators can see it. PDF, JPG, or PNG up to 8 MB.')}</p>
         <p>${t('We keep your evidence document until you delete your account or ask us to delete it, and delete it then. You can delete it yourself from My room posts; the post then needs new evidence before it can be public again.')}</p>
         <label><span><input type="checkbox" name="roomEvidenceConsent" required> ${t('I agree that I am responsible if this listing is false or misleading.')}</span></label>`,
-    looking:()=>neighborhood()+field('moveIn','Move-in date','','date')+field('months','Stay (months)','min="1" max="120" step="1"','number')+amount('budget','Monthly budget (KRW)',1),
+    looking:()=>neighborhood()+field('moveIn','Move-in date','','date')+field('months','Stay (months)','min="1" max="120" step="1"','number')+amount('budget','Monthly budget (KRW)',1)+media,
     request:()=>titleField()+select('service','Service',[...serviceOptions,['moving','Moving'],['other','Other']])
       +field('region','Region or online','maxlength="80"','text',details.region || details.where || editing?.region)
       +field('date','Preferred date (optional)','','date',details.date || details.when?.slice(0,10),false)
       +field('language','Preferred language (optional)','maxlength="80"','text',details.language,false)
-      +field('budget','Budget (optional)','min="0" max="100000000" step="1"','number',details.budget,false),
+      +field('budget','Budget (optional)','min="0" max="100000000" step="1"','number',details.budget,false)+media,
     offer:()=>titleField()+select('service','Service',[...serviceOptions,['tutoring','Tutoring'],['other','Other']])
       +field('region','Region or online','maxlength="180"','text',
         details.region || (Array.isArray(details.regions) ? details.regions.join(', ') : '') || editing?.region)
@@ -650,8 +650,8 @@ function communityEditor(kind = null) {
     language:simpleFields,
     beauty:()=>select('service_type','Service type',[['hair','Hair'],['nail','Nails'],['skin','Skincare'],['clinic','Clinic']])
       +region()+amount('price','Price (KRW)',0)+yesNo('english_support','Service in English'),
-    question:titleField,
-    general:titleField,
+    question:()=>titleField()+media,
+    general:()=>titleField()+media,
   };
   const bodyLabel = {room:'Description',looking:'Description',request:'One-line description',offer:'One-line description',travel:'Post',food:'Post',language:'Post',beauty:'Post',question:'Your question',general:'Post'};
   return `<dialog class="post-editor" id="post-editor" aria-labelledby="post-editor-title">
