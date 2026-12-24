@@ -1,8 +1,15 @@
 import {monitoredFetch} from './server-errors.js';
 import {phrase} from './language.js';
-import {withBase} from './base-path.js';
+import {BASE_PATH, withBase} from './base-path.js';
 
 const confirmationPath = '/login/?confirmed=1';
+const recoveryPath = '/login/?recovery=1';
+
+// GitHub Pages 하위 경로(/stayinko/) 배포에서는 메일 링크에도 기준 경로가
+// 붙어야 한다. 빠지면 Supabase 허용 목록에 없는 주소라 옛 Site URL로 떨어진다.
+export function authRedirectUrl(origin, path, base = BASE_PATH) {
+  return origin + withBase(path, base);
+}
 const socialCallback = '/login/?social=1';
 const socialConsent = 'stayinko-social-consent';
 const providers = {google:'Google',apple:'Apple',kakao:'Kakao'};
@@ -129,11 +136,11 @@ export async function createAuthClient() {
   return (await createDataClient())?.auth || null;
 }
 
-export async function startSocialSignIn(auth,provider,origin,accepted,storage) {
+export async function startSocialSignIn(auth,provider,origin,accepted,storage,base = BASE_PATH) {
   if (!Object.hasOwn(providers,provider) || !accepted) throw new Error('Social sign-in requires policy consent.');
   storage.setItem(socialConsent,consentVersion);
   try {
-    const {error} = await auth.signInWithOAuth({provider,options:{redirectTo:origin + socialCallback}});
+    const {error} = await auth.signInWithOAuth({provider,options:{redirectTo:authRedirectUrl(origin,socialCallback,base)}});
     if (error) throw error;
   } catch (error) {
     storage.removeItem(socialConsent);
@@ -202,7 +209,7 @@ async function mountSocialSignIn(form,auth,status,t) {
   }
 }
 
-export async function sendAuthRequest(auth, mode, values, origin, operator = false) {
+export async function sendAuthRequest(auth, mode, values, origin, operator = false, base = BASE_PATH) {
   const email = values.get('email')?.trim();
   const password = values.get('password');
   let result;
@@ -212,21 +219,21 @@ export async function sendAuthRequest(auth, mode, values, origin, operator = fal
       if (!password || password.length < 8 || !/[A-Za-z]/.test(password) || !/[0-9]/.test(password)) return 'Use at least 8 characters with both letters and numbers.';
       result = await auth.signUp({
         email, password, options:{
-          emailRedirectTo:origin + confirmationPath,
+          emailRedirectTo:authRedirectUrl(origin,confirmationPath,base),
           data:{display_name:values.get('name')?.trim(), ...consentRecord()},
         },
       });
       break;
     case 'resend':
       result = await auth.resend({
-        type:'signup',email,options:{emailRedirectTo:origin + confirmationPath},
+        type:'signup',email,options:{emailRedirectTo:authRedirectUrl(origin,confirmationPath,base)},
       });
       break;
     case 'login':
       result = await auth.signInWithPassword({email, password});
       break;
     case 'reset':
-      result = await auth.resetPasswordForEmail(email,{redirectTo:origin + '/login/?recovery=1'});
+      result = await auth.resetPasswordForEmail(email,{redirectTo:authRedirectUrl(origin,recoveryPath,base)});
       break;
     case 'recovery':
       if (!password || password.length < 8 || !/[A-Za-z]/.test(password) || !/[0-9]/.test(password)) return 'Use at least 8 characters with both letters and numbers.';
