@@ -71,26 +71,11 @@ test('date sorting follows the selected order', () => {
   assert.deepEqual(newest.map(card => card.date), ['2027-01-04','2027-01-02','2027-01-01']);
 });
 
-test('filter UI, translations and server query are wired', async () => {
-  const [app, data, language, css] = await Promise.all([
-    readFile(new URL('../dist/app.js', import.meta.url), 'utf8'),
-    readFile(new URL('../dist/community-data.js', import.meta.url), 'utf8'),
-    readFile(new URL('../dist/language.js', import.meta.url), 'utf8'),
-    readFile(new URL('../dist/style.css', import.meta.url), 'utf8'),
-  ]);
-  for (const marker of ['data-community-filters-panel','data-clear-community-filters',
-      'No community posts match these filters.','loadCommunityPosts(communityFilters,term,category)']) {
-    assert.ok(app.includes(marker), marker);
-  }
-  assert.ok(data.includes("rpc('search_community_posts'"));
-  assert.ok(data.includes('loadSharedPosts(null,null,keyword,category)'),
-    'pre-migration fallback keeps filters working');
-  for (const phrase of ['Community filters','Post type','All post types',
-      'Sort community posts','With photos only','No community posts match these filters.']) {
-    assert.ok(language.includes(`"${phrase}":`), phrase);
-  }
-  assert.ok(css.includes('.community-filters'));
-  assert.ok(css.includes('@media (max-width:480px)'), 'mobile panel guard');
+test('board structure removed the separate filter panels', async () => {
+  const app = await readFile(new URL('../dist/app.js', import.meta.url), 'utf8');
+  assert.ok(!app.includes('data-help-filters-panel'));
+  assert.ok(!app.includes('data-community-filters-panel'));
+  assert.ok(app.includes('boardGroups(category)'));
 });
 
 test('migration 038000 is conditional, idempotent and filters on the server', async () => {

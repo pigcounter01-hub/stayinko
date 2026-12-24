@@ -90,26 +90,11 @@ test('price and date sorting keep unknown prices last', () => {
   assert.equal(newest[0].date, '2027-01-04');
 });
 
-test('filter UI, translations and server query are wired', async () => {
-  const [app, data, language, css] = await Promise.all([
-    readFile(new URL('../dist/app.js', import.meta.url), 'utf8'),
-    readFile(new URL('../dist/community-data.js', import.meta.url), 'utf8'),
-    readFile(new URL('../dist/language.js', import.meta.url), 'utf8'),
-    readFile(new URL('../dist/style.css', import.meta.url), 'utf8'),
-  ]);
-  for (const marker of ['data-help-filters-panel','data-clear-help-filters',
-      'No help posts match these filters.','loadHelpPosts(helpFilters,term,category)']) {
-    assert.ok(app.includes(marker), marker);
-  }
-  assert.ok(data.includes("rpc('search_help_posts'"));
-  assert.ok(data.includes('loadSharedPosts(null,null,keyword,category)'),
-    'pre-migration fallback keeps filters working');
-  for (const phrase of ['Help filters','Help type','All services','Sort help posts',
-      'Lowest price first','Highest price first','No help posts match these filters.']) {
-    assert.ok(language.includes(`"${phrase}":`), phrase);
-  }
-  assert.ok(css.includes('.help-filters'));
-  assert.ok(css.includes('@media (max-width:480px)'), 'mobile panel guard');
+test('board structure removed the separate filter panels', async () => {
+  const app = await readFile(new URL('../dist/app.js', import.meta.url), 'utf8');
+  assert.ok(!app.includes('data-help-filters-panel'));
+  assert.ok(!app.includes('data-community-filters-panel'));
+  assert.ok(app.includes('boardGroups(category)'));
 });
 
 test('migration 037000 is conditional, idempotent and filters on the server', async () => {

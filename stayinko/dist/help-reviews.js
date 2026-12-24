@@ -223,11 +223,11 @@ export async function mountMyReviews(container) {
     const actions = document.createElement('div');
     actions.className = 'empty-actions';
     const offer = document.createElement('a');
-    offer.href = '/community/?cat=help-offered&compose=offer';
+    offer.href = '/community/?cat=question&compose=request';
     offer.className = 'button';
     offer.textContent = t('Offer help');
     const wanted = document.createElement('a');
-    wanted.href = '/community/?cat=help-wanted';
+    wanted.href = '/community/?cat=question';
     wanted.className = 'button outline';
     wanted.textContent = t('See help requests');
     actions.append(offer,wanted);

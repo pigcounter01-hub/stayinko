@@ -27,8 +27,11 @@
 
 ## 아키텍처 결정 (바꾸려면 먼저 합의)
 
-1. **Community 통합**: Help/Housing 전용 페이지는 없다. `/help/`, `/housing/`, `/write/`,
-   `/search/`는 `/community/?cat=...`로 리다이렉트한다. 하단 메뉴는 Home / Community / My.
+1. **게시판 구조 (2026-12-24 확정)**: 상단 메뉴는 방·커뮤니티 두 개만, 하단은
+   홈·방·커뮤니티·마이. 방 게시판 탭은 방 있어요/방 구해요(올리기는 목록 안 버튼),
+   커뮤니티 탭은 질문/생활정보뿐이다. 자기소개와 도움 필요해요/도와줄게요 구분은 없다.
+   `/help/`, `/housing/`, `/write/`, `/search/`는 `/community/?cat=...`로 리다이렉트하고,
+   옛 cat 주소는 새 게시판으로 모아 보낸다.
 2. **글 종류**: `community_posts.post_details.kind` =
    room / looking / request / question / general. 종류별 필드는 DB 제약으로 검증된다.
    새 종류를 추가하면 마이그레이션 제약, `community-layout.js`, 작성 폼, 번역을 함께 바꾼다.

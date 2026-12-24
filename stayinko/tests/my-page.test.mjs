@@ -4,13 +4,12 @@ import test from 'node:test';
 
 const read = path => readFile(new URL('../'+path, import.meta.url), 'utf8');
 
-test('My page groups room, help and community posts with review badges', async () => {
+test('My page groups room and community posts with review badges', async () => {
   const app = await read('dist/app.js');
-  for (const id of ['my-rooms', 'my-help', 'my-reviews', 'my-saved']) {
+  for (const id of ['my-rooms', 'my-community', 'my-reviews', 'my-saved']) {
     assert.equal(app.includes(`href="#${id}"`), true, id);
   }
   assert.match(app, /\['room','looking'\]\.includes\(post\.post_details\?\.kind\)/);
-  assert.match(app, /\['request','offer'\]\.includes\(post\.post_details\?\.kind\)/);
   // Manage lists pass badges so room evidence status and availability show in My.
   assert.match(app, /postFeed\(items,\{manage:true,badges:true\}\)/);
   // Core My entries stay reachable.
@@ -47,7 +46,7 @@ test('My page shows reviews about me from the trust summary', async () => {
 test('new My page strings have Korean translations', async () => {
   const language = await read('dist/language.js');
   for (const english of [
-    'My room posts', 'My help posts', 'My community posts', 'Reviews about me',
+    'My room posts', 'My community posts', 'Reviews about me',
     'Close post', 'Reopen post', 'View help post',
   ]) {
     assert.equal(language.includes(`"${english}":`), true, english);

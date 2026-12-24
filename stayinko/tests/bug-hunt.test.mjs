@@ -13,7 +13,7 @@ test('bug hunt: login return path rejects backslash and control characters',asyn
 
 test('bug hunt: filter forms, compose deep link, alias query',async ()=>{
   const app = await read('dist/app.js');
-  assert.match(app,/data-room-filters\],\[data-help-filters\],\[data-community-filters\]/);
+  assert.match(app,/data-room-filters\]/);
   assert.match(app,/Object\.hasOwn\(postTypes,composeKind\)/);
   assert.match(app,/target\.searchParams\.set\(key,value\)/);
   assert.match(app,/name="roomPhotos"/);
@@ -31,7 +31,7 @@ test('bug hunt: service worker precaches modules and falls back to shell',async 
   for (const mod of ['/community-layout.js','/auth.js','/member-alerts.js','/operator-dashboard.js'])
     assert.ok(sw.includes(`'${mod}'`),mod);
   assert.match(sw,/cache\.match\(scoped\('\/'\)\)/);
-  assert.match(sw,/stayinko-v22/);
+  assert.match(sw,/stayinko-v23/);
 });
 
 test('bug hunt: migrations cover alert kinds, guards, blocks, restore',async ()=>{
