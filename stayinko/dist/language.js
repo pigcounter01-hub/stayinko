@@ -277,7 +277,7 @@ const korean = {
   "Delete your evidence document? This room post will become private and needs new evidence before it can be public again.":"증빙 문서를 삭제할까요? 이 방 글은 비공개가 되고, 다시 공개되려면 새 증빙이 필요합니다.",
   "Could not delete the evidence document. Please try again.":"증빙 문서를 삭제하지 못했습니다. 다시 시도해 주세요.",
   "Evidence needed: attach a new evidence document by editing this post so an operator can check it.":"증빙이 필요합니다. 글을 수정해 새 증빙 문서를 첨부하면 운영자가 확인할 수 있습니다.",
-  "Evidence checked":"증빙 확인 완료",
+  "Evidence checked":"계약서 확인",
   "Reconfirmation needed: this room post is hidden from the list and search until you confirm it is still available.":"재확인이 필요합니다. 아직 입주 가능하다고 확인하기 전까지 이 방 글은 목록과 검색에서 숨겨집니다.",
   "Still available — reconfirm":"아직 입주 가능 — 재확인",
   "Room confirmed until":"방 확인 유효 기한",
@@ -345,7 +345,7 @@ const korean = {
   "Help Offered":"도움 제공",
   "Beauty":"뷰티",
   "Q&A":"질문과 답변",
-  "Rooms available":"입주 가능한 방",
+  "Rooms available":"방 있어요",
   "Region":"지역",
   "Choose an option":"항목 선택",
   "Moving":"이사",
@@ -435,7 +435,7 @@ const korean = {
   'English–Korean translation is unavailable in this browser.':'이 브라우저에서 영어·한국어 번역을 이용할 수 없습니다.',
   'Translation could not finish. Try again.':'번역을 완료하지 못했습니다. 다시 시도해 주세요.',
   'No translated text was returned for this post.':'이 글의 번역 결과를 받지 못했습니다.',
-  'Home':'홈','Help':'도움','Housing':'숙소','Messages':'메시지','My':'마이','My Profile':'내 프로필',
+  'Home':'홈','Help':'도움','Housing':'숙소','Rooms':'방','Questions':'질문','Living info':'생활정보','List a room':'올리기','This feature is not available yet. Browse rooms and community posts instead.':'아직 사용할 수 없는 기능입니다. 방과 커뮤니티 글을 둘러보세요.','Write a post':'글쓰기','Boards':'게시판','Room boards':'방 게시판','Community boards':'커뮤니티 게시판','Comments':'댓글','BOARDS':'게시판','Rooms and community for people newly arriving in Korea.':'한국에 막 도착한 사람을 위한 방과 커뮤니티입니다.','Find a room in Seoul and ask the community.':'서울에서 방을 찾고 커뮤니티에 물어보세요.','No questions yet.':'아직 질문이 없습니다.','No living info yet.':'아직 생활정보가 없습니다.','Share what helped you settle in: transport, phones, banking, hospitals.':'교통, 휴대폰, 은행, 병원처럼 정착에 도움이 된 정보를 나눠 주세요.','StayInKo is just getting started. Post a room or ask a question.':'StayInKo는 이제 막 시작했습니다. 방을 올리거나 질문해 보세요.','Messages':'메시지','My':'마이','My Profile':'내 프로필',
   'Alerts':'알림','Write':'글쓰기','Notifications':'알림','Open menu':'메뉴 열기','unread':'안 읽음',
   'Skip to main content':'본문으로 건너뛰기',
   'Create an account':'회원가입','Choose a new password':'새 비밀번호 설정','Reset your password':'비밀번호 재설정',
@@ -754,7 +754,7 @@ const korean = {
   "Your reply could not be saved. Try again.":"댓글을 등록하지 못했습니다. 다시 시도해 주세요.",
   "Publishing is unavailable right now. Your draft is still here.":"지금은 게시물을 등록할 수 없습니다. 작성 중인 내용은 이 화면에 남아 있습니다.",
   "Log in to publish a shared post.":"게시물을 등록하려면 로그인하세요.",
-  "Search posts, rooms, help…":"게시물, 방, 도움 검색…",
+  "Search posts, rooms, help…":"방·질문·생활정보 검색",
   "Choose a post type":"게시물 종류 선택",
   "Room available":"방 내놓기",
   "Ask the community":"커뮤니티에 요청하기",
@@ -782,7 +782,7 @@ const korean = {
   "A simple post for other members. For verification and reservations,":"다른 회원에게 보여 주는 간단한 글입니다. 검수와 예약을 원하시면",
   "list your home as a host":"호스트로 숙소 등록하기",
   "This post is public and other members can answer. For a private booking with an operator,":"이 글은 공개되며 다른 회원이 답할 수 있습니다. 운영자에게 비공개로 맡기려면",
-  "Looking for a room":"방 구하기",
+  "Looking for a room":"방 구해요",
   "General post":"일상 글",
   "Request details":"요청 내용",
   "No housing posts yet — be the first to post a room or ask for one.":"아직 주거 게시물이 없습니다. 첫 방 소개나 방 구하기 글을 올려 보세요.",
@@ -1177,7 +1177,6 @@ export function applyManifestLanguage(language,root=document) {
 export function mountLanguageMenu(language,{showInHeader=false} = {}) {
   applyManifestLanguage(language);
   const menu = document.querySelector('#menu-panel');
-  if (!menu) return;
   const label = document.createElement('label');
   label.className = 'language-picker';
   label.textContent = language==='ko' ? '화면 언어' : 'Interface language';
@@ -1196,7 +1195,7 @@ export function mountLanguageMenu(language,{showInHeader=false} = {}) {
   };
   select.addEventListener('change',()=>changeLanguage(select.value));
   label.append(select);
-  menu.append(label);
+  if (menu) menu.append(label);
   const actions = showInHeader && document.querySelector('.header-actions');
   if (actions) {
     const toggle = document.createElement('button');

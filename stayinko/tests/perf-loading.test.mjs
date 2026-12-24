@@ -53,9 +53,9 @@ test('board enrichment signs only the cover image and skips other queries', asyn
 
 test('listings load only for categories that show them', async () => {
   const app = await read('dist/app.js');
-  assert.match(app, /!\['all','housing'\]\.includes\(normalizeCommunityCategory\(params\.get\('cat'\)\)\)\) return;/);
+  assert.match(app, /normalizeCommunityCategory\(params\.get\('cat'\)\) !== 'housing'\) return;/);
   // 카테고리를 전체·방으로 바꾸면 뒤늦게 불러온다.
-  assert.match(app, /const needListings = \['all','housing'\]\.includes\(category\) && !listingsLoaded;/);
+  assert.match(app, /const needListings = category === 'housing' && !listingsLoaded;/);
   assert.match(app, /needListings \? loadListings\(\)/);
 });
 
@@ -73,7 +73,7 @@ test('badges and alert preview wait for idle, panel open loads at once', async (
 test('static cache covers font and gif, headers cache assets and sdk', async () => {
   const sw = await read('dist/service-worker.js');
   const headers = await read('dist/_headers');
-  assert.match(sw, /CACHE_VERSION = 'stayinko-v22'/);
+  assert.match(sw, /CACHE_VERSION = 'stayinko-v23'/);
   assert.match(sw, /webp\|gif\|woff2\?\|ttf/);
   assert.match(headers, /\/assets\/\*\n {2}Cache-Control: public, max-age=86400/);
   assert.match(headers, /\/vendor\/supabase-2\.119\.2\.js\n {2}Cache-Control: public, max-age=31536000, immutable/);
@@ -82,10 +82,9 @@ test('static cache covers font and gif, headers cache assets and sdk', async () 
   assert.match(headers, /\/service-worker\.js\n {2}Cache-Control: no-cache/);
 });
 
-test('header and rail images decode off the critical path', async () => {
+test('header images decode off the critical path', async () => {
   for (const path of ['dist/index.html', 'dist/meetups/index.html']) {
     const html = await read(path);
     assert.match(html, /stayinko-wordmark\.jpg"[^>]*decoding="async"/, path);
-    assert.match(html, /generated-stay\.webp"[^>]*loading="lazy" decoding="async"/, path);
   }
 });

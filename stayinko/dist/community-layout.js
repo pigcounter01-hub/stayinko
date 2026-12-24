@@ -42,14 +42,29 @@ export const postTypes = {
 };
 
 export const communityCategories = {
-  all:'All',housing:'Housing','help-wanted':'Help Wanted','help-offered':'Help Offered',
-  travel:'Travel',food:'Food',language:'Language',beauty:'Beauty',qa:'Q&A',
+  all:'All',housing:'Rooms','help-wanted':'Questions','help-offered':'Questions',
+  travel:'Living info',food:'Living info',language:'Living info',beauty:'Living info',qa:'Living info',
+  question:'Questions',life:'Living info',
+};
+
+// 게시판 구조(2026-12-24 확정): 방 게시판과 커뮤니티 게시판 두 개만 있다.
+// 커뮤니티 탭은 질문/생활정보뿐이고, 도움 필요해요/도와줄게요 구분은 없앴다.
+// 옛 cat 주소는 새 게시판으로 모아 보낸다. 글 종류(kind)와 데이터는 그대로다.
+export const boardCategories = {
+  housing:['housing'],
+  question:['help-wanted','help-offered'],
+  life:['travel','food','language','beauty','qa'],
 };
 
 export function normalizeCommunityCategory(value) {
-  if (value === 'help') return 'help-wanted';
-  if (value === 'life') return 'qa';
-  return Object.hasOwn(communityCategories,value) ? value : 'all';
+  if (['housing','rooms','room'].includes(value)) return 'housing';
+  if (['question','questions','help','help-wanted','help-offered'].includes(value)) return 'question';
+  if (['life','living','travel','food','language','beauty','qa'].includes(value)) return 'life';
+  return 'housing';
+}
+
+export function boardGroups(category) {
+  return boardCategories[normalizeCommunityCategory(category)];
 }
 
 // 외부 연락처·선입금 유도 차단. 프런트 검사와 DB 트리거

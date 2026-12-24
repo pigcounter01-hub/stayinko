@@ -25,7 +25,7 @@ test('dead module entry points stay removed', async () => {
 
 test('legacy aliases redirect to the community board', async () => {
   const app = await read('dist/app.js');
-  for (const alias of ["'/help':'/community/?cat=help-wanted'", "'/housing':'/community/?cat=housing'", "'/write':'/community/?compose=1'", "'/search':'/community/'"]) {
+  for (const alias of ["'/help':'/community/?cat=question'", "'/housing':'/community/?cat=housing'", "'/write':'/community/?cat=question&compose=1'", "'/search':'/community/?cat=housing'"]) {
     assert.equal(app.includes(alias), true, alias);
   }
 });
