@@ -58,3 +58,12 @@ test('footer has small admin login link to existing operator login only',()=>{
   assert.match(lang,/'Admin login':'관리자 로그인'/);
   assert.match(lang,/footer-admin-login.*관리자 로그인.*Admin login/);
 });
+
+test('menu labels stay English and background is white, not ivory',()=>{
+  const lang=readFileSync(new URL('../dist/language.js',import.meta.url),'utf8');
+  for(const pair of ["'Home':'홈'","'Rooms':'방'","'Questions':'질문'","'Living info':'생활정보'","'My':'마이'",'"Community":"커뮤니티"','"Rooms available":"방 있어요"','"Looking for a room":"방 구해요"'])
+    assert.ok(!lang.includes(pair),pair);
+  const css=readFileSync(new URL('../dist/style.css',import.meta.url),'utf8');
+  assert.match(css,/--bg:#FFFFFF/);
+  assert.ok(!/fff7ed/i.test(css));
+});

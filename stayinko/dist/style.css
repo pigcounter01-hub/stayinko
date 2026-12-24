@@ -2,7 +2,7 @@
 @import url('https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/static/pretendard.min.css');
 @font-face{font-family:Manrope;src:url('assets/fonts/manrope.ttf') format('truetype');font-weight:200 800;font-style:normal;font-display:swap}
 /* Design tokens (2026-12-20): editorial theme from the main logo.
-   Brand orange #F97316 on ivory #FFF7ED, warm black text, one accent
+   Brand orange #F97316 on white #FFFFFF, warm black text, one accent
    color only. --primary is a darker orange so white button text keeps
    strong contrast; evidence/help marks are plain text, not pastel badges. */
 :root{
@@ -16,10 +16,10 @@
   --primary-pressed:#9A3412;
   --accent-sand:#FFEDD5;
   --sand:#FFEDD5;
-  --bg:#FFF7ED;
+  --bg:#FFFFFF;
   --surface:#FFFFFF;
   --surface-warm:#FFF1E0;
-  --paper:#FFF7ED;
+  --paper:#FFFFFF;
   --text:#1A1A1A;
   --ink:#1A1A1A;
   --text-muted:#5F5348;

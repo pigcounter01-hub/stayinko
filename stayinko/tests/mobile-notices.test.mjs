@@ -17,7 +17,7 @@ const contrast = (a,b) => {
 test('editorial orange theme tokens keep strong contrast', async () => {
   const css = await read('dist/style.css');
   const token = name => css.match(new RegExp(`--${name}:(#[0-9A-Fa-f]{6})`))[1];
-  assert.equal(token('paper').toLowerCase(), '#fff7ed');
+  assert.equal(token('paper').toLowerCase(), '#ffffff');
   assert.equal(token('accent').toLowerCase(), '#f97316');
   // Body text on ivory, white text on primary buttons, badge text on badge bg.
   assert.ok(contrast(token('text'), token('paper')) >= 7, 'body contrast');

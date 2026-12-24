@@ -54,7 +54,8 @@ test('variable labels translated through t() exist in the dictionary', async () 
   labels.push('Followers','Following','Report member','Report reply','Report message',
     'Recorded','Qualified','Operator replied','Visit or contract discussion');
   assert.ok(labels.length > 20);
-  for (const label of labels) assert.notEqual(t(label),label,label);
+  const englishMenus=new Set(['Rooms','Community','Rooms available','Looking for a room','Questions','Living info','Home','My']);
+  for (const label of labels) if(!englishMenus.has(label)) assert.notEqual(t(label),label,label);
 });
 
 test('friendly errors keep their specific korean guidance', () => {
