@@ -23,8 +23,8 @@ test('serif headings/tabs actually load: font <link> in head, serif-only fallbac
   for (const html of [home, community]) {
     assert.ok(html.includes('family=Noto+Serif+KR:wght@600;700;900'));
     assert.ok(html.includes('pretendard@v1.3.9'));
-    assert.ok(html.indexOf('family=Noto+Serif+KR') < html.indexOf('style.css?v=40'));
-    assert.ok(!html.includes('style.css?v=39'));
+    assert.ok(html.indexOf('family=Noto+Serif+KR') < html.indexOf('style.css?v=41'));
+    assert.ok(!html.includes('style.css?v=40'));
   }
-  assert.ok(sw.includes("stayinko-v40"));
+  assert.ok(sw.includes("stayinko-v41"));
 });
