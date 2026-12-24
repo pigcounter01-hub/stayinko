@@ -361,7 +361,7 @@ function postFeed(items, {manage = false, cards = false, badges = false, photoGr
         <button type="button" class="post-icon" data-post-action="save" data-id="${id}" aria-label="${t('Save post')}" title="${t('Save post')}" aria-pressed="${bookmarked}">${postIcon('save')}</button>
       </div>
       ${savedManage ? `<button class="button outline" type="button" data-post-action="save" data-id="${id}">${t('Remove from saved')}</button>` : ''}
-      ${!homeCard && canReport ? `<button class="button outline" type="button" data-report-kind="post" data-report-id="${id}">${t('Report post')}</button>` : ''}
+      ${!homeCard && canReport ? `<button class="button outline post-report" type="button" data-report-kind="post" data-report-id="${id}">${t('Report post')}</button>` : ''}
       ${badges && group==='housing' && params.get('post')===post.id ? `<p class="safety-notice">${t('Never send a deposit before seeing the room and signing a contract.')} ${t('Keep contact in in-app messages, and report or block anyone who asks for advance payment.')}</p>` : ''}
       ${badges && post.shared && ['request','offer'].includes(post.post_details?.kind) && params.get('post')===post.id ? `<div data-help-reviews="${id}"></div>` : ''}
       <p data-reaction-status role="status"></p>
@@ -681,7 +681,10 @@ function communityBoardRow(post) {
   const details = post.post_details || {};
   const place = [details.neighborhood,post.region,post.area].filter(Boolean)[0] || '';
   const money = value => Number.isFinite(value) ? '₩'+value.toLocaleString(language) : '';
-  const summary = post.subject?.trim() || [...(post.body || '').trim()].slice(0,100).join('') || t('Open post');
+  const bodyText = (post.body || '').trim();
+  const summary = post.subject?.trim() || bodyText.split(/\n+/)[0]?.slice(0,80) || t('Open post');
+  const excerpt = post.subject?.trim() ? bodyText
+    : bodyText.slice(summary.length).trim().replace(/^[-–—:·\s]+/,'');
   const date = post.createdAt && new Date(post.createdAt);
   const dateLabel = date && Number.isFinite(date.valueOf())
     ? new Intl.DateTimeFormat(language,{dateStyle:'medium'}).format(date) : '';
@@ -701,6 +704,7 @@ function communityBoardRow(post) {
       ${cover ? `<img src="${escape(cover.src)}" alt="" loading="lazy" referrerpolicy="no-referrer">` : ''}
       <div>
         <h2>${escape(summary)}</h2>
+        ${excerpt && excerpt !== summary ? `<p class="board-row-excerpt">${escape(excerpt)}</p>` : ''}
         <p class="board-row-meta">${escape(meta)}${group==='housing' && dateLabel ? ' · '+escape(dateLabel) : ''}</p>
         ${details.kind==='room' && post.review_status==='approved' ? `<p class="board-row-evidence">${escape(t('Evidence checked'))}</p>` : ''}
         ${details.kind==='room' && post.owned && post.review_status==='pending' ? `<p class="board-row-meta">${escape(t('Evidence review pending'))}</p>` : ''}
@@ -1345,8 +1349,8 @@ const loadHousing = async () => {
 };
 async function checkSignedIn() {
   // 홈 로그인 링크와 로그인 상태는 같은 세션 조회 하나로 함께 정한다.
-  const login = path === '/' ? document.querySelector('[data-home-login]') : null;
-  const signup = path === '/' ? document.querySelector('[data-home-signup]') : null;
+  const login = document.querySelector('[data-home-login]');
+  const signup = document.querySelector('[data-home-signup]');
   if (login && signup) {
     login.textContent = t('Log in');
     signup.textContent = t('Sign up');
@@ -1371,6 +1375,11 @@ async function checkSignedIn() {
 }
 await Promise.all([loadCommunity(),loadHousing(),checkSignedIn()]);
 render();
+if (params.get('post') || params.get('listing')) {
+  try { history.scrollRestoration = 'manual'; } catch {}
+  window.scrollTo({top:0,left:0,behavior:'instant'});
+  requestAnimationFrame(() => window.scrollTo({top:0,left:0,behavior:'instant'}));
+}
 const installPage = content.querySelector('[data-pwa-install]');
 if (installPage) import('./pwa-install.js').then(module=>module.mountPwaInstall(installPage)).catch(()=>{});
 const siteNotice = content.querySelector('[data-site-notice]');

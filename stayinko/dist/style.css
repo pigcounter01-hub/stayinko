@@ -726,7 +726,7 @@ a.operator-stat:hover,a.operator-stat:focus-visible{border-color:var(--primary)}
 
 .home-intro-panel{display:none}
 .home-page .header-actions{align-items:center;gap:.3rem}
-.home-page .home-auth-link{display:inline-flex;align-items:center;min-height:44px;white-space:nowrap;text-decoration:none;font-size:.76rem;font-weight:700;padding:.4rem .6rem;border:1px solid var(--line);border-radius:2rem}
+.home-auth-link{display:inline-flex;align-items:center;min-height:44px;white-space:nowrap;text-decoration:none;font-size:.76rem;font-weight:700;padding:.4rem .6rem;border:1px solid var(--line);border-radius:2rem}
 .home-page .home-signup{background:var(--primary);color:white;border-color:var(--primary)}
 .home-page .community-heading{justify-content:flex-start;margin-bottom:.4rem}
 .home-page .community-heading .heading{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
@@ -1070,7 +1070,7 @@ h1,h2,h3,.brand,.price,.record-price{font-family:var(--font-display);letter-spac
 .chip[aria-current],.chip[aria-pressed="true"]{background:var(--ink);color:#fff;border-color:var(--ink)}
 .home-page .post-filters .chip{border-radius:4px}
 .home-page .post-filters .chip[aria-current]{background:var(--ink);border-color:var(--ink);color:#fff}
-.home-page .home-auth-link{border-radius:4px}
+.home-auth-link{border-radius:4px}
 .home-intro-panel h1{font-size:clamp(2rem,3.5vw,3rem);line-height:1.2}
 .home-intro-panel nav a{border-radius:4px}
 .section .heading h2{font-size:clamp(1.35rem,3vw,1.8rem);border-top:2px solid var(--ink);padding-top:.8rem}
@@ -1142,7 +1142,7 @@ a.header-icon{text-decoration:none;position:relative}
  .header-actions,.home-page .header-actions{gap:0;flex:none}
  .header-icon{width:30px;height:44px}
  .home-language-toggle{font-size:.68rem;padding-inline:.35rem}
- .home-page .home-auth-link{font-size:.7rem;padding:.3rem .35rem}
+ .home-auth-link{font-size:.7rem;padding:.3rem .35rem}
 }
 
 .footer-admin-login{font-size:.78rem;opacity:.75}
@@ -1202,3 +1202,28 @@ details.accordion[open]>summary::after{content:"–"}
 /* Toast / snackbar */
 .toast{position:fixed;left:50%;bottom:calc(4.5rem + env(safe-area-inset-bottom));transform:translate(-50%,1rem);z-index:80;background:#1A1A1A;color:#fff;padding:.7rem 1.1rem;border-radius:999px;font-size:.9rem;font-weight:600;opacity:0;pointer-events:none;transition:opacity .25s ease,transform .25s ease;max-width:min(92vw,26rem);text-align:center}
 .toast.show{opacity:1;transform:translate(-50%,0)}
+
+
+/* Mobile fixes (2026-12-25): no horizontal scroll, bottom nav fully
+   visible, sticky header, title ellipsis, one-line report button. */
+html,body{overflow-x:clip;max-width:100%}
+header{position:sticky;top:0;z-index:20}
+.board-subrow{flex-wrap:wrap;row-gap:.25rem}
+.board-subtabs{min-width:0;flex:1 1 auto;overflow-x:auto;scrollbar-width:none}
+.board-subtabs::-webkit-scrollbar{display:none}
+.board-write{flex:none;margin-inline-start:auto;white-space:nowrap}
+.board-row>div,.board-row>a>div{min-width:0;flex:1}
+.board-row h2{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;text-overflow:ellipsis;overflow-wrap:anywhere}
+.board-row-excerpt{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;text-overflow:ellipsis;color:var(--muted);font-size:.9rem;line-height:1.45;margin-top:.2rem}
+.post-card h3{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;text-overflow:ellipsis}
+.post-report{white-space:nowrap;width:fit-content;max-width:100%;padding:.55rem 1rem}
+@media(max-width:1023px){
+ body{padding-bottom:calc(68px + env(safe-area-inset-bottom))}
+ .primary-nav{height:calc(68px + env(safe-area-inset-bottom));align-items:start}
+ .primary-nav :is(a,button){display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;min-height:0;height:56px;padding:.3rem .1rem;line-height:1.1}
+ .primary-nav svg{width:22px;height:22px;flex:none}
+}
+@media(max-width:480px){
+ .board-subtab{font-size:.92rem}
+ .board-write{padding:.5rem .8rem;font-size:.92rem}
+}

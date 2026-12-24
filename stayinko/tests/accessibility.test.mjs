@@ -12,7 +12,7 @@ test('interactive touch targets are at least 44px', async () => {
     /\.post-more summary\{[^}]*height:44px/,
     /\.post-more-menu a,\.post-more-menu button\{[^}]*min-height:44px/,
     /\.quiet-link\{[^}]*min-height:44px/,
-    /\.home-page \.home-auth-link\{[^}]*min-height:44px/,
+    /\.home-auth-link\{[^}]*min-height:44px/,
     /\.password-toggle\{[^}]*min-height:44px/,
     /\.post-translation button\{[^}]*min-height:44px/,
     /\[data-profile-interests\] label \{[^}]*min-height: 44px/,

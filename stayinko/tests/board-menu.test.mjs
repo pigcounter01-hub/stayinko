@@ -46,7 +46,7 @@ test('mobile header fits logo, language, auth links and icons in one line',()=>{
   assert.match(css,/\.header-logo,\.main-layout \.header-logo\{width:68px;flex:none\}/);
   assert.match(css,/\.header-icon\{width:30px;height:44px\}/);
   assert.match(css,/\.home-language-toggle\{font-size:\.68rem/);
-  assert.match(css,/\.home-page \.home-auth-link\{font-size:\.7rem/);
+  assert.match(css,/\.home-auth-link\{font-size:\.7rem/);
 });
 
 test('footer has small admin login link to existing operator login only',()=>{
