@@ -56,4 +56,5 @@ test('footer has small admin login link to existing operator login only',()=>{
   assert.ok(!html.split('<footer>')[0].includes('Admin login'));
   const lang=readFileSync(new URL('../dist/language.js',import.meta.url),'utf8');
   assert.match(lang,/'Admin login':'관리자 로그인'/);
+  assert.match(lang,/footer-admin-login.*관리자 로그인.*Admin login/);
 });
