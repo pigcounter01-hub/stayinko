@@ -1207,6 +1207,7 @@ export function mountLanguageMenu(language,{showInHeader=false} = {}) {
     toggle.addEventListener('click',()=>changeLanguage(toggle.lang));
     actions.prepend(toggle);
   }
+  for (const link of document.querySelectorAll('.footer-admin-login')) link.textContent = language==='ko' ? '관리자 로그인' : 'Admin login';
   if (language!=='ko') return;
   document.documentElement.lang = language;
   // 정적 셸(헤더·도시 레일·알림 패널·홈 소개·푸터)은 HTML 복사본마다 같으므로

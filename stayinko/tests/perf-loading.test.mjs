@@ -73,7 +73,7 @@ test('badges and alert preview wait for idle, panel open loads at once', async (
 test('static cache covers font and gif, headers cache assets and sdk', async () => {
   const sw = await read('dist/service-worker.js');
   const headers = await read('dist/_headers');
-  assert.match(sw, /CACHE_VERSION = 'stayinko-v24'/);
+  assert.match(sw, /CACHE_VERSION = 'stayinko-v25'/);
   assert.match(sw, /webp\|gif\|woff2\?\|ttf/);
   assert.match(headers, /\/assets\/\*\n {2}Cache-Control: public, max-age=86400/);
   assert.match(headers, /\/vendor\/supabase-2\.119\.2\.js\n {2}Cache-Control: public, max-age=31536000, immutable/);
