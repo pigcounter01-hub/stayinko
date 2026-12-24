@@ -67,3 +67,9 @@ test('menu labels stay English and background is white, not ivory',()=>{
   assert.match(css,/--bg:#FFFFFF/);
   assert.ok(!/fff7ed/i.test(css));
 });
+
+test('desktop board menu stays inside the 560px main column',()=>{
+  const css=readFileSync(new URL('../dist/style.css',import.meta.url),'utf8');
+  assert.match(css,/\.main-layout>header>\.top\{flex-wrap:wrap/);
+  assert.match(css,/\.main-layout \.top-nav\{order:3;flex:1 1 100%\}/);
+});

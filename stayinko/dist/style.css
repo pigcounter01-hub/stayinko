@@ -1134,3 +1134,11 @@ a.header-icon{text-decoration:none;position:relative}
 }
 
 .footer-admin-login{font-size:.78rem;opacity:.75}
+
+/* Desktop main column is 560px: logo + auth + icons + Rooms/Community
+   cannot share one line, so the board menu takes its own row inside
+   the column instead of overflowing past its right edge. */
+@media(min-width:700px){
+ .main-layout>header>.top{flex-wrap:wrap;height:auto;min-height:var(--header-height);row-gap:0}
+ .main-layout .top-nav{order:3;flex:1 1 100%}
+}
