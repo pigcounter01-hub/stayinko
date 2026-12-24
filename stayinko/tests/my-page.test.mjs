@@ -71,3 +71,13 @@ test('Community list is a feed, rooms keep board rows', async () => {
   const css = await read('dist/style.css');
   assert.match(css, /\.community-feed \.post-card\{border:0;border-bottom/);
 });
+
+test('My page hides Log in / Create account when signed in', async () => {
+  const app = await read('dist/app.js');
+  const auth = await read('dist/auth.js');
+  const css = await read('dist/style.css');
+  assert.match(app, /class="buttons my-auth-buttons" hidden/);
+  assert.match(auth, /authButtons\.remove\(\)/);
+  assert.match(auth, /authButtons\.hidden = false/);
+  assert.match(css, /\.my-auth-buttons\[hidden\]\{display:none\}/);
+});

@@ -954,6 +954,7 @@ a.operator-stat:hover,a.operator-stat:focus-visible{border-color:var(--primary)}
 .my-logout p{color:var(--text-muted);font-size:.85rem;margin:0 0 .4rem;overflow-wrap:anywhere}
 .my-logout-row{border-top:1px solid var(--border)}
 .my-auth-buttons{margin-top:1.2rem}
+.my-auth-buttons[hidden]{display:none}
 
 /* Operator login: standalone card, separated from the public layout. */
 .operator-login{max-width:26rem;margin:clamp(2rem,8vh,5rem) auto;padding-inline:1rem}

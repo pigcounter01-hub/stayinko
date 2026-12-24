@@ -1168,7 +1168,7 @@ function myPage() {
       <h3>${t('Account deletion')}</h3>
       <button type="button" class="button outline" disabled>${t('Request account deletion')}</button>
       <output aria-live="polite"></output>
-    </section><div class="buttons my-auth-buttons">${link('/login',t('Log in'),'outline')}${link('/signup',t('Create account'),'outline')}</div>`) +
+    </section><div class="buttons my-auth-buttons" hidden>${link('/login',t('Log in'),'outline')}${link('/signup',t('Create account'),'outline')}</div>`) +
     section(`<div id="my-records">`
       + myGroup('my-rooms','My room posts',roomPosts,myEmpty.rooms)
       + myGroup('my-community','My community posts',communityPosts,myEmpty.community)
