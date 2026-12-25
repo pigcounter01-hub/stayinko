@@ -40,7 +40,19 @@ export async function loadSharedPosts(view,postId = null,keyword = '',category =
   if (view === 'mine') query = query.eq('author_id',remote.user.id);
   if (postId !== null) query = query.eq('id',postId);
   else if (!['mine','saved'].includes(view) && !keyword && !category) query = query.or('post_details->>status.is.null,post_details->>status.neq.taken');
-  let {data,error} = await query.abortSignal(AbortSignal.timeout(5500));
+  let data,error;
+  try { ({data,error} = await query.abortSignal(AbortSignal.timeout(9000))); }
+  catch (queryError) { error = queryError; }
+  if (error && direct && !keyword && !category) {
+    // 보드 컬럼·상태 필터가 운영 DB와 어긋나거나 일시 오류면 가장 단순한
+    // 조회로 한 번 더 시도해 홈이 오류 화면으로 끝나지 않게 한다.
+    let retry = remote.client.from('community_posts').select('*')
+      .order('created_at',{ascending:false}).range(offset,offset+limit-1);
+    if (view === 'mine') retry = retry.eq('author_id',remote.user.id);
+    if (postId !== null) retry = retry.eq('id',postId);
+    try { ({data,error} = await retry.abortSignal(AbortSignal.timeout(9000))); }
+    catch (retryError) { error = retryError; }
+  }
   if (error && offset === 0 && (keyword || category || !direct)) {
     // 더보기 마이그레이션 적용 전이면 옛 서명으로 한 번 더 시도한다.
     const legacy = keyword || category
@@ -117,6 +129,22 @@ export async function enrichSharedPosts(remote,rows,view,board = false) {
       const byPost = new Map((reactions.data || []).map(item=>[item.post_id,item]));
       for (const row of rows) Object.assign(row,byPost.get(row.id));
     }
+    // 사진 기획의 글 머리(종류 · 작성자)와 댓글 수를 홈에서도 보여준다.
+    const authors = [...new Set(rows.map(row=>row.author_id).filter(Boolean))];
+    const [profiles,replies] = await Promise.allSettled([
+      authors.length ? remote.client.from('member_profiles').select('member_id,nickname,city')
+        .in('member_id',authors).abortSignal(AbortSignal.timeout(3000)) : null,
+      remote.client.from('community_replies').select('post_id')
+        .in('post_id',rows.map(row=>row.id)).abortSignal(AbortSignal.timeout(3000)),
+    ]);
+    const pick = result => result.status==='fulfilled' && !result.value?.error ? result.value?.data || [] : [];
+    const profilesById = new Map(pick(profiles).map(profile=>[profile.member_id,profile]));
+    const replyCounts = new Map();
+    for (const reply of pick(replies)) replyCounts.set(reply.post_id,(replyCounts.get(reply.post_id) || 0) + 1);
+    for (const row of rows) {
+      row.publicProfile = profilesById.get(row.author_id);
+      row.replyCount = replyCounts.get(row.id) || 0;
+    }
     if (!remote.user) return;
     const covers = rows.map(row=>row.media.find(file=>file.type?.startsWith('image/') || file.type?.startsWith('video/'))).filter(Boolean);
     const paths = [...new Set(covers.map(file=>file.path))];
@@ -143,7 +171,7 @@ export async function enrichSharedPosts(remote,rows,view,board = false) {
       ? remote.client.rpc('my_community_photo_reviews',{p_posts:rows.filter(row=>row.owned).map(row=>row.id)})
         .abortSignal(AbortSignal.timeout(3000))
       : null,
-    authors.length && globalThis.location?.pathname.replace(/\/$/,'') === '/community'
+    authors.length
       ? remote.client.from('member_profiles').select('member_id,nickname,city').in('member_id',authors)
         .abortSignal(AbortSignal.timeout(3000))
       : null,

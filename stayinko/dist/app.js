@@ -69,7 +69,7 @@ if (!path.startsWith('/operator') && !['/login','/signup'].includes(path)) {
     plus.dataset.createPlus = '';
     plus.setAttribute('aria-label', t('Create a post'));
     plus.setAttribute('aria-haspopup', 'dialog');
-    plus.innerHTML = '<svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"></path></svg>';
+    plus.innerHTML = '<svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"></path></svg><span class="create-plus-label">' + t('Write') + '</span>';
     const messagesItem = nav.querySelector('[data-nav="messages"]');
     nav.insertBefore(plus, messagesItem);
     const sheet = document.createElement('dialog');
@@ -317,12 +317,12 @@ function postFeed(items, {manage = false, cards = false, badges = false, photoGr
     const sample = samplePosts.some(item => item.id === post.id);
     const bookmarked = post.shared ? Boolean(post.bookmarked) : saved.includes(post.id);
     const comments = post.comments || [];
-    const replyCount = comments.reduce((count, comment) => count + 1 + (comment.replies?.length || 0), 0);
+    const replyCount = Number(post.replyCount) || comments.reduce((count, comment) => count + 1 + (comment.replies?.length || 0), 0);
     const date = post.createdAt ? new Date(post.createdAt) : null;
     const author = sample ? post.sampleAuthor || 'StayInKo'
-      : path === '/community' && post.publicProfile?.nickname ? post.publicProfile.nickname
+      : post.publicProfile?.nickname ? post.publicProfile.nickname
       : post.shared && !post.owned ? t('Community member') : t('You');
-    const authorCity = sample ? post.sampleCity : path === '/community' ? post.publicProfile?.city : '';
+    const authorCity = sample ? post.sampleCity : post.publicProfile?.city || '';
     const visibleMedia = post.shared ? post.media.filter(file=>file.src) : post.media;
     const photoCard = photoGrid && visibleMedia?.some(file=>file.type.startsWith('image/') || file.type.startsWith('video/'));
     const cover = photoCard ? visibleMedia.find(file=>file.type.startsWith('image/') || file.type.startsWith('video/')) : null;
@@ -719,9 +719,11 @@ function communityListingCard(item) {
 }
 
 function communityBoardRow(post) {
-  const [group] = communityPostKind(post);
+  // 사진 기획의 피드형 카드: 종류 · 작성자, 사진, 글, 장소, 좋아요·댓글·공유.
+  const [group,badge] = communityPostKind(post);
   const details = post.post_details || {};
-  const place = [details.neighborhood,post.region,post.area].filter(Boolean)[0] || '';
+  const place = group==='memory' ? post.region
+    : [details.neighborhood,post.region].filter(Boolean)[0] || '';
   const money = value => Number.isFinite(value) ? '₩'+value.toLocaleString(language) : '';
   const bodyText = (post.body || '').trim();
   const summary = post.subject?.trim() || bodyText.split(/\n+/)[0]?.slice(0,80) || t('Open post');
@@ -732,31 +734,32 @@ function communityBoardRow(post) {
     ? new Intl.DateTimeFormat(language,{dateStyle:'medium'}).format(date) : '';
   const cover = post.media?.find(file=>(file.type?.startsWith('image/') || file.type?.startsWith('video/')) && file.src);
   const nickname = post.publicProfile?.nickname || (post.owned ? t('You') : t('Community member'));
-  const comments = post.comments || [];
-  const replyCount = comments.reduce((count,comment)=>count + 1 + (comment.replies?.length || 0),0);
-  const roomMeta = [place,
+  const replyCount = Number(post.replyCount) || (post.comments || [])
+    .reduce((count,comment)=>count + 1 + (comment.replies?.length || 0),0);
+  const roomMeta = [
     details.deposit !== undefined ? t('Deposit')+' '+money(details.deposit) : '',
     details.rent ? t('Monthly rent (KRW)')+' '+money(details.rent) : '',
     details.budget ? t('Budget')+' '+money(details.budget) : '',
     details.available || details.moveIn || ''].filter(Boolean).join(' · ');
-  const [,badge] = communityPostKind(post);
-  const meta = ['room','looking'].includes(group) ? roomMeta
-    : [t(badge),group==='memory' ? post.region : '',group==='memory' && post.area ? t(post.area) : '',
-      nickname,dateLabel,replyCount ? t('Comments')+' '+replyCount : '',
-      Number(post.likes) ? t('Likes')+' '+Number(post.likes) : ''].filter(Boolean).join(' · ');
+  const tag = group==='memory' && post.area ? t(post.area) : '';
+  const url = escape(communityPostUrl(post));
+  const id = escape(post.id);
   return `<article class="board-row">
-    <a href="${escape(communityPostUrl(post))}">
-      ${cover ? (cover.type.startsWith('video/')
-        ? `<video src="${escape(cover.src)}" muted playsinline preload="metadata" aria-label="${t('Post video')}"></video>`
-        : `<img src="${escape(cover.src)}" alt="" loading="lazy" referrerpolicy="no-referrer">`) : ''}
-      <div>
-        <h2>${escape(summary)}</h2>
-        ${excerpt && excerpt !== summary ? `<p class="board-row-excerpt">${escape(excerpt)}</p>` : ''}
-        <p class="board-row-meta">${escape(meta)}${['room','looking'].includes(group) && dateLabel ? ' · '+escape(dateLabel) : ''}</p>
-        ${details.kind==='room' && post.review_status==='approved' ? `<p class="board-row-evidence">${escape(t('Evidence checked'))}</p>` : ''}
-        ${details.kind==='room' && post.owned && post.review_status==='pending' ? `<p class="board-row-meta">${escape(t('Evidence review pending'))}</p>` : ''}
-      </div>
-    </a>
+    <p class="board-row-head"><strong>${escape(t(badge))} · ${escape(nickname)}</strong>${dateLabel ? `<time>${escape(dateLabel)}</time>` : ''}</p>
+    ${cover ? `<a class="board-row-cover" href="${url}" aria-label="${escape(summary)}">${cover.type.startsWith('video/')
+      ? `<video src="${escape(cover.src)}" muted playsinline preload="metadata" aria-label="${t('Post video')}"></video>`
+      : `<img src="${escape(cover.src)}" alt="" loading="lazy" referrerpolicy="no-referrer">`}</a>` : ''}
+    <h2><a href="${url}">${escape(summary)}</a></h2>
+    ${excerpt && excerpt !== summary ? `<p class="board-row-excerpt">${escape(excerpt)}</p>` : ''}
+    ${place || tag ? `<p class="board-row-place">${escape([place,tag].filter(Boolean).join(' · '))}</p>` : ''}
+    ${roomMeta ? `<p class="board-row-meta">${escape(roomMeta)}</p>` : ''}
+    ${details.kind==='room' && post.review_status==='approved' ? `<p class="board-row-evidence">${escape(t('Evidence checked'))}</p>` : ''}
+    ${details.kind==='room' && post.owned && post.review_status==='pending' ? `<p class="board-row-meta">${escape(t('Evidence review pending'))}</p>` : ''}
+    <div class="post-actions board-row-actions">
+      <button type="button" class="post-icon" data-post-action="like" data-id="${id}" aria-label="${t('Like post')}" title="${t('Like post')}" aria-pressed="${Boolean(post.liked)}">${postIcon('like')}<span data-like-count>${Number(post.likes) || 0}</span></button>
+      <a class="post-icon" href="${url}" aria-label="${t('Replies')}" title="${t('Replies')}">${postIcon('reply')}<span>${replyCount}</span></a>
+      <button type="button" class="post-icon" data-post-action="share" data-id="${id}" aria-label="${t('Share post')}" title="${t('Share post')}"><svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><path d="M12 15V3m-4 4 4-4 4 4M5 12v8h14v-8"/></svg><span>${t('Share')}</span></button>
+    </div>
   </article>`;
 }
 
