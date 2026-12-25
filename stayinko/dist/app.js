@@ -2417,12 +2417,26 @@ if (['/alerts','/messages','/direct-messages','/my','/profile'].includes(path)) 
     clearTimeout(toast._timer);
     toast._timer = setTimeout(() => toast.classList.remove('show'), 2600);
   };
-  if (matchMedia('(prefers-reduced-motion: reduce)').matches || !('IntersectionObserver' in window)) return;
+  const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)').matches || !('IntersectionObserver' in window);
   const seen = new WeakSet();
-  const io = new IntersectionObserver(entries => {
+  const io = reducedMotion ? null : new IntersectionObserver(entries => {
     for (const entry of entries) if (entry.isIntersecting) { entry.target.classList.add('revealed'); io.unobserve(entry.target); }
   }, { rootMargin: '0px 0px -6% 0px' });
+  // Tooltip: move title to data-tooltip on icon buttons (aria-label
+  // already names them) so only the styled tooltip shows.
+  const tagTooltips = () => document.querySelectorAll('.post-icon[title],.header-icon[title],.post-more summary[title]').forEach(el => {
+    el.dataset.tooltip = el.title; el.removeAttribute('title');
+  });
+  // Dropdown: one post-more menu at a time; outside tap / Escape closes.
+  document.addEventListener('click', event => {
+    document.querySelectorAll('.post-more[open]').forEach(menu => { if (!menu.contains(event.target)) menu.removeAttribute('open'); });
+  });
+  document.addEventListener('keydown', event => {
+    if (event.key === 'Escape') document.querySelectorAll('.post-more[open]').forEach(menu => menu.removeAttribute('open'));
+  });
   const tag = () => {
+    tagTooltips();
+    if (!io) return;
     document.querySelectorAll('main .section, main .post-card, main .community-listing, main .empty').forEach((el, i) => {
       if (seen.has(el)) return; seen.add(el);
       el.classList.add('reveal'); el.style.setProperty('--reveal-i', String(i % 6)); io.observe(el);

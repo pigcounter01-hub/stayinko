@@ -11,3 +11,8 @@ test('fitting UI patterns are present', () => {
 test('no glassmorphism or parallax', () => {
   assert.ok(!css.includes('backdrop-filter'));
 });
+test('tooltip, drawer and dropdown patterns are present', () => {
+  for (const token of ['[data-tooltip]::after', 'dropdown-in', 'scroll-snap-type:x proximity', 'dialog.post-editor::before']) assert.ok(css.includes(token), token);
+  assert.ok(js.includes('tagTooltips'));
+  assert.ok(js.includes(".post-more[open]"));
+});
