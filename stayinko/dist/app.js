@@ -88,10 +88,10 @@ if (!path.startsWith('/operator') && !['/login','/signup'].includes(path)) {
       ['/community/?cat=memory&compose=memory', 'Share a memory'],
       ['/community/?cat=language&compose=language', 'Language exchange'],
       ['/community/?cat=looking&compose=looking', 'Looking for a room'],
-      ['/community/?cat=room&compose=room', 'Rooms available'],
+      ['/community/?cat=room&compose=room', 'Offering a room'],
       ['/community/?cat=offer&compose=offer', 'Help offered'],
       ['/community/?cat=needhelp&compose=request', 'Need help'],
-      ['/community/?cat=food&compose=food', 'Food'],
+      ['/community/?cat=food&compose=food', 'Restaurants'],
       ['/community/?cat=sharing&compose=sharing', 'Sharing'],
       ['/community/?cat=free&compose=general', 'Free talk'],
     ];
@@ -562,7 +562,7 @@ function postComposer(board, category) {
   </dialog>`;
 }
 
-// 상단 메뉴: 전체·추억·방 내놓아요·방 구해요·도움·자유 (홈과 게시판 공통).
+// 커뮤니티 탭: 전체·언어교환·방구하기·방내놓기·헬프·니드헬프·맛집·나눔·자유.
 function boardTabsNav(current,base = '/community/') {
   return `<nav class="board-tabs" aria-label="${t('Boards')}">`
     + boardTabs.map(([cat,label]) =>
@@ -573,7 +573,7 @@ function boardTabsNav(current,base = '/community/') {
 function communityPage() {
   const category = boardCategory();
   const writeLabel = {memory:'Share a memory',room:'List a room',looking:'Post a room request',
-    needhelp:'Need help',offer:'Help offered',language:'Language exchange',food:'Food',
+    needhelp:'Need help',offer:'Help offered',language:'Language exchange',food:'Restaurants',
     sharing:'Sharing',free:'Write free talk'}[category] || 'Write a post';
   return section(`<div class="community-layout community-timeline community-stream board-page" lang="${language}">
     ${boardTabsNav(category)}
@@ -612,8 +612,8 @@ function communityPage() {
 
 function communityTypeOptions() {
   const choices = [['memory','Share a memory'],['language','Language exchange'],
-    ['looking','Looking for a room'],['room','Rooms available'],['offer','Help offered'],
-    ['request','Need help'],['food','Food'],['sharing','Sharing'],['general','Free talk']];
+    ['looking','Looking for a room'],['room','Offering a room'],['offer','Help offered'],
+    ['request','Need help'],['food','Restaurants'],['sharing','Sharing'],['general','Free talk']];
   return choices.map(([kind,label])=>`<button type="button" class="button outline" data-post-type="${kind}">${t(label)}</button>`).join('');
 }
 
@@ -804,7 +804,7 @@ function communityEmptyState(category, term, roomFilters = null) {
     language:['No language exchange yet.','Find a partner to practice Korean or your language together.',
       '/community/?cat=language&compose=language','Language exchange'],
     food:['No food posts yet.','Share restaurants and food you loved in Korea.',
-      '/community/?cat=food&compose=food','Food'],
+      '/community/?cat=food&compose=food','Restaurants'],
     sharing:['Nothing shared yet.','Give away or share things you no longer need.',
       '/community/?cat=sharing&compose=sharing','Sharing'],
     free:['No free talk yet.','Share interests, meetup ideas, and everyday stories.',

@@ -43,13 +43,13 @@ export const memoryTags = [
 
 export const postTypes = {
   memory: {label:'Share a memory', badge:'Memory', group:'memory', category:'General', topic:MEMORY_TOPIC},
-  room: {label:'Room available', badge:'Rooms available', group:'room', category:'Places to stay', topic:'Offering a room'},
+  room: {label:'Offering a room', badge:'Offering a room', group:'room', category:'Places to stay', topic:'Offering a room'},
   looking: {label:'Looking for a room', badge:'Looking for a room', group:'looking', category:'Places to stay', topic:'Looking for a room'},
   request: {label:'Need help', badge:'Need help', group:'needhelp', category:'Questions & help', topic:'Daily life'},
   question: {label:'Need help', badge:'Need help', group:'needhelp', category:'Questions & help', topic:'Other'},
   offer: {label:'Help offered', badge:'Help offered', group:'offer', category:'Questions & help', topic:''},
   travel: {label:'Travel', badge:'Free talk', group:'free', category:'Destinations', topic:''},
-  food: {label:'Food', badge:'Food', group:'food', category:'Food', topic:''},
+  food: {label:'Restaurants', badge:'Restaurants', group:'food', category:'Food', topic:''},
   language: {label:'Language exchange', badge:'Language exchange', group:'language', category:'General', topic:''},
   sharing: {label:'Sharing', badge:'Sharing', group:'sharing', category:'General', topic:SHARING_TOPIC},
   beauty: {label:'Beauty', badge:'Free talk', group:'free', category:'General', topic:''},
@@ -59,15 +59,15 @@ export const postTypes = {
 // 커뮤니티 카테고리 탭. 메모리는 하단 메뉴로 따로 간다.
 export const boardTabs = [
   ['all','All'],['language','Language exchange'],['looking','Looking for a room'],
-  ['room','Rooms available'],['offer','Help offered'],['needhelp','Need help'],
-  ['food','Food'],['sharing','Sharing'],['free','Free talk'],
+  ['room','Offering a room'],['offer','Help offered'],['needhelp','Need help'],
+  ['food','Restaurants'],['sharing','Sharing'],['free','Free talk'],
 ];
 
 export const communityCategories = {
-  all:'All',memory:'Memories',room:'Rooms available',looking:'Looking for a room',
+  all:'All',memory:'Memory',room:'Offering a room',looking:'Looking for a room',
   needhelp:'Need help',offer:'Help offered',language:'Language exchange',
-  food:'Food',sharing:'Sharing',free:'Free talk',
-  housing:'Rooms available','help-wanted':'Need help','help-offered':'Help offered',
+  food:'Restaurants',sharing:'Sharing',free:'Free talk',
+  housing:'Offering a room','help-wanted':'Need help','help-offered':'Help offered',
   travel:'Free talk',beauty:'Free talk',qa:'Free talk',
   question:'Need help',life:'Free talk',
 };
@@ -203,7 +203,7 @@ export function blockedContentMessage(kind) {
 export function communityPostKind(post) {
   const board = postBoard(post);
   const type = post.post_details?.kind;
-  const badge = board === 'memory' ? 'Memories'
+  const badge = board === 'memory' ? 'Memory'
     : Object.hasOwn(postTypes,type) ? postTypes[type].badge || postTypes[type].label
     : communityCategories[board];
   return [board,badge];

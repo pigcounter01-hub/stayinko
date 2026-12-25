@@ -35,7 +35,7 @@ test('shell bottom Home/Search/Messages/My only (plus inserted by app)',()=>{
 
 test('board page has six top tabs and in-list write button',()=>{
   const app=readFileSync(new URL('../dist/app.js',import.meta.url),'utf8');
-  assert.match(app,/Rooms available/);
+  assert.match(app,/Offering a room/);
   assert.match(app,/Looking for a room/);
   assert.match(app,/board-write/);
   assert.ok(!app.includes('data-help-view'));
@@ -63,7 +63,7 @@ test('footer has small admin login link to existing operator login only',()=>{
 
 test('menus English by default, Korean in Korean mode; background white',()=>{
   const lang=readFileSync(new URL('../dist/language.js',import.meta.url),'utf8');
-  for(const pair of ["'Home':'홈'",'"All":"전체"',"'Memories':'추억'","'Free talk':'자유'",'"Search":"검색"','"Rooms available":"방 내놓아요"','"Looking for a room":"방 구해요"'])
+  for(const pair of ["'Home':'홈'",'"All":"전체"',"'Memories':'메모리'","'Free talk':'자유'",'"Search":"검색"','"Rooms available":"방내놓기"','"Looking for a room":"방구하기"'])
     assert.ok(lang.includes(pair),pair);
   const css=readFileSync(new URL('../dist/style.css',import.meta.url),'utf8');
   assert.match(css,/--bg:#FFFFFF/);

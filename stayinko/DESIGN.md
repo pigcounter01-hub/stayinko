@@ -89,7 +89,7 @@ generic AI templates and fight the plain board look.
 
 ## Layout (confirmed 2026-12-25, do not change without the owner)
 
-- One integrated board. Top menu: **All · Memories · Rooms available ·
+- One integrated board. Top menu: **All · Memory · Offering a room ·
   Looking for a room · Help · Free talk**. Home headline: "Live in
   Korea. Share your memories."
 - Bottom menu (mobile): **Home · Search · + · Messages · My**.

@@ -27,8 +27,8 @@ test('center + button in bottom nav opens category sheet', () => {
 
 test('category labels exist in Korean', () => {
   for (const pair of [
-    '"Share a memory":"추억 올리기"',
-    '"Post a room request":"방 구해요 올리기"',
+    '"Share a memory":"메모리 올리기"',
+    '"Post a room request":"방구하기"',
     '"Write free talk":"자유 글쓰기"',
   ]) assert.ok(lang.includes(pair), pair);
 });
@@ -39,5 +39,5 @@ test('plus button layout: 5-column mobile nav, desktop bottom-center only', () =
   assert.ok(/@media\(min-width:900px\)\{\s*\.primary-nav\{display:block!important;position:fixed;left:50%/.test(css));
   assert.ok(css.includes('.primary-nav>a{display:none}'));
   assert.ok(home.includes('style.css?v=52') && home.includes('app.js?v=42'));
-  assert.ok(sw.includes('stayinko-v52'));
+  assert.ok(sw.includes('stayinko-v53'));
 });
