@@ -25,7 +25,7 @@ export async function mountOperator(container) {
 
   const selectedQueue = new URLSearchParams(location.search).get('queue');
   const housing = selectedQueue === 'housing';
-  const dashboard = !['help','housing','deletions','reports','reviews','room-reviews','photos','notice'].includes(selectedQueue);
+  const dashboard = !['help','housing','deletions','reports','reviews','room-reviews','photos','notice','support'].includes(selectedQueue);
   const deletions = selectedQueue === 'deletions';
   const reports = selectedQueue === 'reports';
   const reviews = selectedQueue === 'reviews';
@@ -48,6 +48,7 @@ export async function mountOperator(container) {
     ['주거 문의','/operator/?queue=housing',housing,'▤'],
     ['탈퇴 요청','/operator/?queue=deletions',deletions,'↳'],
     ['공지 배너','/operator/?queue=notice',selectedQueue==='notice','✎'],
+    ['문의·오류 신고','/operator/?queue=support',selectedQueue==='support','✉'],
   ];
   for (const [label,href,active,symbol] of menu) {
     const tab = document.createElement('a');
@@ -175,6 +176,45 @@ export async function mountOperator(container) {
       });
       item.append(' ',complete);
       list.append(item);
+    }
+    results.append(list);
+    return;
+  }
+  if (selectedQueue === 'support') {
+    controls.remove();
+    const {data,error} = await client.rpc('operator_support_requests');
+    if (error) {
+      status.textContent = error.code === '42501' ? '관리자 권한이 필요합니다.' : '문의를 불러오지 못했습니다.';
+      return;
+    }
+    status.textContent = data.length ? '문의·오류 신고' : '문의·오류 신고가 없습니다.';
+    const list = document.createElement('div');
+    for (const row of data) {
+      const article = document.createElement('article');
+      article.className = 'card';
+      const heading = document.createElement('h2');
+      heading.textContent = (row.kind === 'error' ? '오류 신고' : '1:1 문의')+' · '+states[row.status];
+      const body = document.createElement('p');
+      body.textContent = row.message;
+      const meta = document.createElement('p');
+      meta.textContent = row.contact+' · '+new Date(row.created_at).toLocaleString('ko-KR',{timeZone:'Asia/Seoul'});
+      article.append(heading,body,meta);
+      if (row.status !== 'completed') {
+        const advance = createButton(row.status === 'requested' ? '접수 처리' : '완료 처리');
+        advance.addEventListener('click', async () => {
+          advance.disabled = true;
+          try {
+            const {data:done,error:advanceError} = await client.rpc('advance_support_request',{p_id:row.id,p_expected:row.status});
+            if (advanceError) throw advanceError;
+            if (done) article.remove(); else status.textContent = '다른 화면에서 이미 상태를 변경했습니다.';
+          } catch {
+            status.textContent = '상태 변경을 확인하지 못했습니다.';
+            advance.disabled = false;
+          }
+        });
+        article.append(advance);
+      }
+      list.append(article);
     }
     results.append(list);
     return;

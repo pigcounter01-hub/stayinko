@@ -1476,3 +1476,9 @@ dialog.post-editor::backdrop{transition:opacity .2s ease}
 .header-account-panel .header-account-primary{background:var(--primary);color:#fff;font-weight:700;justify-content:center}
 .header-account-panel .header-account-primary:hover{background:var(--primary);color:#fff}
 .header-account-language{display:flex;align-items:center;min-height:44px;width:100%;margin-top:.4rem;padding:.55rem .75rem;border:0;border-top:1px solid var(--line);border-radius:0;background:transparent;color:var(--ink);font:inherit;text-align:left;cursor:pointer}
+
+.settings-toggle{display:flex;align-items:center;gap:.7rem;padding:.8rem .1rem;border-bottom:1px solid var(--border);font-weight:600;cursor:pointer}
+.settings-toggle input{width:1.15rem;height:1.15rem;accent-color:var(--brand,#f97316)}
+.settings-faq{border-bottom:1px solid var(--border);padding:.4rem .1rem}
+.settings-faq summary{padding:.55rem 0;font-weight:600;cursor:pointer}
+.settings-faq .form{margin:.4rem 0 .8rem}
