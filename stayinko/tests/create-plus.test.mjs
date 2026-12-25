@@ -9,13 +9,14 @@ const sw = readFileSync(new URL('../dist/service-worker.js', import.meta.url), '
 
 test('center + button in bottom nav opens category sheet', () => {
   assert.ok(app.includes("plus.className = 'create-plus'"));
-  // Inserted before Community so it sits in the middle: Home/Rooms/+/Community/My
-  assert.ok(app.includes(`nav.insertBefore(plus, communityItem)`));
+  // Inserted before Messages so it sits in the middle: Home/Search/+/Messages/My
+  assert.ok(app.includes(`nav.insertBefore(plus, messagesItem)`));
   for (const href of [
-    '/community/?cat=housing&compose=room',
-    '/community/?cat=housing&housingView=looking&compose=looking',
-    '/community/?cat=question&compose=request',
-    '/community/?cat=life&compose=general',
+    '/community/?cat=memory&compose=memory',
+    '/community/?cat=room&compose=room',
+    '/community/?cat=looking&compose=looking',
+    '/community/?cat=help&compose=request',
+    '/community/?cat=free&compose=general',
   ]) assert.ok(app.includes(href), href);
   // Signed-out users are sent to login before the sheet opens.
   assert.ok(app.includes('if (await requireCommunityAccount()) openDialog(sheet, plus)'));
@@ -26,10 +27,9 @@ test('center + button in bottom nav opens category sheet', () => {
 
 test('category labels exist in Korean', () => {
   for (const pair of [
-    '"List a room":"방 있어요 올리기"',
+    '"Share a memory":"추억 올리기"',
     '"Post a room request":"방 구해요 올리기"',
-    '"Write a community question":"커뮤니티 질문 쓰기"',
-    '"Write living info":"생활정보 쓰기"',
+    '"Write free talk":"자유 글쓰기"',
   ]) assert.ok(lang.includes(pair), pair);
 });
 
@@ -38,6 +38,6 @@ test('plus button layout: 5-column mobile nav, desktop bottom-center only', () =
   assert.ok(css.includes('.create-plus{justify-self:center'));
   assert.ok(/@media\(min-width:900px\)\{\s*\.primary-nav\{display:block!important;position:fixed;left:50%/.test(css));
   assert.ok(css.includes('.primary-nav>a{display:none}'));
-  assert.ok(home.includes('style.css?v=45') && home.includes('app.js?v=38'));
-  assert.ok(sw.includes('stayinko-v46'));
+  assert.ok(home.includes('style.css?v=48') && home.includes('app.js?v=39'));
+  assert.ok(sw.includes('stayinko-v48'));
 });

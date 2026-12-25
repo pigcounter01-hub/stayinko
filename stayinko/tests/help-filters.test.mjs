@@ -94,7 +94,7 @@ test('board structure removed the separate filter panels', async () => {
   const app = await readFile(new URL('../dist/app.js', import.meta.url), 'utf8');
   assert.ok(!app.includes('data-help-filters-panel'));
   assert.ok(!app.includes('data-community-filters-panel'));
-  assert.ok(app.includes('boardGroups(category)'));
+  assert.ok(app.includes('matchesBoard(post,category)'));
 });
 
 test('migration 037000 is conditional, idempotent and filters on the server', async () => {

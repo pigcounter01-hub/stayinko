@@ -63,7 +63,7 @@ test('shell, manifest and service worker resolve under a subpath', async () => {
     for (const shortcut of manifest.shortcuts) assert.doesNotMatch(shortcut.url, /^\//);
   }
   const sw = await read('dist/service-worker.js');
-  assert.match(sw, /stayinko-v46/);
+  assert.match(sw, /stayinko-v48/);
   assert.match(sw, /registration\?\.scope/);
   assert.match(sw, /'\/base-path\.js'/);
   assert.match(sw, /scoped\('\/offline\.html'\)/);

@@ -11,13 +11,13 @@ test('home, boards and My empty states guide to a next action', async () => {
   assert.match(app, /checkSignedIn/);
   for (const text of [
     'No public posts yet.', 'No rooms here yet.', 'No room requests yet.',
-    'No questions yet.', 'No living info yet.', 'No results for this search.',
+    'No questions yet.', 'No memories yet.', 'No free talk yet.', 'No results for this search.',
     'No room posts yet.', 'No community posts yet.', 'No saved posts yet.',
-    'Post a room', 'Ask a question', 'Clear search',
+    'Post a room', 'Ask for help', 'Share a memory', 'Clear search',
   ]) assert.ok(app.includes(text), text);
   // 방 글 빈 상태에는 증빙 확인 안내가 한 줄 들어간다.
   assert.match(app, /evidenceNote = 'Room posts are checked against private evidence/);
-  assert.ok((app.match(/evidenceNote\)/g) || []).length >= 3);
+  assert.ok((app.match(/evidenceNote/g) || []).length >= 3);
   // 불러오기 실패는 빈 상태와 구분해 다시 시도를 보여준다.
   assert.match(app, /communityLoadFailure[\s\S]*?data-retry-load/);
 });
