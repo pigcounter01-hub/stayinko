@@ -1375,8 +1375,9 @@ const loadCommunity = async () => {
       sharedHasMore = Boolean(recent.hasMore) && !target;
       sharedOffset = homeBoard ? 50 : 100;
     }
-  } catch {
+  } catch (error) {
     // Keep the page shell available and show a retry state in the feed.
+    console.error('Could not load posts.',error);
     communityLoadFailure = true;
   }
 };
@@ -2351,9 +2352,12 @@ document.addEventListener('click', event => {
 });
 
 if ('serviceWorker' in navigator) {
-  navigator.serviceWorker.register(withBase('/service-worker.js')).catch(error=>{
-    console.warn('Offline mode could not be enabled.',error);
-  });
+  // updateViaCache:'none'이라야 배포된 새 워커를 HTTP 캐시 없이 바로 확인한다.
+  navigator.serviceWorker.register(withBase('/service-worker.js'),{updateViaCache:'none'})
+    .then(registration => registration.update())
+    .catch(error=>{
+      console.warn('Offline mode could not be enabled.',error);
+    });
 }
 
 if (['/login', '/signup', '/mypage', '/my', '/operator/login'].includes(path)) {

@@ -49,14 +49,18 @@ export async function loadSharedPosts(view,postId = null,keyword = '',category =
     ({data,error} = await legacy.abortSignal(AbortSignal.timeout(5500)));
   }
   if (error) throw error;
-  const pageFull = data.length >= limit;
-  const rows = data.reverse().map(row=>({
+  const pageFull = (data || []).length >= limit;
+  const rows = (data || []).reverse().map(row=>({
     ...row, shared:true, viewerSignedIn:Boolean(remote.user), owned:row.author_id === remote.user?.id, createdAt:row.created_at,
     quoteId:row.quote_id,
     storedMedia:row.media,
-    media:row.media.filter(file => file && filePath.test(file.path) && Object.hasOwn(extensions,file.type)),
+    media:(row.media || []).filter(file => file && filePath.test(file.path) && Object.hasOwn(extensions,file.type)),
   }));
-  if (rows.length) await enrichSharedPosts(remote,rows,view,board);
+  // 좋아요·사진 서명 같은 부가 조회가 실패해도 글 목록 자체는 보여준다.
+  if (rows.length) {
+    try { await enrichSharedPosts(remote,rows,view,board); }
+    catch (enrichError) { console.warn('Post details could not load.',enrichError); }
+  }
   if (view === 'saved' && remote.user) {
     // 저장 시각과, 숨김·재확인 대기로 목록에서 빠진 저장 글을 함께 받는다.
     // 빠진 글은 내용 없이 자리표시만 만들어 저장 해제할 수 있게 한다.
