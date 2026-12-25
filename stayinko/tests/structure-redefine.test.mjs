@@ -3,18 +3,18 @@ import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
 import {boardTabs,matchesBoard,postBoard} from '../dist/community-layout.js';
 
-test('bottom menu is Memory / + / Community / Settings',()=>{
+test('bottom menu is Memory / Room / + / Community / Settings',()=>{
   const app=readFileSync(new URL('../dist/app.js',import.meta.url),'utf8');
-  for (const label of ['Memory','Community','Settings'])
+  for (const label of ['Memory','Room','Community','Settings'])
     assert.ok(app.includes("t('"+label+"')"),label);
   assert.ok(app.includes("nav.insertBefore(plus, nav.querySelector('[data-nav=\"community\"]'))"));
   const css=readFileSync(new URL('../dist/style.css',import.meta.url),'utf8');
-  assert.ok(css.includes('.primary-nav{grid-template-columns:repeat(4,minmax(0,1fr))!important}'));
+  assert.ok(css.includes('.primary-nav{grid-template-columns:repeat(5,minmax(0,1fr))!important}'));
 });
 
-test('community categories: language/looking/room/offer/needhelp/food/sharing',()=>{
+test('community categories without rooms: language/offer/needhelp/food/sharing',()=>{
   assert.deepEqual(boardTabs.map(([cat])=>cat),
-    ['all','language','looking','room','offer','needhelp','food','sharing','free']);
+    ['all','language','offer','needhelp','food','sharing','free']);
   assert.equal(postBoard({post_details:{kind:'language'}}),'language');
   assert.equal(postBoard({post_details:{kind:'offer'}}),'offer');
   assert.equal(postBoard({post_details:{kind:'request'}}),'needhelp');

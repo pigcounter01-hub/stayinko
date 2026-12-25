@@ -28,9 +28,10 @@ export function oldRoomPost(post, now = Date.now()) {
   return ageDays >= OLD_ROOM_POST_DAYS ? {ageDays} : null;
 }
 
-// 구조 재정의(2026-12-25): 하단 메모리·+·커뮤니티·설정.
-// 메모리는 사진·숏츠 피드, 커뮤니티는 언어교환·방구하기·방내놓기·헬프·
-// 니드헬프·맛집·나눔 등 정보교환. 옛 종류는 잃지 않고 새 탭으로 매핑한다.
+// 구조 재정의(2026-12-25): 하단 메모리·룸·+·커뮤니티·설정.
+// 메모리는 사진·숏츠 피드, 룸은 방내놓기·방구하기 전용,
+// 커뮤니티는 언어교환·헬프·니드헬프·맛집·나눔·자유 정보교환(방 글 없음).
+// 옛 종류는 잃지 않고 새 탭으로 매핑한다.
 // 추억은 DB 변경 없이 general 종류 + topic 표식으로 저장한다(운영 DB 제약이
 // general은 {"kind":"general"}만 허용). 장소는 region, 태그는 area에 둔다.
 export const MEMORY_TOPIC = 'Korea memory';
@@ -56,11 +57,16 @@ export const postTypes = {
   general: {label:'Free talk', badge:'Free talk', group:'free', category:'General', topic:''},
 };
 
-// 커뮤니티 카테고리 탭. 메모리는 하단 메뉴로 따로 간다.
+// 커뮤니티 카테고리 탭. 메모리와 방은 하단 메뉴로 따로 간다.
 export const boardTabs = [
-  ['all','All'],['language','Language exchange'],['looking','Looking for a room'],
-  ['room','Offering a room'],['offer','Help offered'],['needhelp','Need help'],
+  ['all','All'],['language','Language exchange'],
+  ['offer','Help offered'],['needhelp','Need help'],
   ['food','Restaurants'],['sharing','Sharing'],['free','Free talk'],
+];
+
+// 룸 전용 탭: 방내놓기 / 방구하기.
+export const roomTabs = [
+  ['room','Rooms available'],['looking','Looking for a room'],
 ];
 
 export const communityCategories = {
@@ -106,8 +112,9 @@ export function postBoard(post) {
 
 export function matchesBoard(post, category) {
   const board = normalizeCommunityCategory(category);
-  // 커뮤니티 전체에는 메모리를 넣지 않는다. 메모리는 메모리 피드에서만 본다.
-  if (board === 'all') return postBoard(post) !== 'memory';
+  // 커뮤니티 전체에는 메모리와 방 글을 넣지 않는다.
+  // 메모리는 메모리 피드, 방 글은 룸에서만 본다.
+  if (board === 'all') return !['memory','room','looking'].includes(postBoard(post));
   return postBoard(post) === board;
 }
 
@@ -211,7 +218,9 @@ export function communityPostKind(post) {
 }
 
 export function communityPostUrl(post) {
-  return '/community/?'+new URLSearchParams({cat:postBoard(post),post:post.id})+
+  const board = postBoard(post);
+  const base = ['room','looking'].includes(board) ? '/room/' : '/community/';
+  return base+'?'+new URLSearchParams({cat:board,post:post.id})+
     '#thread-'+encodeURIComponent(post.id);
 }
 

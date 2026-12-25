@@ -4,7 +4,7 @@ import {readFileSync,readdirSync} from 'node:fs';
 import {boardTabs,matchesBoard,normalizeCommunityCategory} from '../dist/community-layout.js';
 
 test('one integrated board: all/memories/rooms/looking/help/free, old cats map in',()=>{
-  assert.deepEqual(boardTabs.map(([cat])=>cat),['all','language','looking','room','offer','needhelp','food','sharing','free']);
+  assert.deepEqual(boardTabs.map(([cat])=>cat),['all','language','offer','needhelp','food','sharing','free']);
   assert.equal(normalizeCommunityCategory('housing'),'room');
   assert.equal(normalizeCommunityCategory('help-wanted'),'needhelp');
   assert.equal(normalizeCommunityCategory('question'),'needhelp');
@@ -16,7 +16,7 @@ test('one integrated board: all/memories/rooms/looking/help/free, old cats map i
   assert.ok(!matchesBoard({post_details:{kind:'general'}},'memory'));
 });
 
-test('shell bottom Memory/Community/Settings only (plus inserted by app)',()=>{
+test('shell bottom Memory/Room/Community/Settings only (plus inserted by app)',()=>{
   const pages=readdirSync(new URL('../dist/',import.meta.url),{recursive:true})
     .filter(name=>String(name).endsWith('index.html'));
   let checked=0;
@@ -26,7 +26,7 @@ test('shell bottom Memory/Community/Settings only (plus inserted by app)',()=>{
     checked++;
     assert.ok(!html.includes('class="top-nav"'),name+' duplicate top menu');
     const bottom=html.match(/<nav class="primary-nav"[\s\S]*?<\/nav>/)[0];
-    for (const label of ['Memory','Community','Settings']) assert.ok(bottom.includes('>'+label+'<'),name+' '+label);
+    for (const label of ['Memory','Room','Community','Settings']) assert.ok(bottom.includes('>'+label+'<'),name+' '+label);
     for (const banned of ['Explore by city','Become a Host','List your home','Browse housing','Plan your stay','Busan','My Profile','menu-panel'])
       assert.ok(!html.includes(banned),name+' still has '+banned);
   }
