@@ -16,7 +16,7 @@ test('one integrated board: all/memories/rooms/looking/help/free, old cats map i
   assert.ok(!matchesBoard({post_details:{kind:'general'}},'memory'));
 });
 
-test('shell bottom Home/Search/Messages/Settings only (plus inserted by app)',()=>{
+test('shell bottom Memory/Community/Settings only (plus inserted by app)',()=>{
   const pages=readdirSync(new URL('../dist/',import.meta.url),{recursive:true})
     .filter(name=>String(name).endsWith('index.html'));
   let checked=0;
@@ -26,7 +26,7 @@ test('shell bottom Home/Search/Messages/Settings only (plus inserted by app)',()
     checked++;
     assert.ok(!html.includes('class="top-nav"'),name+' duplicate top menu');
     const bottom=html.match(/<nav class="primary-nav"[\s\S]*?<\/nav>/)[0];
-    for (const label of ['Home','Search','Messages','Settings']) assert.ok(bottom.includes('>'+label+'<'),name+' '+label);
+    for (const label of ['Memory','Community','Settings']) assert.ok(bottom.includes('>'+label+'<'),name+' '+label);
     for (const banned of ['Explore by city','Become a Host','List your home','Browse housing','Plan your stay','Busan','My Profile','menu-panel'])
       assert.ok(!html.includes(banned),name+' still has '+banned);
   }

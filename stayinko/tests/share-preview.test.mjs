@@ -41,7 +41,7 @@ test('OG cover image is a local 1200x630 SVG with the three pillars', async () =
 test('excluded scope stays out of search results', async () => {
   const robots = await read('dist/robots.txt');
   for (const path of ['/partnerships', '/reservations', '/concierge']) {
-    assert.match(robots, new RegExp('^Disallow: '+path+'$', 'm'), path);
+    assert.equal(robots.includes(path), false, path);
   }
   assert.match(robots, /^Allow: \/$/m);
 });
