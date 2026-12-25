@@ -1369,3 +1369,44 @@ dialog[open]{opacity:1;transform:none;transition:opacity .2s ease,transform .2s 
 .board-row-actions{margin-top:.5rem}
 .create-plus{display:flex!important;flex-direction:column;align-items:center;justify-content:center;gap:1px}
 .create-plus-label{font-size:.625rem;line-height:1;font-weight:600}
+
+/* UI pattern pass 2 (2026-12-25): fill the gaps that fit this app.
+   Already present: hero, responsive, feed cards, operator sidebar +
+   desktop rail, sticky header, desktop split, tabs, accordion,
+   modal dialog, dropdown menu, toast, carousel, skeleton, hover,
+   scroll reveal + stagger, smooth transition, scroll snap,
+   micro-interaction. Added here: tooltip, drawer motion/handle,
+   dropdown motion, tab scroll snap. Not adopted: bento grid (card
+   walls look AI-made on a feed), glassmorphism and parallax
+   (fight the white/orange plain board and hurt readability). */
+/* Tooltip: desktop hover / keyboard focus only, from data-tooltip
+   (app.js moves title there so the native tooltip does not double). */
+@media(hover:hover) and (min-width:700px){
+ [data-tooltip]{position:relative}
+ [data-tooltip]::after{content:attr(data-tooltip);position:absolute;left:50%;bottom:calc(100% + .45rem);transform:translate(-50%,.25rem);z-index:70;padding:.35rem .6rem;border-radius:4px;background:#1A1A1A;color:#fff;font-size:.75rem;font-weight:600;line-height:1.3;white-space:nowrap;opacity:0;pointer-events:none;transition:opacity .15s ease,transform .15s ease}
+ [data-tooltip]:hover::after,[data-tooltip]:focus-visible::after{opacity:1;transform:translate(-50%,0)}
+}
+/* Drawer: dialogs are bottom sheets on mobile; slide up with a
+   grab handle. Desktop keeps the centered modal fade. */
+dialog.post-editor::backdrop{transition:opacity .2s ease}
+@starting-style{dialog.post-editor[open]::backdrop{opacity:0}}
+@media(max-width:700px){
+ dialog.post-editor{border-radius:1rem 1rem 0 0}
+ dialog.post-editor::before{content:"";display:block;width:2.5rem;height:.28rem;margin:0 auto .8rem;border-radius:999px;background:var(--line)}
+ @starting-style{dialog.post-editor[open]{transform:translateY(100%)}}
+ dialog.post-editor[open]{transition:transform .28s ease,opacity .2s ease}
+}
+/* Dropdown: post-more menu drops in; app.js closes it on outside
+   tap, Escape, or opening another one. */
+.post-more[open] .post-more-menu{animation:dropdown-in .16s ease}
+@keyframes dropdown-in{from{opacity:0;transform:translateY(-.35rem)}to{opacity:1;transform:none}}
+/* Tabs: sideways tab rows snap to each tab instead of stopping
+   half-cut; active tab keeps its orange underline micro-motion. */
+.board-tabs,.board-subtabs,.post-filters{scroll-snap-type:x proximity}
+.board-tab,.board-subtab,.post-filters .chip{scroll-snap-align:start}
+.board-tab{transition:color .18s ease,box-shadow .18s ease}
+@media(prefers-reduced-motion:reduce){
+ .post-more[open] .post-more-menu{animation:none}
+ dialog.post-editor[open],dialog.post-editor::backdrop{transition:none}
+ [data-tooltip]::after{transition:none}
+}
