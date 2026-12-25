@@ -44,7 +44,7 @@ test('old post kinds map into the integrated board without loss',()=>{
 test('memory is general kind + topic marker, place/tag in region/area',()=>{
   assert.ok(isMemoryPost(memory));
   assert.ok(!isMemoryPost({...memory,topic:''}));
-  assert.deepEqual(communityPostKind(memory),['memory','Memory']);
+  assert.deepEqual(communityPostKind(memory),['memory','Memories']);
   assert.ok(communityPostUrl(memory).includes('cat=memory'));
   assert.equal(memoryTags.length,7);
   const app=readFileSync(new URL('../dist/app.js',import.meta.url),'utf8');
