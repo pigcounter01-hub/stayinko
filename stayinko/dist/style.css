@@ -1410,3 +1410,20 @@ dialog.post-editor::backdrop{transition:opacity .2s ease}
  dialog.post-editor[open],dialog.post-editor::backdrop{transition:none}
  [data-tooltip]::after{transition:none}
 }
+
+/* Desktop bottom bar alignment (2026-12-25): the content column is the
+   right 560px of the 840px workspace, so a viewport-centered bar sits
+   left of the content. Pin the whole bar (Memory/+ /Community/Settings)
+   to the content column's right edge and width instead. */
+@media(min-width:900px){
+ .main-layout .primary-nav,.main-layout.home-page.guest-home .primary-nav{
+  display:grid!important;position:fixed;left:auto;
+  right:max(var(--gutter),calc((100% - var(--main-workspace)) / 2));
+  bottom:0;transform:none;width:var(--main-width);height:auto;z-index:9;
+  grid-template-columns:repeat(4,minmax(0,1fr));gap:0;padding:.35rem;
+  background:var(--surface);border:1px solid var(--line);border-bottom:0;
+  border-radius:12px 12px 0 0}
+ .main-layout .primary-nav>a{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;min-height:56px;padding:.3rem .1rem}
+ .main-layout .create-plus{width:48px;height:48px;min-height:48px!important;margin-top:-14px}
+ .main-layout{padding-bottom:6rem}
+}

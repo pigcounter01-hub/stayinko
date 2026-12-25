@@ -245,6 +245,7 @@ const appendUnique = (target,rows) => {
 };
 let communitySearchRows = null;
 let communityLoadFailure = false;
+let communityLoading = ['/', '/community', '/my'].includes(path);
 let communitySearchSequence = 0;
 const localPosts = () => read('stayinko-posts');
 const posts = () => [...new Map([
@@ -882,7 +883,9 @@ function renderCommunityFeed() {
     ? communitySearchRows.hasMore || communitySearchRows.listingsHasMore
     : sharedHasMore);
   feed.innerHTML = (sorted.length ? sorted.map(item=>item.html).join('') :
-    linkedPost || linkedListing
+    communityLoading && !linkedPost && !linkedListing
+      ? `<div class="page-skeleton" role="status" aria-label="${t('Loading…')}"><span class="skeleton-line skeleton-title"></span><div class="skeleton-grid"><span class="skeleton-card"></span><span class="skeleton-card"></span></div></div>`
+      : linkedPost || linkedListing
       ? `<div class="empty empty-state" role="status"><strong>${t('This post is unavailable or has been removed.')}</strong><div class="empty-actions">${link('/community/?cat=all',t('All'))}</div></div>`
       : communityLoadFailure
         ? `<div class="empty empty-state" role="status"><strong>${t('Could not load posts. Refresh to try again.')}</strong><div class="empty-actions"><button type="button" class="button outline" data-retry-load>${t('Try again')}</button></div></div>`
@@ -949,15 +952,21 @@ function homePage() {
   if (params.has('post') || params.has('category') || homeFeedMode()) return feedPage();
   // 메모리: 사진·숏츠가 올라가는 피드. 다른 글은 커뮤니티에서 본다.
   const category = 'memory';
-  const latest = sharedPosts.filter(post=>!post.sponsored && post.post_details?.status!=='taken'
-      && matchesBoard(post,category))
+  const visible = sharedPosts.filter(post=>!post.sponsored && post.post_details?.status!=='taken');
+  const memories = visible.filter(post=>matchesBoard(post,category));
+  // 메모리 글이 아직 없으면 사진·숏츠가 붙은 글이라도 피드에 보여준다.
+  // 빈 화면으로 시작하면 첫 방문자가 올릴 이유를 못 본다.
+  const latest = (memories.length ? memories
+    : visible.filter(post=>post.media?.length))
     .sort((first,second)=>second.createdAt.localeCompare(first.createdAt));
   return section(`<div class="community-layout community-timeline board-page" lang="${language}">
     <div data-site-notice></div>
     <h1 class="board-home-title">${t('Live in Korea. Share your memories.')}</h1>
     <p class="board-tagline">${t('Your Life, Your Memories in Korea')}</p>
     <div class="community-feed community-board-list">${latest.length ? latest.map(communityBoardRow).join('') :
-      communityLoadFailure
+      communityLoading
+        ? `<div class="page-skeleton" role="status" aria-label="${t('Loading…')}"><span class="skeleton-line skeleton-title"></span><div class="skeleton-grid"><span class="skeleton-card"></span><span class="skeleton-card"></span></div></div>`
+        : communityLoadFailure
         ? `<div class="empty empty-state" role="status"><strong>${t('Could not load posts. Refresh to try again.')}</strong><div class="empty-actions"><button type="button" class="button outline" data-retry-load>${t('Try again')}</button></div></div>`
         : communityEmptyState(category,'')}</div>
     ${sharedHasMore ? loadMoreButton('home') : ''}
@@ -1452,7 +1461,11 @@ async function checkSignedIn() {
     // Keep signedIn unknown; empty states then offer both writing and sign-in.
   }
 }
+// 첫 화면은 데이터 조회를 기다리지 않는다. 조회가 늦거나 재시도해도
+// 제목·메뉴·스켈레톤이 먼저 보이고, 글이 오면 다시 그린다.
+render();
 await Promise.all([loadCommunity(),loadHousing(),checkSignedIn()]);
+communityLoading = false;
 render();
 if (params.get('post') || params.get('listing')) {
   try { history.scrollRestoration = 'manual'; } catch {}
