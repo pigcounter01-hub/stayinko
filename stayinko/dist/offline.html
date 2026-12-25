@@ -16,12 +16,12 @@
 </main>
 <script>
 // 오프라인 페이지는 서비스 워커 캐시에서 단독으로 뜨므로 외부 파일을 불러오지 않는다.
-// 언어는 앱에서 고른 값(stayinko-interface-language)을 먼저 쓰고, 없으면 브라우저
+// 언어는 앱에서 고른 값(stayinko-interface-language-v2)을 먼저 쓰고, 없으면 브라우저
 // 기본은 영어다. language.js의 resolveLanguage와 같은 규칙이다. 기본 마크업은
 // 영어라서 스크립트가 막혀도 영어 안내가 보인다.
 (function () {
   var stored = null;
-  try { stored = window.localStorage.getItem('stayinko-interface-language'); } catch (e) { /* 브라우저 언어로 대체 */ }
+  try { stored = window.localStorage.getItem('stayinko-interface-language-v2'); } catch (e) { /* 브라우저 언어로 대체 */ }
   var language = (stored === 'en' || stored === 'ko') ? stored : 'en';
   if (language !== 'ko') return;
   document.documentElement.lang = 'ko';

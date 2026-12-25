@@ -5,7 +5,7 @@ import {phrase,resolveLanguage} from '../dist/language.js';
 test('explicit language preferences override the browser and unknown locales fall back to English',()=>{
   assert.equal(resolveLanguage('en','ko-KR'),'en');
   assert.equal(resolveLanguage('ko','en-US'),'ko');
-  assert.equal(resolveLanguage(null,'ko-KR'),'ko');
+  assert.equal(resolveLanguage(null,'ko-KR'),'en'); // 저장된 선택이 없으면 브라우저가 한국어여도 기본 영어
   assert.equal(resolveLanguage('de','fr-FR'),'en');
   assert.equal(resolveLanguage(null,'kok-IN'),'en');
   assert.equal(phrase('Log in','ko'),'로그인');

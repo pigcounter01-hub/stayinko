@@ -1,5 +1,7 @@
 import {withBase} from './base-path.js';
-const storageKey = 'stayinko-interface-language';
+// v2: 옛 키에 남은 한국어 선택(기본값이 브라우저 언어를 따르던 시절·점검 중 전환)이
+// 기본 영어보다 먼저 적용돼 한글이 뜨던 문제를 끊는다. 새 키에 저장된 선택만 존중한다.
+const storageKey = 'stayinko-interface-language-v2';
 const korean = {
   "Help finding a clinic or communicating during a visit":"병원 찾기나 진료 중 소통을 도와드립니다",
   "Help planning your arrival and getting to your stay":"도착부터 숙소까지 이동 계획을 도와드립니다",

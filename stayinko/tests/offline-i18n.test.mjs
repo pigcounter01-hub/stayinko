@@ -8,7 +8,7 @@ const read = path => readFile(new URL('../'+path, import.meta.url), 'utf8');
 test('offline page follows stored language, default English', async () => {
   const html = await read('dist/offline.html');
   // 앱에서 고른 언어를 먼저 보고, 없으면 영어 기본이다.
-  assert.match(html,/localStorage\.getItem\('stayinko-interface-language'\)/);
+  assert.match(html,/localStorage\.getItem\('stayinko-interface-language-v2'\)/);
   assert.match(html,/stored === 'en' \|\| stored === 'ko'/);
   assert.ok(!html.includes('navigator.language'));
   assert.equal(resolveLanguage('ko','en-US'),'ko');
@@ -74,19 +74,19 @@ test('manifest link swaps by language and meta stays english', async () => {
     const html = await read(page);
     // 기본 링크는 영어 manifest, 한국어일 때만 인라인 스크립트가 바꾼다.
     assert.match(html,/rel="manifest" href="manifest\.webmanifest"/,page);
-    assert.match(html,/stayinko-interface-language/,page);
+    assert.match(html,/stayinko-interface-language-v2/,page);
     assert.match(html,/manifest\.ko\.webmanifest/,page);
   }
   const index = await read('dist/index.html');
   // 메타 태그는 영어 기본을 유지한다.
-  assert.match(index,/<meta name="description" content="StayInKo is a free community/);
+  assert.match(index,/<meta name="description" content="Live in Korea\. Share your memories\./);
   assert.match(index,/<meta property="og:locale" content="en_US">/);
   assert.match(index,/<meta property="og:locale:alternate" content="ko_KR">/);
 });
 
 test('service worker precaches offline page and both manifests', async () => {
   const sw = await read('dist/service-worker.js');
-  assert.match(sw,/CACHE_VERSION = 'stayinko-v54'/);
+  assert.match(sw,/CACHE_VERSION = 'stayinko-v59'/);
   for (const path of ['/offline.html','/manifest.webmanifest','/manifest.ko.webmanifest'])
     assert.ok(sw.includes(`'${path}'`),path);
   // 이동 요청이 네트워크에서 실패하면 캐시의 오프라인 페이지로 떨어진다.
