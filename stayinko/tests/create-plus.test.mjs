@@ -10,12 +10,12 @@ const sw = readFileSync(new URL('../dist/service-worker.js', import.meta.url), '
 test('center + button in bottom nav opens category sheet', () => {
   assert.ok(app.includes("plus.className = 'create-plus'"));
   // Inserted before Messages so it sits in the middle: Home/Search/+/Messages/My
-  assert.ok(app.includes(`nav.insertBefore(plus, messagesItem)`));
+  assert.ok(app.includes(`nav.insertBefore(plus, nav.querySelector('[data-nav="community"]'))`));
   for (const href of [
     '/community/?cat=memory&compose=memory',
     '/community/?cat=room&compose=room',
     '/community/?cat=looking&compose=looking',
-    '/community/?cat=help&compose=request',
+    '/community/?cat=needhelp&compose=request',
     '/community/?cat=free&compose=general',
   ]) assert.ok(app.includes(href), href);
   // Signed-out users are sent to login before the sheet opens.
@@ -34,10 +34,10 @@ test('category labels exist in Korean', () => {
 });
 
 test('plus button layout: 5-column mobile nav, desktop bottom-center only', () => {
-  assert.ok(css.includes('.primary-nav{grid-template-columns:repeat(5,minmax(0,1fr))!important}'));
+  assert.ok(css.includes('.primary-nav{grid-template-columns:repeat(4,minmax(0,1fr))!important}'));
   assert.ok(css.includes('.create-plus{justify-self:center'));
   assert.ok(/@media\(min-width:900px\)\{\s*\.primary-nav\{display:block!important;position:fixed;left:50%/.test(css));
   assert.ok(css.includes('.primary-nav>a{display:none}'));
-  assert.ok(home.includes('style.css?v=48') && home.includes('app.js?v=40'));
-  assert.ok(sw.includes('stayinko-v50'));
+  assert.ok(home.includes('style.css?v=52') && home.includes('app.js?v=42'));
+  assert.ok(sw.includes('stayinko-v52'));
 });

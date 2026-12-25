@@ -27,13 +27,13 @@
 
 ## 아키텍처 결정 (바꾸려면 먼저 합의)
 
-1. **통합 게시판 구조 (2026-12-25 확정)**: 방·커뮤니티를 하나로 합쳤다. 상단 메뉴는
-   전체·추억·방 내놓아요·방 구해요·도움·자유(All·Memories·Rooms available·
-   Looking for a room·Help·Free talk), 하단은 홈·검색·글쓰기(+)·메시지·MY다.
-   홈 문구는 "Live in Korea. Share your memories." 도움은 옛 질문
-   (request/question/offer), 자유는 옛 생활정보(general/travel/food/language/beauty)
-   글을 그대로 매핑한다. `/help/`, `/housing/`, `/write/`, `/search/`와 옛 cat 주소
-   (housing/question/life 등)는 새 탭으로 모아 보낸다.
+1. **구조 재정의 (2026-12-25 확정)**: 하단 메뉴는 메모리·+(글·사진·동영상)·
+   커뮤니티·설정 4개다. 메모리는 사진·숏츠 피드(홈), 커뮤니티는 언어교환·
+   방구하기·방내놓기·헬프·니드헬프·맛집·나눔·자유 정보교환, 설정은 옛 MY
+   설정형이다. 홈 문구는 "Live in Korea. Share your memories." 옛 종류는
+   그대로 매핑한다(request/question=니드헬프, offer=헬프, language=언어교환,
+   food=맛집, 나눔은 general+topic='Sharing'). `/help/`, `/housing/`, `/write/`,
+   `/search/`와 옛 cat 주소는 새 카테고리로 모아 보낸다.
 2. **글 종류**: `community_posts.post_details.kind` =
    room / looking / request / question / general. 종류별 필드는 DB 제약으로 검증된다.
    추억은 DB 변경 없이 general 종류 + `topic='Korea memory'` 표식으로 저장하고

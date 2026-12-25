@@ -28,12 +28,13 @@ export function oldRoomPost(post, now = Date.now()) {
   return ageDays >= OLD_ROOM_POST_DAYS ? {ageDays} : null;
 }
 
-// 통합 게시판(2026-12-25 확정): 전체·추억·방 내놓아요·방 구해요·도움·자유.
-// 옛 종류는 잃지 않고 새 탭으로 매핑한다. 도움=질문(request/question/offer),
-// 자유=생활정보(general/travel/food/language/beauty).
+// 구조 재정의(2026-12-25): 하단 메모리·+·커뮤니티·설정.
+// 메모리는 사진·숏츠 피드, 커뮤니티는 언어교환·방구하기·방내놓기·헬프·
+// 니드헬프·맛집·나눔 등 정보교환. 옛 종류는 잃지 않고 새 탭으로 매핑한다.
 // 추억은 DB 변경 없이 general 종류 + topic 표식으로 저장한다(운영 DB 제약이
 // general은 {"kind":"general"}만 허용). 장소는 region, 태그는 area에 둔다.
 export const MEMORY_TOPIC = 'Korea memory';
+export const SHARING_TOPIC = 'Sharing';
 
 export const memoryTags = [
   'Daily life in Korea','Food and restaurants','Travel and sightseeing',
@@ -44,34 +45,39 @@ export const postTypes = {
   memory: {label:'Share a memory', badge:'Memory', group:'memory', category:'General', topic:MEMORY_TOPIC},
   room: {label:'Room available', badge:'Rooms available', group:'room', category:'Places to stay', topic:'Offering a room'},
   looking: {label:'Looking for a room', badge:'Looking for a room', group:'looking', category:'Places to stay', topic:'Looking for a room'},
-  request: {label:'Ask for help', badge:'Help', group:'help', category:'Questions & help', topic:'Daily life'},
-  question: {label:'Ask a question', badge:'Help', group:'help', category:'Questions & help', topic:'Other'},
-  offer: {label:'Help Offered', badge:'Help', group:'help', category:'Questions & help', topic:''},
+  request: {label:'Need help', badge:'Need help', group:'needhelp', category:'Questions & help', topic:'Daily life'},
+  question: {label:'Need help', badge:'Need help', group:'needhelp', category:'Questions & help', topic:'Other'},
+  offer: {label:'Help offered', badge:'Help offered', group:'offer', category:'Questions & help', topic:''},
   travel: {label:'Travel', badge:'Free talk', group:'free', category:'Destinations', topic:''},
-  food: {label:'Food', badge:'Free talk', group:'free', category:'Food', topic:''},
-  language: {label:'Language', badge:'Free talk', group:'free', category:'General', topic:''},
+  food: {label:'Food', badge:'Food', group:'food', category:'Food', topic:''},
+  language: {label:'Language exchange', badge:'Language exchange', group:'language', category:'General', topic:''},
+  sharing: {label:'Sharing', badge:'Sharing', group:'sharing', category:'General', topic:SHARING_TOPIC},
   beauty: {label:'Beauty', badge:'Free talk', group:'free', category:'General', topic:''},
   general: {label:'Free talk', badge:'Free talk', group:'free', category:'General', topic:''},
 };
 
+// 커뮤니티 카테고리 탭. 메모리는 하단 메뉴로 따로 간다.
 export const boardTabs = [
-  ['all','All'],['memory','Memories'],['room','Rooms available'],
-  ['looking','Looking for a room'],['help','Help'],['free','Free talk'],
+  ['all','All'],['language','Language exchange'],['looking','Looking for a room'],
+  ['room','Rooms available'],['offer','Help offered'],['needhelp','Need help'],
+  ['food','Food'],['sharing','Sharing'],['free','Free talk'],
 ];
 
 export const communityCategories = {
   all:'All',memory:'Memories',room:'Rooms available',looking:'Looking for a room',
-  help:'Help',free:'Free talk',
-  housing:'Rooms available','help-wanted':'Help','help-offered':'Help',
-  travel:'Free talk',food:'Free talk',language:'Free talk',beauty:'Free talk',qa:'Free talk',
-  question:'Help',life:'Free talk',
+  needhelp:'Need help',offer:'Help offered',language:'Language exchange',
+  food:'Food',sharing:'Sharing',free:'Free talk',
+  housing:'Rooms available','help-wanted':'Need help','help-offered':'Help offered',
+  travel:'Free talk',beauty:'Free talk',qa:'Free talk',
+  question:'Need help',life:'Free talk',
 };
 
 export function normalizeCommunityCategory(value) {
-  if (['all','memory','room','looking','help','free'].includes(value)) return value;
+  if (['all','memory','room','looking','needhelp','offer','language','food','sharing','free'].includes(value)) return value;
   if (['housing','rooms'].includes(value)) return 'room';
-  if (['question','questions','help-wanted','help-offered'].includes(value)) return 'help';
-  if (['life','living','travel','food','language','beauty','qa','general'].includes(value)) return 'free';
+  if (['question','questions','help-wanted','help'].includes(value)) return 'needhelp';
+  if (value === 'help-offered') return 'offer';
+  if (['life','living','travel','beauty','qa','general'].includes(value)) return 'free';
   return 'all';
 }
 
@@ -80,21 +86,29 @@ export function isMemoryPost(post) {
     && (!post.post_details?.kind || post.post_details.kind === 'general');
 }
 
+export function isSharingPost(post) {
+  return post?.topic === SHARING_TOPIC
+    && (!post.post_details?.kind || post.post_details.kind === 'general');
+}
+
 export function postBoard(post) {
   if (isMemoryPost(post)) return 'memory';
+  if (isSharingPost(post)) return 'sharing';
   const type = post.post_details?.kind;
   if (Object.hasOwn(postTypes,type)) return postTypes[type].group;
   if (post.category === 'Places to stay' || post.category === 'Housing posts'
       || ['Looking for a room','Offering a room','Housing advice'].includes(post.topic)) {
     return post.topic === 'Looking for a room' ? 'looking' : 'room';
   }
-  if (['Questions & help','Neighborhood questions'].includes(post.category)) return 'help';
+  if (['Questions & help','Neighborhood questions'].includes(post.category)) return 'needhelp';
   return 'free';
 }
 
 export function matchesBoard(post, category) {
   const board = normalizeCommunityCategory(category);
-  return board === 'all' || postBoard(post) === board;
+  // 커뮤니티 전체에는 메모리를 넣지 않는다. 메모리는 메모리 피드에서만 본다.
+  if (board === 'all') return postBoard(post) !== 'memory';
+  return postBoard(post) === board;
 }
 
 // MY 프로필 표시: 추억 수, 장소(region) 기준 방문 지역 수, 첫 추억 날짜.

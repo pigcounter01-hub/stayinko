@@ -1256,7 +1256,7 @@ h1,h2,h3,.brand,.board-tab,.board-home-title,.stream-heading h2,.post-card h3,.b
 /* Create (+) button (2026-12-25): Threads-style center of bottom nav.
    Mobile: 5 columns Home/Rooms/+/Community/My. Desktop: bottom nav stays
    hidden (no duplicate menu) and only the round + shows, bottom center. */
-.primary-nav{grid-template-columns:repeat(5,minmax(0,1fr))!important}
+.primary-nav{grid-template-columns:repeat(4,minmax(0,1fr))!important}
 .create-plus{justify-self:center;align-self:center;width:48px;height:48px;min-height:48px!important;padding:0!important;border:0;border-radius:999px;background:var(--primary);color:#fff;display:grid!important;place-items:center;cursor:pointer;box-shadow:0 6px 16px rgb(249 115 22/.35)}
 .create-plus:hover{filter:brightness(1.05)}
 .create-plus:active{transform:scale(.95)}
