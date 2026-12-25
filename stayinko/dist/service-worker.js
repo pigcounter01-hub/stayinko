@@ -1,7 +1,7 @@
 // StayInKo service worker: static shell cache + offline fallback.
 // Bump CACHE_VERSION on every deploy that changes cached files so old
 // caches are deleted on activation.
-const CACHE_VERSION = 'stayinko-v49';
+const CACHE_VERSION = 'stayinko-v50';
 const STATIC_CACHE = `${CACHE_VERSION}-static`;
 // GitHub Pages 하위 경로(/stayinko/)에서도 루트 배포에서도 같은 캐시 목록을 쓴다.
 // 기준은 서비스 워커 등록 범위(scope)이며, 없으면 워커 파일 위치에서 구한다.
@@ -59,7 +59,10 @@ const isNeverCache = pathname => NEVER_CACHE.some(path => pathname === scoped(pa
 self.addEventListener('install', event => {
   event.waitUntil(
     caches.open(STATIC_CACHE)
-      .then(cache => Promise.allSettled(PRECACHE.map(url => cache.add(scoped(url)))))
+      // cache:'reload'로 HTTP 캐시를 건너뛴다. 안 그러면 배포 직후 옛 파일이
+      // 새 캐시에 그대로 들어가 수정이 화면에 닿지 않는다.
+      .then(cache => Promise.allSettled(PRECACHE.map(url =>
+        cache.add(new Request(scoped(url),{cache:'reload'})))))
       .then(() => self.skipWaiting())
   );
 });
@@ -91,15 +94,25 @@ self.addEventListener('fetch', event => {
 
   const isStatic = /\.(?:css|js|svg|png|jpg|jpeg|webp|gif|woff2?|ttf)$/.test(url.pathname);
   if (!isStatic) return;
+  const store = response => {
+    if (response.ok) {
+      const copy = response.clone();
+      caches.open(STATIC_CACHE).then(cache => cache.put(request, copy));
+    }
+    return response;
+  };
+  if (/\.(?:css|js)$/.test(url.pathname)) {
+    // 코드·스타일은 네트워크 먼저다. 캐시를 먼저 주면 배포한 수정이
+    // 다음 방문에야 닿아 고친 버그가 그대로 보인다. 오프라인일 때만 캐시.
+    event.respondWith(
+      fetch(request,{cache:'no-cache'}).then(store)
+        .catch(async () => (await caches.match(request)) || caches.match(url.pathname))
+    );
+    return;
+  }
   event.respondWith(
     caches.match(request).then(cached => {
-      const network = fetch(request).then(response => {
-        if (response.ok) {
-          const copy = response.clone();
-          caches.open(STATIC_CACHE).then(cache => cache.put(request, copy));
-        }
-        return response;
-      }).catch(() => cached);
+      const network = fetch(request).then(store).catch(() => cached);
       return cached || network;
     })
   );

@@ -38,6 +38,6 @@ test('plus button layout: 5-column mobile nav, desktop bottom-center only', () =
   assert.ok(css.includes('.create-plus{justify-self:center'));
   assert.ok(/@media\(min-width:900px\)\{\s*\.primary-nav\{display:block!important;position:fixed;left:50%/.test(css));
   assert.ok(css.includes('.primary-nav>a{display:none}'));
-  assert.ok(home.includes('style.css?v=48') && home.includes('app.js?v=39'));
-  assert.ok(sw.includes('stayinko-v48'));
+  assert.ok(home.includes('style.css?v=48') && home.includes('app.js?v=40'));
+  assert.ok(sw.includes('stayinko-v50'));
 });
