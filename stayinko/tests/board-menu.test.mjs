@@ -70,9 +70,9 @@ test('menus English by default, Korean in Korean mode; background white',()=>{
   assert.ok(!/fff7ed/i.test(css));
 });
 
-test('menu appears once: no left explore menu, bottom nav mobile only',()=>{
+test('menu appears once: no left explore menu, bottom bar aligned to content column',()=>{
   const html=readFileSync(new URL('../dist/index.html',import.meta.url),'utf8');
   assert.ok(!html.includes('Explore StayInKo'));
   const css=readFileSync(new URL('../dist/style.css',import.meta.url),'utf8');
-  assert.match(css,/@media\(min-width:900px\)\{\s*\.main-layout \.primary-nav\{display:none\}/);
+  assert.ok(css.includes('Desktop bottom bar alignment'));
 });

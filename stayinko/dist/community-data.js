@@ -41,7 +41,7 @@ export async function loadSharedPosts(view,postId = null,keyword = '',category =
   if (postId !== null) query = query.eq('id',postId);
   else if (!['mine','saved'].includes(view) && !keyword && !category) query = query.or('post_details->>status.is.null,post_details->>status.neq.taken');
   let data,error;
-  try { ({data,error} = await query.abortSignal(AbortSignal.timeout(9000))); }
+  try { ({data,error} = await query.abortSignal(AbortSignal.timeout(7000))); }
   catch (queryError) { error = queryError; }
   if (error && direct && !keyword && !category) {
     // 보드 컬럼·상태 필터가 운영 DB와 어긋나거나 일시 오류면 가장 단순한
@@ -50,7 +50,7 @@ export async function loadSharedPosts(view,postId = null,keyword = '',category =
       .order('created_at',{ascending:false}).range(offset,offset+limit-1);
     if (view === 'mine') retry = retry.eq('author_id',remote.user.id);
     if (postId !== null) retry = retry.eq('id',postId);
-    try { ({data,error} = await retry.abortSignal(AbortSignal.timeout(9000))); }
+    try { ({data,error} = await retry.abortSignal(AbortSignal.timeout(7000))); }
     catch (retryError) { error = retryError; }
   }
   if (error && offset === 0 && (keyword || category || !direct)) {
@@ -107,7 +107,7 @@ async function signedMediaUrls(bucket,paths) {
   try {
     return await Promise.race([
       bucket.createSignedUrls(paths,600),
-      new Promise(resolve=>{timer=setTimeout(()=>resolve({data:[]}),4500);}),
+      new Promise(resolve=>{timer=setTimeout(()=>resolve({data:[]}),3000);}),
     ]);
   } finally {
     clearTimeout(timer);
@@ -120,37 +120,32 @@ export async function enrichSharedPosts(remote,rows,view,board = false) {
     // 배지 조회와 나머지 사진 서명은 상세·카드 화면에서만 필요하다.
     // Supabase 쿼리 빌더는 then만 있고 catch가 없다. 빌더에 .catch를 붙이면
     // TypeError로 홈 글 조회 전체가 실패하므로 try/catch로 감싼다.
-    let reactions = null;
-    try {
-      reactions = await remote.client.rpc('community_reactions',{p_posts:rows.map(row=>row.id)})
-        .abortSignal(AbortSignal.timeout(3000));
-    } catch { /* 좋아요 수 조회 실패 시 글 목록은 그대로 보여준다. */ }
-    if (reactions && !reactions.error) {
-      const byPost = new Map((reactions.data || []).map(item=>[item.post_id,item]));
-      for (const row of rows) Object.assign(row,byPost.get(row.id));
-    }
-    // 사진 기획의 글 머리(종류 · 작성자)와 댓글 수를 홈에서도 보여준다.
+    // 부가 조회는 한꺼번에 보낸다. 차례로 기다리면 첫 접속이 그만큼 늦어진다.
     const authors = [...new Set(rows.map(row=>row.author_id).filter(Boolean))];
-    const [profiles,replies] = await Promise.allSettled([
+    const covers = remote.user
+      ? rows.map(row=>row.media.find(file=>file.type?.startsWith('image/') || file.type?.startsWith('video/'))).filter(Boolean)
+      : [];
+    const paths = [...new Set(covers.map(file=>file.path))];
+    const [reactions,profiles,replies,signed] = await Promise.allSettled([
+      remote.client.rpc('community_reactions',{p_posts:rows.map(row=>row.id)})
+        .abortSignal(AbortSignal.timeout(2500)),
       authors.length ? remote.client.from('member_profiles').select('member_id,nickname,city')
-        .in('member_id',authors).abortSignal(AbortSignal.timeout(3000)) : null,
+        .in('member_id',authors).abortSignal(AbortSignal.timeout(2500)) : null,
       remote.client.from('community_replies').select('post_id')
-        .in('post_id',rows.map(row=>row.id)).abortSignal(AbortSignal.timeout(3000)),
+        .in('post_id',rows.map(row=>row.id)).abortSignal(AbortSignal.timeout(2500)),
+      paths.length ? signedMediaUrls(remote.bucket,paths) : null,
     ]);
     const pick = result => result.status==='fulfilled' && !result.value?.error ? result.value?.data || [] : [];
+    const byPost = new Map(pick(reactions).map(item=>[item.post_id,item]));
     const profilesById = new Map(pick(profiles).map(profile=>[profile.member_id,profile]));
     const replyCounts = new Map();
     for (const reply of pick(replies)) replyCounts.set(reply.post_id,(replyCounts.get(reply.post_id) || 0) + 1);
+    const urls = new Map(pick(signed).map(file=>[file.path,file.signedUrl]));
     for (const row of rows) {
+      Object.assign(row,byPost.get(row.id));
       row.publicProfile = profilesById.get(row.author_id);
       row.replyCount = replyCounts.get(row.id) || 0;
     }
-    if (!remote.user) return;
-    const covers = rows.map(row=>row.media.find(file=>file.type?.startsWith('image/') || file.type?.startsWith('video/'))).filter(Boolean);
-    const paths = [...new Set(covers.map(file=>file.path))];
-    if (!paths.length) return;
-    const {data} = await signedMediaUrls(remote.bucket,paths);
-    const urls = new Map((data || []).map(file=>[file.path,file.signedUrl]));
     for (const file of covers) file.src = urls.get(file.path);
     return;
   }

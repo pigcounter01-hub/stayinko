@@ -44,5 +44,5 @@ test('service worker serves code network-first and precaches past HTTP cache', (
   assert.match(app, /updateViaCache:'none'/);
   assert.match(app, /console\.error\('Could not load posts\.',error\)/);
   const home = readFileSync(new URL('../dist/index.html', import.meta.url), 'utf8');
-  assert.ok(home.includes('app.js?v=42'));
+  assert.ok(home.includes('app.js?v=43'));
 });

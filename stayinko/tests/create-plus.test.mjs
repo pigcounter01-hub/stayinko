@@ -33,11 +33,11 @@ test('category labels exist in Korean', () => {
   ]) assert.ok(lang.includes(pair), pair);
 });
 
-test('plus button layout: 5-column mobile nav, desktop bottom-center only', () => {
+test('plus button layout: 4-column nav, desktop bar on content column', () => {
   assert.ok(css.includes('.primary-nav{grid-template-columns:repeat(4,minmax(0,1fr))!important}'));
   assert.ok(css.includes('.create-plus{justify-self:center'));
   assert.ok(/@media\(min-width:900px\)\{\s*\.primary-nav\{display:block!important;position:fixed;left:50%/.test(css));
   assert.ok(css.includes('.primary-nav>a{display:none}'));
-  assert.ok(home.includes('style.css?v=52') && home.includes('app.js?v=42'));
-  assert.ok(sw.includes('stayinko-v54'));
+  assert.ok(home.includes('style.css?v=53') && home.includes('app.js?v=43'));
+  assert.ok(sw.includes('stayinko-v56'));
 });
