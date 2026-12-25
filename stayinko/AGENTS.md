@@ -27,14 +27,18 @@
 
 ## 아키텍처 결정 (바꾸려면 먼저 합의)
 
-1. **게시판 구조 (2026-12-24 확정)**: 상단 메뉴는 방·커뮤니티 두 개만, 하단은
-   홈·방·커뮤니티·마이. 방 게시판 탭은 방 있어요/방 구해요(올리기는 목록 안 버튼),
-   커뮤니티 탭은 질문/생활정보뿐이다. 자기소개와 도움 필요해요/도와줄게요 구분은 없다.
-   `/help/`, `/housing/`, `/write/`, `/search/`는 `/community/?cat=...`로 리다이렉트하고,
-   옛 cat 주소는 새 게시판으로 모아 보낸다.
+1. **통합 게시판 구조 (2026-12-25 확정)**: 방·커뮤니티를 하나로 합쳤다. 상단 메뉴는
+   전체·추억·방 내놓아요·방 구해요·도움·자유(All·Memories·Rooms available·
+   Looking for a room·Help·Free talk), 하단은 홈·검색·글쓰기(+)·메시지·MY다.
+   홈 문구는 "Live in Korea. Share your memories." 도움은 옛 질문
+   (request/question/offer), 자유는 옛 생활정보(general/travel/food/language/beauty)
+   글을 그대로 매핑한다. `/help/`, `/housing/`, `/write/`, `/search/`와 옛 cat 주소
+   (housing/question/life 등)는 새 탭으로 모아 보낸다.
 2. **글 종류**: `community_posts.post_details.kind` =
    room / looking / request / question / general. 종류별 필드는 DB 제약으로 검증된다.
-   새 종류를 추가하면 마이그레이션 제약, `community-layout.js`, 작성 폼, 번역을 함께 바꾼다.
+   추억은 DB 변경 없이 general 종류 + `topic='Korea memory'` 표식으로 저장하고
+   장소는 `region`, 태그는 `area`에 둔다(`community-layout.js` MEMORY_TOPIC).
+   새 DB 종류를 추가하면 마이그레이션 제약, `community-layout.js`, 작성 폼, 번역을 함께 바꾼다.
 3. **주거 두 벌 유지**: Community 방 글(가벼운 회원 글)과 `housing_listings`
    (검수·예약 가능한 호스트 매물, 배지 "Verified stay")는 역할이 달라 합치지 않는다.
 4. **도움 두 벌 유지**: 공개 요청 글("Ask the community")과 비공개 운영자 접수

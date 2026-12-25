@@ -1344,3 +1344,15 @@ dialog[open]{opacity:1;transform:none;transition:opacity .2s ease,transform .2s 
  :focus-visible{outline:3px solid Highlight}
  .create-plus{forced-color-adjust:none}
 }
+
+/* Integrated board + memories (2026-12-25): one board, six top tabs
+   (All/Memories/Rooms available/Looking/Help/Free talk), bottom
+   Home/Search/+/Messages/My. Tabs scroll sideways on narrow screens
+   instead of clipping; white background and orange CI stay. */
+.board-tabs{gap:1.1rem;overflow-x:auto;scrollbar-width:none}
+.board-tabs::-webkit-scrollbar{display:none}
+.board-tab{font-size:1.0625rem;white-space:nowrap;padding:.7rem 0 .55rem;min-height:44px;display:inline-flex;align-items:center}
+.board-tagline{color:var(--muted);margin:.35rem 0 .8rem}
+.board-subrow .board-tagline{margin:.8rem 0}
+.memory-prompt{font-family:var(--font-display);font-size:1.125rem;font-weight:700;margin:.2rem 0 .6rem}
+.my-first-memory{color:var(--muted);margin:.4rem 0 0}

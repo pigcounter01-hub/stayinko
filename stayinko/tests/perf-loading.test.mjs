@@ -54,9 +54,9 @@ test('board enrichment signs only the cover attachment and skips other queries',
 
 test('listings load only for categories that show them', async () => {
   const app = await read('dist/app.js');
-  assert.match(app, /normalizeCommunityCategory\(params\.get\('cat'\)\) !== 'housing'\) return;/);
+  assert.match(app, /!\[.all.,.room.\]\.includes\(boardCategory\(\)\)\) return;/);
   // 카테고리를 전체·방으로 바꾸면 뒤늦게 불러온다.
-  assert.match(app, /const needListings = category === 'housing' && !listingsLoaded;/);
+  assert.match(app, /const needListings = \[.all.,.room.\]\.includes\(category\) && !listingsLoaded;/);
   assert.match(app, /needListings \? loadListings\(\)/);
 });
 
@@ -74,7 +74,7 @@ test('badges and alert preview wait for idle, panel open loads at once', async (
 test('static cache covers font and gif, headers cache assets and sdk', async () => {
   const sw = await read('dist/service-worker.js');
   const headers = await read('dist/_headers');
-  assert.match(sw, /CACHE_VERSION = 'stayinko-v46'/);
+  assert.match(sw, /CACHE_VERSION = 'stayinko-v48'/);
   assert.match(sw, /webp\|gif\|woff2\?\|ttf/);
   assert.match(headers, /\/assets\/\*\n {2}Cache-Control: public, max-age=86400/);
   assert.match(headers, /\/vendor\/supabase-2\.119\.2\.js\n {2}Cache-Control: public, max-age=31536000, immutable/);

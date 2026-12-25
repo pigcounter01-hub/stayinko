@@ -10,6 +10,6 @@
   var legacyPath = (base && p.indexOf(base) === 0 ? p.slice(base.length) : p).replace(/\/$/, '');
   var query = new URLSearchParams(location.search);
   if (legacyPath === '/write') query.set('compose', '1');
-  else query.set('cat', legacyPath === '/help' ? 'help' : 'housing');
+  else query.set('cat', legacyPath === '/help' ? 'help' : legacyPath === '/housing' ? 'room' : 'all');
   location.replace(base + '/community/?' + query + location.hash);
 })();

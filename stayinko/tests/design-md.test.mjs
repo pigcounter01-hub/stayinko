@@ -9,5 +9,5 @@ test('DESIGN.md tokens match live CSS tokens', () => {
     assert.ok(css.toUpperCase().includes(hex), hex);
   }
   assert.ok(md.includes('Pretendard') && md.includes('Noto Serif KR'));
-  assert.ok(md.includes('Rooms · Community'));
+  assert.ok(md.includes('All · Memories · Rooms available'));
 });

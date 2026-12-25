@@ -1,20 +1,22 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {readFileSync,readdirSync} from 'node:fs';
-import {boardGroups,normalizeCommunityCategory} from '../dist/community-layout.js';
+import {boardTabs,matchesBoard,normalizeCommunityCategory} from '../dist/community-layout.js';
 
-test('board categories: rooms and community questions/living info only',()=>{
-  assert.equal(normalizeCommunityCategory('housing'),'housing');
-  assert.equal(normalizeCommunityCategory('help-wanted'),'question');
-  assert.equal(normalizeCommunityCategory('help-offered'),'question');
-  assert.equal(normalizeCommunityCategory('travel'),'life');
-  assert.equal(normalizeCommunityCategory('qa'),'life');
-  assert.equal(normalizeCommunityCategory(null),'housing');
-  assert.deepEqual(boardGroups('question'),['help-wanted','help-offered']);
-  assert.deepEqual(boardGroups('life'),['travel','food','language','beauty','qa']);
+test('one integrated board: all/memories/rooms/looking/help/free, old cats map in',()=>{
+  assert.deepEqual(boardTabs.map(([cat])=>cat),['all','memory','room','looking','help','free']);
+  assert.equal(normalizeCommunityCategory('housing'),'room');
+  assert.equal(normalizeCommunityCategory('help-wanted'),'help');
+  assert.equal(normalizeCommunityCategory('question'),'help');
+  assert.equal(normalizeCommunityCategory('travel'),'free');
+  assert.equal(normalizeCommunityCategory('life'),'free');
+  assert.equal(normalizeCommunityCategory(null),'all');
+  assert.ok(matchesBoard({post_details:{kind:'request'}},'help'));
+  assert.ok(matchesBoard({post_details:{kind:'general'},topic:'Korea memory'},'memory'));
+  assert.ok(!matchesBoard({post_details:{kind:'general'}},'memory'));
 });
 
-test('shell has no duplicate top menu, bottom Home/Rooms/Community/My only',()=>{
+test('shell bottom Home/Search/Messages/My only (plus inserted by app)',()=>{
   const pages=readdirSync(new URL('../dist/',import.meta.url),{recursive:true})
     .filter(name=>String(name).endsWith('index.html'));
   let checked=0;
@@ -24,14 +26,14 @@ test('shell has no duplicate top menu, bottom Home/Rooms/Community/My only',()=>
     checked++;
     assert.ok(!html.includes('class="top-nav"'),name+' duplicate top menu');
     const bottom=html.match(/<nav class="primary-nav"[\s\S]*?<\/nav>/)[0];
-    for (const label of ['Home','Rooms','Community','My']) assert.ok(bottom.includes('>'+label+'<'),name+' '+label);
+    for (const label of ['Home','Search','Messages','My']) assert.ok(bottom.includes('>'+label+'<'),name+' '+label);
     for (const banned of ['Explore by city','Become a Host','List your home','Browse housing','Plan your stay','Busan','My Profile','menu-panel'])
       assert.ok(!html.includes(banned),name+' still has '+banned);
   }
   assert.ok(checked>=20);
 });
 
-test('board page has sub tabs and in-list write button, no help distinction',()=>{
+test('board page has six top tabs and in-list write button',()=>{
   const app=readFileSync(new URL('../dist/app.js',import.meta.url),'utf8');
   assert.match(app,/Rooms available/);
   assert.match(app,/Looking for a room/);
@@ -45,7 +47,7 @@ test('mobile header fits logo, language, auth links and icons in one line',()=>{
   const css=readFileSync(new URL('../dist/style.css',import.meta.url),'utf8');
   assert.match(css,/\.header-logo,\.main-layout \.header-logo\{width:68px;flex:none\}/);
   assert.match(css,/\.header-icon\{width:30px;height:44px\}/);
-  assert.match(css,/\.home-language-toggle\{font-size:\.68rem/);
+  assert.match(css,/\.home-language-toggle\{font-size:\.75rem/);
   assert.match(css,/\.home-auth-link\{font-size:\.7rem/);
 });
 
@@ -59,10 +61,10 @@ test('footer has small admin login link to existing operator login only',()=>{
   assert.match(lang,/footer-admin-login.*관리자 로그인.*Admin login/);
 });
 
-test('menu labels stay English and background is white, not ivory',()=>{
+test('menus English by default, Korean in Korean mode; background white',()=>{
   const lang=readFileSync(new URL('../dist/language.js',import.meta.url),'utf8');
-  for(const pair of ["'Home':'홈'","'Rooms':'방'","'Questions':'질문'","'Living info':'생활정보'","'My':'마이'",'"Community":"커뮤니티"','"Rooms available":"방 있어요"','"Looking for a room":"방 구해요"'])
-    assert.ok(!lang.includes(pair),pair);
+  for(const pair of ["'Home':'홈'",'"All":"전체"',"'Memories':'추억'","'Free talk':'자유'",'"Search":"검색"','"Rooms available":"방 내놓아요"','"Looking for a room":"방 구해요"'])
+    assert.ok(lang.includes(pair),pair);
   const css=readFileSync(new URL('../dist/style.css',import.meta.url),'utf8');
   assert.match(css,/--bg:#FFFFFF/);
   assert.ok(!/fff7ed/i.test(css));

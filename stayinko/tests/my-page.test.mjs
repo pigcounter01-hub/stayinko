@@ -65,9 +65,9 @@ test('My page is a settings-style row list', async () => {
   assert.equal(language.includes('"Edit profile":'), true);
 });
 
-test('Community list is a feed, rooms keep board rows', async () => {
+test('integrated board list uses board rows for every tab', async () => {
   const app = await read('dist/app.js');
-  assert.match(app, /category === 'housing' \? communityBoardRow\(post\) : postFeed\(\[post\],\{manage:true\}\)/);
+  assert.match(app, /linkedPost \? postFeed\(\[post\],\{manage:true,badges:true\}\) : communityBoardRow\(post\)/);
   const css = await read('dist/style.css');
   assert.match(css, /\.community-feed \.post-card\{border:0;border-bottom/);
 });

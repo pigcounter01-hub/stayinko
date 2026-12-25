@@ -28,43 +28,81 @@ export function oldRoomPost(post, now = Date.now()) {
   return ageDays >= OLD_ROOM_POST_DAYS ? {ageDays} : null;
 }
 
+// 통합 게시판(2026-12-25 확정): 전체·추억·방 내놓아요·방 구해요·도움·자유.
+// 옛 종류는 잃지 않고 새 탭으로 매핑한다. 도움=질문(request/question/offer),
+// 자유=생활정보(general/travel/food/language/beauty).
+// 추억은 DB 변경 없이 general 종류 + topic 표식으로 저장한다(운영 DB 제약이
+// general은 {"kind":"general"}만 허용). 장소는 region, 태그는 area에 둔다.
+export const MEMORY_TOPIC = 'Korea memory';
+
+export const memoryTags = [
+  'Daily life in Korea','Food and restaurants','Travel and sightseeing',
+  'Student life','Memories with friends','Leaving Korea','The neighborhood I lived in',
+];
+
 export const postTypes = {
-  room: {label:'Room available', group:'housing', category:'Places to stay', topic:'Offering a room'},
-  looking: {label:'Looking for a room', group:'housing', category:'Places to stay', topic:'Looking for a room'},
-  request: {label:'Ask the community', badge:'Community request', group:'help-wanted', category:'Questions & help', topic:'Daily life'},
-  question: {label:'Ask a question', badge:'Question', group:'help-wanted', category:'Questions & help', topic:'Other'},
-  offer: {label:'Help Offered', group:'help-offered', category:'Questions & help', topic:''},
-  travel: {label:'Travel', group:'travel', category:'Destinations', topic:''},
-  food: {label:'Food', group:'food', category:'Food', topic:''},
-  language: {label:'Language', group:'language', category:'General', topic:''},
-  beauty: {label:'Beauty', group:'beauty', category:'General', topic:''},
-  general: {label:'General post', badge:'General', group:'qa', category:'General', topic:''},
+  memory: {label:'Share a memory', badge:'Memory', group:'memory', category:'General', topic:MEMORY_TOPIC},
+  room: {label:'Room available', badge:'Rooms available', group:'room', category:'Places to stay', topic:'Offering a room'},
+  looking: {label:'Looking for a room', badge:'Looking for a room', group:'looking', category:'Places to stay', topic:'Looking for a room'},
+  request: {label:'Ask for help', badge:'Help', group:'help', category:'Questions & help', topic:'Daily life'},
+  question: {label:'Ask a question', badge:'Help', group:'help', category:'Questions & help', topic:'Other'},
+  offer: {label:'Help Offered', badge:'Help', group:'help', category:'Questions & help', topic:''},
+  travel: {label:'Travel', badge:'Free talk', group:'free', category:'Destinations', topic:''},
+  food: {label:'Food', badge:'Free talk', group:'free', category:'Food', topic:''},
+  language: {label:'Language', badge:'Free talk', group:'free', category:'General', topic:''},
+  beauty: {label:'Beauty', badge:'Free talk', group:'free', category:'General', topic:''},
+  general: {label:'Free talk', badge:'Free talk', group:'free', category:'General', topic:''},
 };
+
+export const boardTabs = [
+  ['all','All'],['memory','Memories'],['room','Rooms available'],
+  ['looking','Looking for a room'],['help','Help'],['free','Free talk'],
+];
 
 export const communityCategories = {
-  all:'All',housing:'Rooms','help-wanted':'Questions','help-offered':'Questions',
-  travel:'Living info',food:'Living info',language:'Living info',beauty:'Living info',qa:'Living info',
-  question:'Questions',life:'Living info',
-};
-
-// 게시판 구조(2026-12-24 확정): 방 게시판과 커뮤니티 게시판 두 개만 있다.
-// 커뮤니티 탭은 질문/생활정보뿐이고, 도움 필요해요/도와줄게요 구분은 없앴다.
-// 옛 cat 주소는 새 게시판으로 모아 보낸다. 글 종류(kind)와 데이터는 그대로다.
-export const boardCategories = {
-  housing:['housing'],
-  question:['help-wanted','help-offered'],
-  life:['travel','food','language','beauty','qa'],
+  all:'All',memory:'Memories',room:'Rooms available',looking:'Looking for a room',
+  help:'Help',free:'Free talk',
+  housing:'Rooms available','help-wanted':'Help','help-offered':'Help',
+  travel:'Free talk',food:'Free talk',language:'Free talk',beauty:'Free talk',qa:'Free talk',
+  question:'Help',life:'Free talk',
 };
 
 export function normalizeCommunityCategory(value) {
-  if (['housing','rooms','room'].includes(value)) return 'housing';
-  if (['question','questions','help','help-wanted','help-offered'].includes(value)) return 'question';
-  if (['life','living','travel','food','language','beauty','qa'].includes(value)) return 'life';
-  return 'housing';
+  if (['all','memory','room','looking','help','free'].includes(value)) return value;
+  if (['housing','rooms'].includes(value)) return 'room';
+  if (['question','questions','help-wanted','help-offered'].includes(value)) return 'help';
+  if (['life','living','travel','food','language','beauty','qa','general'].includes(value)) return 'free';
+  return 'all';
 }
 
-export function boardGroups(category) {
-  return boardCategories[normalizeCommunityCategory(category)];
+export function isMemoryPost(post) {
+  return post?.topic === MEMORY_TOPIC
+    && (!post.post_details?.kind || post.post_details.kind === 'general');
+}
+
+export function postBoard(post) {
+  if (isMemoryPost(post)) return 'memory';
+  const type = post.post_details?.kind;
+  if (Object.hasOwn(postTypes,type)) return postTypes[type].group;
+  if (post.category === 'Places to stay' || post.category === 'Housing posts'
+      || ['Looking for a room','Offering a room','Housing advice'].includes(post.topic)) {
+    return post.topic === 'Looking for a room' ? 'looking' : 'room';
+  }
+  if (['Questions & help','Neighborhood questions'].includes(post.category)) return 'help';
+  return 'free';
+}
+
+export function matchesBoard(post, category) {
+  const board = normalizeCommunityCategory(category);
+  return board === 'all' || postBoard(post) === board;
+}
+
+// MY 프로필 표시: 추억 수, 장소(region) 기준 방문 지역 수, 첫 추억 날짜.
+export function memoryStats(posts) {
+  const memories = (posts || []).filter(isMemoryPost);
+  const places = new Set(memories.map(post=>String(post.region || '').trim().toLowerCase()).filter(Boolean));
+  const dates = memories.map(post=>post.createdAt || post.created_at || '').filter(Boolean).sort();
+  return {count:memories.length, places:places.size, firstDate:dates[0] || null};
 }
 
 // 외부 연락처·선입금 유도 차단. 프런트 검사와 DB 트리거
@@ -149,23 +187,16 @@ export function blockedContentMessage(kind) {
 }
 
 export function communityPostKind(post) {
+  const board = postBoard(post);
   const type = post.post_details?.kind;
-  if (Object.hasOwn(postTypes,type)) {
-    const item = postTypes[type];
-    return [item.group,item.badge || item.label];
-  }
-  if (post.category === 'Places to stay' || post.category === 'Housing posts' ||
-      ['Looking for a room','Offering a room','Housing advice'].includes(post.topic)) {
-    return ['housing',post.topic === 'Offering a room' ? 'Room available' : post.topic || 'Post'];
-  }
-  if (['Questions & help','Neighborhood questions'].includes(post.category)) return ['help-wanted','Question'];
-  if (post.category === 'Food') return ['food','Food'];
-  if (['Destinations','Things to see'].includes(post.category)) return ['travel',post.category];
-  return ['qa',post.category || 'General'];
+  const badge = board === 'memory' ? 'Memory'
+    : Object.hasOwn(postTypes,type) ? postTypes[type].badge || postTypes[type].label
+    : communityCategories[board];
+  return [board,badge];
 }
 
 export function communityPostUrl(post) {
-  return '/community/?'+new URLSearchParams({cat:communityPostKind(post)[0],post:post.id})+
+  return '/community/?'+new URLSearchParams({cat:postBoard(post),post:post.id})+
     '#thread-'+encodeURIComponent(post.id);
 }
 

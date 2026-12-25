@@ -1,6 +1,6 @@
 ---
 name: StayInKo
-description: Board/feed for foreigners newly arrived in Korea. Rooms and Community, evidence-checked room posts.
+description: One integrated board for foreigners in Korea: memories, evidence-checked rooms, help and free talk. Live in Korea. Share your memories.
 colors:
   brand: "#F97316"
   primary: "#C2410C"
@@ -87,17 +87,18 @@ and white. No gradients, no pastel badge walls, no big radii, no
 shadows, no glassmorphism, no parallax, no bento grid: those read as
 generic AI templates and fight the plain board look.
 
-## Layout (confirmed 2026-12-24, do not change without the owner)
+## Layout (confirmed 2026-12-25, do not change without the owner)
 
-- Top menu: **Rooms · Community** only.
-- Bottom menu (mobile): **Home · Rooms · + · Community · My**.
-  The center `+` opens a category sheet: room available, looking for
-  a room, community question, living info.
-- Room board tabs: Rooms available / Looking for a room. Posting is a
-  button inside the list; there is no separate "list a room" menu.
-- Community tabs: Questions / Living info. No self-introduction tab,
-  no help-wanted/help-offered split; help and living info live in
-  Community.
+- One integrated board. Top menu: **All · Memories · Rooms available ·
+  Looking for a room · Help · Free talk**. Home headline: "Live in
+  Korea. Share your memories."
+- Bottom menu (mobile): **Home · Search · + · Messages · My**.
+  The center `+` opens a post-type sheet: memory, room available,
+  looking for a room, help, free talk.
+- Help is the old questions (request/question/offer); Free talk is the
+  old living info (general/travel/food/language/beauty). Old posts keep
+  showing under the new tabs. Memories are photo + a sentence or two,
+  optional place/tag, and collect in My > My Korea Memories.
 - Desktop: bottom menu hidden (no duplicate menu), only the round
   `+` shows at bottom center. Main column is 560px.
 - My page is settings-style (profile, list rows, dividers).
@@ -106,7 +107,7 @@ generic AI templates and fight the plain board look.
 ## Language and type
 
 - English is the default (foreign users); Korean is a toggle.
-  Menus stay English in both modes.
+  Menus are English by default and Korean in Korean mode.
 - Pretendard for UI/body, Noto Serif KR 700 for headings, board tabs,
   post titles and prices. Both SIL OFL 1.1: commercial use and web
   embedding allowed; the font files themselves must not be sold alone.
