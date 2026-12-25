@@ -28,4 +28,6 @@ test('header has only logo, bell and hamburger; menu holds account and language'
   assert.ok(app.includes('guest.hidden = signedIn'));
   assert.ok(app.includes('client.auth.signOut()'));
   assert.ok(!app.includes('showInHeader:true'));
+  const css=readFileSync(new URL('style.css',dist),'utf8');
+  assert.ok(css.includes('.menu-links[hidden]{display:none}'));
 });

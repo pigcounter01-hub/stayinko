@@ -152,6 +152,7 @@ footer{border-top:1px solid var(--line);padding:3rem 0 1rem}
 }
 .header-panel h2{font-size:1.375rem}
 .menu-links{display:grid;gap:.2rem}
+.menu-links[hidden]{display:none}
 .menu-links a{display:flex;align-items:center;min-height:44px;padding:.55rem .75rem;border-radius:.6rem}
 .menu-links a:hover,.menu-links a[aria-current]{background:var(--soft);color:var(--primary)}
 
