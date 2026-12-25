@@ -492,7 +492,7 @@ export async function mountAccount(container,language='en') {
           }
         }
         sessionStorage.removeItem(socialConsent);
-        location.replace(withBase('/mypage/'));
+        location.replace(withBase('/my/'));
         return;
       }
       sessionStorage.removeItem(socialConsent);
@@ -501,10 +501,10 @@ export async function mountAccount(container,language='en') {
     if (confirmation) {
       showStatus(callbackFailed
         ? 'This confirmation link is no longer available. Request a new confirmation email below.'
-        : session ? 'Your email is confirmed. You can open My Page.' : 'If you have confirmed your email, you can log in now.',
+        : session ? 'Your email is confirmed. You can open Settings.' : 'If you have confirmed your email, you can log in now.',
         callbackFailed ? 'error' : 'success');
       if (callbackFailed) addAuthLink('/login/?resend=1','Resend confirmation email');
-      if (session && !callbackFailed) addAuthLink('/mypage/','Open My Page');
+      if (session && !callbackFailed) addAuthLink('/my/','Open Settings');
     }
     if (form.dataset.auth === 'logout') {
       const authButtons = container.querySelector('.my-auth-buttons');
@@ -536,7 +536,7 @@ export async function mountAccount(container,language='en') {
         if (!notice && recovery) {
           keepDisabled = true;
           showStatus('Your password has been changed.','success');
-          addAuthLink('/mypage/','Open My Page');
+          addAuthLink('/my/','Open Settings');
           addAuthLink('/login/','Log in');
           if (submitButton) submitButton.textContent = t('Password saved');
           focusStatus();
@@ -548,7 +548,7 @@ export async function mountAccount(container,language='en') {
           }
         } else {
           const operatorLogin = operatorForm || (form.dataset.auth === 'login' && new URLSearchParams(location.search).get('next') === 'operator');
-          location.assign(withBase(operatorLogin ? '/operator/' : form.dataset.auth === 'logout' ? '/login/' : safeReturnPath(new URLSearchParams(location.search).get('next')) || '/mypage/'));
+          location.assign(withBase(operatorLogin ? '/operator/' : form.dataset.auth === 'logout' ? '/login/' : safeReturnPath(new URLSearchParams(location.search).get('next')) || '/my/'));
         }
       } catch {
         showStatus(operatorForm ? '연결이 끊겼습니다. 다시 시도해 주세요.' : 'The connection was interrupted. Please try again.','error');

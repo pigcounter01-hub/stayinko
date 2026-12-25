@@ -398,7 +398,7 @@ test('My page download UI is wired, translated and mobile-safe',async () => {
     'Your data file was downloaded. Keep it somewhere safe.',
     'Downloaded a partial file. Some sections could not be included yet. Please try again later for a complete file.',
     'Could not prepare your data file. Please try again.',
-    'You can download a JSON file of your profile, posts, replies and messages from My Page. Evidence documents and other members’ private information are not included in the file.',
+    'You can download a JSON file of your profile, posts, replies and messages from Settings. Evidence documents and other members’ private information are not included in the file.',
   ]) {
     assert.notEqual(phrase(english,'ko'),english,english);
   }

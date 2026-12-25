@@ -40,7 +40,7 @@ const sectionByPath = {
   '/concierge': 'community',
   '/search': 'community', '/property': 'community', '/host': 'community', '/host/properties/new': 'community',
   '/reservations':'settings', '/arrival-guide':'community', '/help':'community', '/housing':'community', '/write':'community', '/alerts':'settings', '/my':'settings',
-  '/messages':'settings', '/direct-messages':'settings', '/mypage':'settings', '/login':'settings', '/signup':'settings',
+  '/messages':'settings', '/direct-messages':'settings', '/login':'settings', '/signup':'settings',
   '/profile':'settings', '/partnerships':'settings', '/invite':'settings', '/install':'settings', '/help/status':'community',
 };
 const currentSection = sectionByPath[path];
@@ -1222,7 +1222,7 @@ function myPage() {
     install:'M12 3v12m0 0 4-4m-4 4-4-4M4 19h16',
     language:'M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18Zm-9-9h18M12 3c2.5 2.6 3.8 5.7 3.8 9S14.5 18.4 12 21c-2.5-2.6-3.8-5.7-3.8-9S9.5 5.6 12 3Z',
   };
-  return section(`<div class="my-profile-head"><span class="my-avatar" aria-hidden="true">S</span><div class="my-profile-text"><h1>${t('My')}</h1><p>${t('Review your records and saved places.')}</p></div><a class="my-edit-profile" href="/profile/">${t('Edit profile')}</a></div>`
+  return section(`<div class="my-profile-head"><span class="my-avatar" aria-hidden="true">S</span><div class="my-profile-text"><h1>${t('Settings')}</h1><p>${t('Review your records and saved places.')}</p></div><a class="my-edit-profile" href="/profile/">${t('Edit profile')}</a></div>`
     + reconfirmBanner
     + oldRoomBanner
     + (stats.length ? `<div class="my-stats">${stats.map(([count,label])=>`<div class="my-stat"><b>${count}</b><span>${label}</span></div>`).join('')}</div>` : '')
@@ -1323,11 +1323,11 @@ const routes = {
   </div>`),
   '/': homePage, '/arrival-guide':arrivalGuide, '/alerts':()=>section(`<div class="narrow" data-member-alerts>${title(t('Notifications'),t('Messages and community activity.'))}<output aria-live="polite">${t('Loading…')}</output></div>`), '/my':myPage, '/discover': discover, '/messages': () => section(`<div class="narrow" data-listing-messages>${title(t('Messages'),t('Private conversations about housing listings.'))}<p><a href="/direct-messages/">${t('Member messages')}</a></p><p class="safety-notice">${t('Keep contact in in-app messages. Never send a deposit or advance payment before seeing the room and signing a contract.')}</p><output aria-live="polite">${t('Loading…')}</output></div>`), '/concierge': comingSoon, '/community': communityPage,
   '/host': host, '/host/properties/new': newProperty, '/property': property, '/reservations': comingSoon,
-  '/mypage': myPage, '/login': () => account(false), '/signup': () => account(true),
+  '/login': () => account(false), '/signup': () => account(true),
 
   '/operator/login':operatorLoginPage,
   '/operator': () => section(`<div class="operator-shell" lang="ko" data-help-operator>${title('운영 대시보드', 'StayInKo 운영 업무를 확인하고 처리합니다.')}<output aria-live="polite">연결 확인 중…</output></div>`),
-  '/privacy': () => section(title(t('Privacy Policy'),t('StayInKo stores your account email, profile, posts, messages, saved posts and notifications so the service can work. Published posts are visible to visitors; messages are visible only to their participants.')) + `<p>${t('Room evidence documents are private: only you and authorized operators can view them, and they are never shown publicly. We keep your evidence document until you delete your account or ask us to delete it, and delete it then. The review record (who checked it, when, and the result) may be kept after the file is deleted.')}</p><p>${t('Drafts you write are saved only in this browser for up to 7 days so you can restore them; photos and evidence documents are never saved in drafts.')} ${t('Operators can review reported content and its submitted reason to enforce community rules. If you delete your account, an operator deletes your account and your room post evidence documents.')} ${t('You can download a JSON file of your profile, posts, replies and messages from My Page. Evidence documents and other members’ private information are not included in the file.')} ${t('We record the version of the terms you accepted and when you accepted it, and ask you to accept again when the terms change.')}</p>`),
+  '/privacy': () => section(title(t('Privacy Policy'),t('StayInKo stores your account email, profile, posts, messages, saved posts and notifications so the service can work. Published posts are visible to visitors; messages are visible only to their participants.')) + `<p>${t('Room evidence documents are private: only you and authorized operators can view them, and they are never shown publicly. We keep your evidence document until you delete your account or ask us to delete it, and delete it then. The review record (who checked it, when, and the result) may be kept after the file is deleted.')}</p><p>${t('Drafts you write are saved only in this browser for up to 7 days so you can restore them; photos and evidence documents are never saved in drafts.')} ${t('Operators can review reported content and its submitted reason to enforce community rules. If you delete your account, an operator deletes your account and your room post evidence documents.')} ${t('You can download a JSON file of your profile, posts, replies and messages from Settings. Evidence documents and other members’ private information are not included in the file.')} ${t('We record the version of the terms you accepted and when you accepted it, and ask you to accept again when the terms change.')}</p>`),
   '/terms': () => section(title(t('Terms of Service'),t('StayInKo is a community for people newly arriving in Korea. In this version StayInKo does not collect payments, and there is no payment protection.')) + `<p>${t('Anyone may post a room, but the poster must attach evidence such as a lease or business registration, and the poster is responsible if the listing is false or misleading. An evidence-checked badge means an operator checked the document; it is not a guarantee of the room or the contract.')}</p><p>${t('Never send a deposit or advance payment before seeing the room and signing a contract. Keep contact in in-app messages, do not share contact details publicly, and report or block anyone who asks for advance payment. Operators may hide reported content and restrict accounts that break these rules.')}</p><p>${t('Help is provided by community members, not professionals, unless a qualification is shown. For visa, legal or medical matters, check with a qualified professional.')}</p><p>${t('If several members report a post or reply, it may be hidden temporarily until an operator reviews it, and the author is notified. Operators may also post a notice at the top of the home page.')}</p>`),
 };
 
@@ -1351,7 +1351,7 @@ function updateShareMeta() {
 }
 
 const routeTitles = {
-  '/community':'Community', '/my':'My', '/mypage':'My',
+  '/community':'Community', '/my':'Settings',
   '/alerts':'Notifications', '/messages':'Messages',
   '/direct-messages':'Member messages', '/login':'Log in',
   '/signup':'Sign up', '/privacy':'Privacy Policy',
@@ -1375,11 +1375,11 @@ function render() {
   if (media.length) import('./post-media.js').then(module => module.showMedia(media));
 }
 const loadCommunity = async () => {
-  if (!['/', '/community', '/my', '/mypage'].includes(path)) return;
+  if (!['/', '/community', '/my'].includes(path)) return;
   try {
     const {loadSharedPosts} = await import('./community-data.js');
     const mode = homeFeedMode();
-    if (path === '/my' || path === '/mypage') {
+    if (path === '/my') {
       const [own,saved] = await Promise.allSettled([loadSharedPosts('mine'),loadSharedPosts('saved')]);
       myHasMore.mine = own.status === 'fulfilled' && Boolean(own.value.hasMore);
       myHasMore.saved = saved.status === 'fulfilled' && Boolean(saved.value.hasMore);
@@ -1410,7 +1410,7 @@ const loadCommunity = async () => {
 };
 const loadHousing = async () => {
   const hostPage = ['/host','/host/properties/new'].includes(path);
-  if (!hostPage && !['/community','/discover','/property','/my','/mypage'].includes(path)) return;
+  if (!hostPage && !['/community','/discover','/property','/my'].includes(path)) return;
   // 매물 카드는 전체·방 카테고리에서만 그린다. 도움·커뮤니티 카테고리로
   // 들어오면 매물 100건과 사진 서명을 받지 않고, 필요해질 때
   // refreshCommunitySearch가 뒤늦게 불러온다.
@@ -1434,7 +1434,7 @@ async function checkSignedIn() {
     login.textContent = t('Log in');
     signup.textContent = t('Sign up');
   }
-  if (!['/','/community','/my','/mypage'].includes(path)) return;
+  if (!['/','/community','/my'].includes(path)) return;
   try {
     const {createDataClient} = await import('./auth.js');
     const client = await createDataClient();
@@ -1445,7 +1445,7 @@ async function checkSignedIn() {
     currentUserId = data?.session?.user?.id || null;
     if (login && signup && data?.session) {
       login.href = '/my/';
-      login.textContent = t('My');
+      login.textContent = t('Settings');
       signup.hidden = true;
     }
   } catch {
@@ -2140,7 +2140,7 @@ content.addEventListener('click', async event => {
           await setSharedBookmark(id,next);
           shared.bookmarked = next;
           postControl.setAttribute('aria-pressed',String(next));
-          if (!next && ['/my','/mypage'].includes(path)) location.reload();
+          if (!next && path === '/my') location.reload();
         } catch (error) {
           if (status) status.textContent = friendlyError(error,t,navigator.onLine);
         } finally {
@@ -2387,7 +2387,7 @@ if ('serviceWorker' in navigator) {
     });
 }
 
-if (['/login', '/signup', '/mypage', '/my', '/operator/login'].includes(path)) {
+if (['/login', '/signup', '/my', '/operator/login'].includes(path)) {
   import('./auth.js').then(({mountAccount}) => mountAccount(content,language)).catch(() => {
     const status = content.querySelector('[data-auth]:not([hidden]) output');
     if (status) status.textContent = t('Account service could not load. Please try again later.');
@@ -2396,7 +2396,7 @@ if (['/login', '/signup', '/mypage', '/my', '/operator/login'].includes(path)) {
 
 // 로그아웃 후 뒤로 가기로 보호 화면이 캐시에서 되살아나면 새로 불러와
 // 로그인 화면으로 보내지게 한다.
-if (['/alerts','/messages','/direct-messages','/my','/mypage','/profile'].includes(path)) {
+if (['/alerts','/messages','/direct-messages','/my','/profile'].includes(path)) {
   window.addEventListener('pageshow', event => {
     if (event.persisted) location.reload();
   });

@@ -227,7 +227,7 @@ test('recovery submit shows saving, success and failure states prominently', asy
   assert.match(auth, /showStatus\(recovery \? 'Saving…' : 'Please wait…','info'\)/);
   assert.match(auth, /submitButton\.textContent = t\(recovery \? 'Saving…' : 'Please wait…'\)/);
   assert.match(auth, /showStatus\('Your password has been changed\.','success'\)/);
-  assert.match(auth, /addAuthLink\('\/mypage\/','Open My Page'\)/);
+  assert.match(auth, /addAuthLink\('\/my\/','Open Settings'\)/);
   assert.match(auth, /addAuthLink\('\/login\/','Log in'\)/);
   assert.match(auth, /showStatus\(notice,'error'\)/);
   assert.match(auth, /addAuthLink\('\/login\/\?reset=1','Request a new password reset link'\)/);
