@@ -189,7 +189,7 @@ export function blockedContentMessage(kind) {
 export function communityPostKind(post) {
   const board = postBoard(post);
   const type = post.post_details?.kind;
-  const badge = board === 'memory' ? 'Memory'
+  const badge = board === 'memory' ? 'Memories'
     : Object.hasOwn(postTypes,type) ? postTypes[type].badge || postTypes[type].label
     : communityCategories[board];
   return [board,badge];
