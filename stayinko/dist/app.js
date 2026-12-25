@@ -752,11 +752,12 @@ function communityBoardRow(post) {
   const tag = group==='memory' && post.area ? t(post.area) : '';
   const url = escape(communityPostUrl(post));
   const id = escape(post.id);
-  return `<article class="board-row">
-    <p class="board-row-head"><strong>${escape(t(badge))} · ${escape(nickname)}</strong>${dateLabel ? `<time>${escape(dateLabel)}</time>` : ''}</p>
+  return `<article class="board-row${cover ? '' : ' board-row-no-cover'}">
     ${cover ? `<a class="board-row-cover" href="${url}" aria-label="${escape(summary)}">${cover.type.startsWith('video/')
       ? `<video src="${escape(cover.src)}" muted playsinline preload="metadata" aria-label="${t('Post video')}"></video>`
       : `<img src="${escape(cover.src)}" alt="" loading="lazy" referrerpolicy="no-referrer">`}</a>` : ''}
+    <div class="board-row-text">
+    <p class="board-row-head"><strong>${escape(t(badge))} · ${escape(nickname)}</strong>${dateLabel ? `<time>${escape(dateLabel)}</time>` : ''}</p>
     <h2><a href="${url}">${escape(summary)}</a></h2>
     ${excerpt && excerpt !== summary ? `<p class="board-row-excerpt">${escape(excerpt)}</p>` : ''}
     ${place || tag ? `<p class="board-row-place">${escape([place,tag].filter(Boolean).join(' · '))}</p>` : ''}
@@ -767,6 +768,7 @@ function communityBoardRow(post) {
       <button type="button" class="post-icon" data-post-action="like" data-id="${id}" aria-label="${t('Like post')}" title="${t('Like post')}" aria-pressed="${Boolean(post.liked)}">${postIcon('like')}<span data-like-count>${Number(post.likes) || 0}</span></button>
       <a class="post-icon" href="${url}" aria-label="${t('Replies')}" title="${t('Replies')}">${postIcon('reply')}<span>${replyCount}</span></a>
       <button type="button" class="post-icon" data-post-action="share" data-id="${id}" aria-label="${t('Share post')}" title="${t('Share post')}"><svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><path d="M12 15V3m-4 4 4-4 4 4M5 12v8h14v-8"/></svg><span>${t('Share')}</span></button>
+    </div>
     </div>
   </article>`;
 }
