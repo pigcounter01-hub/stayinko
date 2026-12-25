@@ -273,3 +273,51 @@ export async function mountAlerts(container) {
   });
   await load();
 }
+
+// 설정 화면 알림 토글: 전체 / 메시지 / 댓글·좋아요. 기존 member_alert_mutes 사용.
+export async function mountSettingsNotifications(container) {
+  const status = container.querySelector('output');
+  try {
+    const client = await getClient();
+    if (!client) { status.textContent = t('Log in to change notification settings.'); return; }
+    const {data,error} = await client.from('member_alert_mutes').select('kind');
+    if (error) throw error;
+    const muted = new Set(data.map(row=>row.kind));
+    const groups = [
+      ['All notifications',['message','post_like','post_reply','member_follow','help_review']],
+      ['Message notifications',['message']],
+      ['Comment and like notifications',['post_reply','post_like']],
+    ];
+    const inputs = [];
+    for (const [label,kinds] of groups) {
+      const row = node('label','','settings-toggle');
+      const input = document.createElement('input');
+      Object.assign(input,{type:'checkbox',checked:!kinds.some(kind=>muted.has(kind))});
+      row.append(input,' '+t(label));
+      container.append(row);
+      inputs.push([input,kinds]);
+      input.addEventListener('change',async () => {
+        for (const [other] of inputs) other.disabled = true;
+        try {
+          for (const kind of kinds) {
+            const {error:saveError} = await client.rpc('set_member_alert_mute',{p_kind:kind,p_muted:!input.checked});
+            if (saveError) throw saveError;
+            if (input.checked) muted.delete(kind); else muted.add(kind);
+          }
+          for (const [other,otherKinds] of inputs) other.checked = !otherKinds.some(kind=>muted.has(kind));
+          status.textContent = t('Preference saved.');
+          await refreshUnreadBadges(client);
+        } catch {
+          input.checked = !input.checked;
+          status.textContent = t('Could not save preference. Try again.');
+        } finally {
+          for (const [other] of inputs) other.disabled = false;
+        }
+      });
+    }
+    container.append(node('p',t('Reservation, room reconfirmation and report result notifications always stay on.')));
+    status.textContent = '';
+  } catch {
+    status.textContent = t('Could not load preferences. Reopen to try again.');
+  }
+}

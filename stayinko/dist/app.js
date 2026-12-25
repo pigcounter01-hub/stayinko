@@ -40,7 +40,7 @@ mountConnectionBanner({t,onReconnect:()=>{
 }});
 if (!path.startsWith('/operator')) mountLanguageMenu(language);
 // 헤더는 로고·알림 종·삼지창만. 언어 전환은 삼지창 안에 있다.
-for (const btn of document.querySelectorAll('[data-my-language]')) { btn.textContent = language==='ko' ? 'English' : '한국어'; btn.lang = language==='ko' ? 'en' : 'ko'; }
+for (const btn of document.querySelectorAll('[data-my-language]:not(.my-row)')) { btn.textContent = language==='ko' ? 'English' : '한국어'; btn.lang = language==='ko' ? 'en' : 'ko'; }
 
 // 하단 메뉴: 메모리·룸·+(글쓰기)·커뮤니티·설정.
 const sectionByPath = {
@@ -1241,6 +1241,10 @@ function myPage() {
     listings:'M4 21V5a2 2 0 0 1 2-2h8a2 2 0 0 1 2 2v16M2 21h20M9 7h2m-2 4h2m-2 4h2',
     install:'M12 3v12m0 0 4-4m-4 4-4-4M4 19h16',
     language:'M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18Zm-9-9h18M12 3c2.5 2.6 3.8 5.7 3.8 9S14.5 18.4 12 21c-2.5-2.6-3.8-5.7-3.8-9S9.5 5.6 12 3Z',
+    lock:'M6 11V8a6 6 0 0 1 12 0v3M5 11h14v10H5zM12 15v2',
+    block:'M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18Zm-6.5-6.5 13-13',
+    help:'M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18Zm-3-13a3 3 0 1 1 4.6 2.3c-.9.4-1.6 1-1.6 2.2M12 17h.01',
+    info:'M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18Zm0-13h.01M12 11v6',
   };
   return section(`<div class="my-profile-head"><span class="my-avatar" aria-hidden="true">S</span><div class="my-profile-text"><h1>${t('Settings')}</h1><p>${t('Review your records and saved places.')}</p></div><a class="my-edit-profile" href="/profile/">${t('Edit profile')}</a></div>`
     + reconfirmBanner
@@ -1256,22 +1260,43 @@ function myPage() {
     + myRow('/messages/',icons.messages,'Messages')
     + myRow('/alerts/',icons.bell,'Notifications')
     + myRow('#my-reviews',icons.reviews,'Reviews about me')
-    + `</nav><h2 class="my-section-title">${t('Settings')}</h2><nav class="my-menu" aria-label="${t('Settings')}">`
-    + myRow('/profile/',icons.profile,'Profile settings')
-    + myRow('/host',icons.listings,'My listings')
-    + `<button class="my-row" type="button" data-my-language><span class="my-row-icon">${myIcon(icons.language)}</span><span class="my-row-label">${t('Language')}</span><span class="my-row-value">${language === 'ko' ? '한국어' : 'English'}</span><span class="my-chevron" aria-hidden="true">›</span></button>`
-    + myRow('/install/',icons.install,'Install app')
+    + `</nav><h2 class="my-section-title">${t('Account')}</h2><nav class="my-menu" aria-label="${t('Account')}">`
+    + myRow('/profile/',icons.profile,'Edit profile')
+    + myRow('/login/?reset=1',icons.lock,'Change password')
     + `</nav>`
-    + `<form class="my-logout" data-auth="logout" method="post" hidden><fieldset disabled><p>${t('Signed in as')} <strong data-session-email></strong></p><button class="my-row my-logout-row" type="submit"><span class="my-row-label">${t('Log out')}</span><span class="my-chevron" aria-hidden="true">›</span></button></fieldset><output aria-live="polite"></output></form><section class="data-export" data-data-export hidden>
+    + `<form class="my-logout" data-auth="logout" method="post" hidden><fieldset disabled><p>${t('Signed in as')} <strong data-session-email></strong></p><button class="my-row my-logout-row" type="submit"><span class="my-row-label">${t('Log out')}</span><span class="my-chevron" aria-hidden="true">›</span></button></fieldset><output aria-live="polite"></output></form><section data-account-deletion hidden>
+      <h3>${t('Delete account')}</h3>
+      <button type="button" class="button outline" disabled>${t('Request account deletion')}</button>
+      <output aria-live="polite"></output>
+    </section>`
+    + `<h2 class="my-section-title">${t('Notifications')}</h2><div data-settings-notifications><output aria-live="polite">${t('Loading…')}</output></div>`
+    + `<h2 class="my-section-title">${t('Language')}</h2><nav class="my-menu" aria-label="${t('Language')}">`
+    + `<button class="my-row" type="button" data-my-language><span class="my-row-icon">${myIcon(icons.language)}</span><span class="my-row-label">${t('Language')}</span><span class="my-row-value">${language === 'ko' ? '한국어' : 'English'}</span><span class="my-chevron" aria-hidden="true">›</span></button>`
+    + `</nav><h2 class="my-section-title">${t('Privacy')}</h2><nav class="my-menu" aria-label="${t('Privacy')}">`
+    + myRow('/profile/#blocked-members',icons.block,'Blocked members')
+    + `</nav><section class="data-export" data-data-export hidden>
       <h3>${t('Download my data')}</h3>
       <p>${t('Get a JSON file with your profile, posts, replies and messages. Evidence documents and other members’ private information are not included.')}</p>
       <button type="button" class="button outline" disabled>${t('Download my data')}</button>
       <output aria-live="polite"></output>
-    </section><section data-account-deletion hidden>
-      <h3>${t('Account deletion')}</h3>
-      <button type="button" class="button outline" disabled>${t('Request account deletion')}</button>
-      <output aria-live="polite"></output>
-    </section><div class="buttons my-auth-buttons" hidden>${link('/login',t('Log in'),'outline')}${link('/signup',t('Create account'),'outline')}</div>`) +
+    </section>`
+    + `<h2 class="my-section-title">${t('Support')}</h2>
+      <details class="settings-faq"><summary>${t('Frequently asked questions')}</summary>
+        <p><strong>${t('How do I post a room?')}</strong><br>${t('Tap + and choose Offering a room. Attach evidence such as a lease or business registration; an operator checks it before the post becomes public.')}</p>
+        <p><strong>${t('Should I pay before seeing a room?')}</strong><br>${t('No. Never send a deposit or advance payment before seeing the room and signing a contract.')}</p>
+        <p><strong>${t('How do I change my password?')}</strong><br>${t('Use Change password above. We email you a reset link.')}</p>
+      </details>
+      <details class="settings-faq"><summary>${t('Contact us')}</summary>
+        <form class="form" data-support-form="inquiry"><label>${t('Your message')}<textarea name="message" minlength="10" maxlength="2000" required></textarea></label><button class="button">${t('Send')}</button><output aria-live="polite"></output></form>
+      </details>
+      <details class="settings-faq"><summary>${t('Report an error')}</summary>
+        <form class="form" data-support-form="error"><label>${t('What went wrong?')}<textarea name="message" minlength="10" maxlength="2000" required></textarea></label><button class="button">${t('Send')}</button><output aria-live="polite"></output></form>
+      </details>`
+    + `<h2 class="my-section-title">${t('App info')}</h2><nav class="my-menu" aria-label="${t('App info')}">`
+    + myRow('/terms/',icons.info,'Terms of Service')
+    + myRow('/privacy/',icons.info,'Privacy Policy')
+    + `<div class="my-row"><span class="my-row-icon">${myIcon(icons.info)}</span><span class="my-row-label">${t('App version')}</span><span class="my-row-value">v65</span></div>`
+    + `</nav><div class="buttons my-auth-buttons" hidden>${link('/login',t('Log in'),'outline')}${link('/signup',t('Create account'),'outline')}</div>`) +
     section(`<div id="my-records">`
       + myGroup('my-memories','My Korea Memories',memoryPosts,myEmpty.memories)
       + myGroup('my-rooms','My room posts',roomPosts,myEmpty.rooms)
@@ -1545,6 +1570,33 @@ const accountDeletion = content.querySelector('[data-account-deletion]');
 if (accountDeletion) import('./account-deletion.js').then(module => module.mountAccountDeletion(accountDeletion)).catch(() => {
   accountDeletion.querySelector('output').textContent = t('Account settings could not load.');
 });
+const settingsNotifications = content.querySelector('[data-settings-notifications]');
+if (settingsNotifications) import('./member-alerts.js').then(module => module.mountSettingsNotifications(settingsNotifications)).catch(() => {
+  settingsNotifications.querySelector('output').textContent = t('Notifications are temporarily unavailable.');
+});
+for (const form of content.querySelectorAll('[data-support-form]')) {
+  form.addEventListener('submit', async event => {
+    event.preventDefault();
+    const output = form.querySelector('output');
+    const button = form.querySelector('button');
+    const message = form.elements.message.value.trim();
+    button.disabled = true;
+    try {
+      const {createDataClient} = await import('./auth.js');
+      const client = await createDataClient();
+      const {data:{session}} = client ? await client.auth.getSession() : {data:{session:null}};
+      if (!session) { output.textContent = t('Log in to send this.'); return; }
+      const {error} = await client.rpc('submit_support_request',{p_kind:form.dataset.supportForm,p_message:message});
+      if (error) throw error;
+      form.reset();
+      output.textContent = t('Sent. We will reply to your account email.');
+    } catch {
+      output.textContent = t('Could not send. Please try again.');
+    } finally {
+      button.disabled = false;
+    }
+  });
+}
 const operator = content.querySelector('[data-help-operator]');
 if (operator) import('./help-operator.js').then(module => module.mountOperator(operator)).catch(() => {
   operator.querySelector('output').textContent = '운영 서버에 연결하지 못했습니다.';

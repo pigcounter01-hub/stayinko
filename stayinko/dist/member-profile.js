@@ -201,6 +201,7 @@ function addConnections(container,client) {
 
 function addBlockedMembers(container,client) {
   const panel = document.createElement('details');
+  panel.id = 'blocked-members';
   const summary = document.createElement('summary');
   summary.textContent = t('Blocked members');
   const list = document.createElement('ul');
@@ -322,6 +323,10 @@ export async function mountMemberProfile(container) {
   form.hidden = false;
   addConnections(container,client);
   addBlockedMembers(container,client);
+  if (location.hash === '#blocked-members') {
+    const panel = container.querySelector('#blocked-members');
+    if (panel) { panel.open = true; panel.scrollIntoView(); }
+  }
   const photoPreview = form.querySelector('[data-profile-photo]');
   let previousPhoto = profile?.photo_path ?? null;
   await showPhoto(photoPreview,bucket,previousPhoto);
