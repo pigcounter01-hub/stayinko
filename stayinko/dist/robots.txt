@@ -12,7 +12,6 @@ Disallow: /concierge
 # Private and account pages.
 Disallow: /operator
 Disallow: /my
-Disallow: /mypage
 Disallow: /messages
 Disallow: /direct-messages
 Disallow: /alerts

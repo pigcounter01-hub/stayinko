@@ -54,7 +54,7 @@ test('auth-config.json keeps its no-store header', async () => {
 test('Pages serving simulation: entries, assets, fallback, missing assets', () => {
   const files = new Set([
     'index.html', 'app.js', 'style.css', 'auth-config.json',
-    'community/index.html', 'my/index.html', 'mypage/index.html',
+    'community/index.html', 'my/index.html',
     'host/properties/new/index.html', 'operator/login/index.html',
     'assets/hero.jpg', 'assets/404.html', 'vendor/supabase.js', 'vendor/404.html',
   ]);
