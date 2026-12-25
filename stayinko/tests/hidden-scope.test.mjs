@@ -6,8 +6,12 @@ const read = path => readFile(new URL('../'+path, import.meta.url), 'utf8');
 
 test('first-version excluded features have no entry points', async () => {
   const app = await read('dist/app.js');
-  // Direct URLs show a coming-soon page instead of the feature.
-  for (const route of ['/meetups', '/challenges', '/partnerships', '/reservations', '/concierge']) {
+  // Meetups/challenges/premium are deleted entirely: no routes at all.
+  for (const word of ['meetup', 'challenge', 'premium']) {
+    assert.equal(new RegExp(word, 'i').test(app), false, word);
+  }
+  // Remaining excluded features show a coming-soon page on direct URLs.
+  for (const route of ['/partnerships', '/reservations', '/concierge']) {
     assert.match(app, new RegExp(`'${route}': comingSoon`), route);
   }
   // No rendered links into excluded features (dormant concierge demo code aside).

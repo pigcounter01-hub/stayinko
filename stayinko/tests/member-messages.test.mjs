@@ -155,7 +155,7 @@ test('migration fills the production gap and enforces message and block rules', 
     // 알림 음소거 설정·해제. 넓어진 알림 종류 제약은 그대로다.
     await setActor(alice);
     await db.query("select public.set_member_alert_mute('post_reply',true)");
-    await db.query("select public.set_member_alert_mute('meetup_reminder',true)");
+    await db.query("select public.set_member_alert_mute('post_like',true)");
     assert.equal(await count(
       "select count(*)::integer n from public.member_alert_mutes"),2);
     await db.query("select public.set_member_alert_mute('post_reply',false)");

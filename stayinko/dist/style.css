@@ -541,14 +541,6 @@ a[data-nav="messages"],a[data-nav="alerts"]{position:relative}
 .report-media{display:grid;gap:.5rem;margin-top:.6rem}
 .report-media img,.report-media video{max-width:100%;max-height:22rem;object-fit:contain}
 
-.meetup-cover {
-  display: block;
-  width: 100%;
-  max-height: 320px;
-  aspect-ratio: 16 / 9;
-  object-fit: cover;
-  border-radius: 12px;
-}
 
 /* Keep keyboard navigation visible above fixed and sticky bars. */
 .skip-link {
@@ -733,10 +725,6 @@ a.operator-stat:hover,a.operator-stat:focus-visible{border-color:var(--primary)}
 .home-page .post-filters{margin:.25rem 0 .4rem;scrollbar-width:thin}
 .home-page .post-filters .chip{background:var(--surface);border:1px solid var(--line);border-radius:2rem}
 .home-page .post-filters .chip[aria-current]{background:var(--soft);border-color:var(--primary);color:var(--primary)}
-.home-meetup{display:flex;align-items:center;justify-content:space-between;gap:1rem;margin:.65rem 0;text-decoration:none;padding:.85rem}
-.home-meetup strong,.home-meetup small,.home-meetup span span{display:block}
-.home-meetup small{color:var(--primary);font-weight:700}
-.home-meetup span span{color:var(--muted);font-size:.8125rem}
 .home-page .record-feed .post-card{grid-template-columns:minmax(0,1fr);position:relative;border-radius:19px}
 .home-page .record-feed .post-avatar{position:absolute;inset-block-start:1rem;inset-inline-start:1rem}
 .home-page .record-feed :is(.post-byline,.post-meta){padding-inline-start:3rem}

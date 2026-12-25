@@ -16,8 +16,6 @@ const titles = {
   post_reply:'New community reply',
   member_follow:'New follower',
   help_review:'New help review',
-  meetup_approved:'Meetup membership approved',
-  meetup_reminder:'Meetup starting within 24 hours',
   room_reconfirmation:'Room post reconfirmation needed',
   report_result:'Your report was reviewed',
   content_auto_hidden:'Your content is temporarily hidden',

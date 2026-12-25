@@ -36,12 +36,12 @@ const sectionByPath = {
   '/search': 'rooms', '/property': 'rooms', '/host': 'rooms', '/host/properties/new': 'rooms',
   '/reservations':'profile', '/arrival-guide':'community', '/help':'community', '/housing':'rooms', '/write':'community', '/alerts':'alerts', '/my':'profile',
   '/messages':'messages', '/direct-messages':'messages', '/mypage':'profile', '/login':'profile', '/signup':'profile',
-  '/profile':'profile', '/partnerships':'profile', '/invite':'profile', '/install':'profile', '/meetups':'home', '/challenges':'home', '/help/status':'community',
+  '/profile':'profile', '/partnerships':'profile', '/invite':'profile', '/install':'profile', '/help/status':'community',
 };
 const currentSection = sectionByPath[path];
-// 기획 v2 첫 버전 제외 범위(모임·챌린지·브랜드 제휴·예약)는 진입점을 숨긴다.
+// 기획 v2 첫 버전 제외 범위(브랜드 제휴·예약)는 진입점을 숨긴다.
 // 정적 레이아웃이 경로별 index.html에 복제돼 있어 공통 스크립트에서 한 번에 숨긴다.
-for (const item of document.querySelectorAll('a[href^="/meetups"],a[href^="/challenges"],a[href^="/partnerships"],a[href^="/reservations"]')) {
+for (const item of document.querySelectorAll('a[href^="/partnerships"],a[href^="/reservations"]')) {
   if (!content.contains(item)) item.hidden = true;
 }
 for (const item of document.querySelectorAll('a[href^="/concierge"]')) {
@@ -196,7 +196,7 @@ const samplePosts = [
   },
   {
     id:'sample-language-night',category:'General',region:'Seoul',post_details:{kind:'language'},
-    subject:'Language exchange night at a Seoul café',body:'An example of a casual meetup to practice Korean and English over coffee.',
+    subject:'Language exchange night at a Seoul café',body:'An example post about practicing Korean and English over coffee.',
     sampleAuthor:'Leo',sampleCity:'Berlin',
     media:[{type:'image/webp',name:'Language exchange in a café',src:'/assets/community-life-explore.webp',position:'left'}],
   },
@@ -1281,8 +1281,6 @@ const routes = {
       <p>${t('On Android or desktop, open your browser menu and choose Install app or Add to Home screen if available.')}</p>
     </details>
   </div>`),
-  '/meetups': comingSoon,
-  '/challenges': comingSoon,
   '/': homePage, '/arrival-guide':arrivalGuide, '/alerts':()=>section(`<div class="narrow" data-member-alerts>${title(t('Notifications'),t('Messages and community activity.'))}<output aria-live="polite">${t('Loading…')}</output></div>`), '/my':myPage, '/discover': discover, '/messages': () => section(`<div class="narrow" data-listing-messages>${title(t('Messages'),t('Private conversations about housing listings.'))}<p><a href="/direct-messages/">${t('Member messages')}</a></p><p class="safety-notice">${t('Keep contact in in-app messages. Never send a deposit or advance payment before seeing the room and signing a contract.')}</p><output aria-live="polite">${t('Loading…')}</output></div>`), '/concierge': comingSoon, '/community': communityPage,
   '/host': host, '/host/properties/new': newProperty, '/property': property, '/reservations': comingSoon,
   '/mypage': myPage, '/login': () => account(false), '/signup': () => account(true),

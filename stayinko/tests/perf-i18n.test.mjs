@@ -31,7 +31,7 @@ test('home session is checked once for links and signed-in state', async () => {
 });
 
 test('supabase origin is preconnected in both html copies', async () => {
-  for (const path of ['dist/index.html', 'dist/meetups/index.html']) {
+  for (const path of ['dist/index.html']) {
     const html = await read(path);
     assert.match(html,
       /<link rel="preconnect" href="https:\/\/wafbrhxhvsbcqiskybsk\.supabase\.co" crossorigin>/,

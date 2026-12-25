@@ -70,7 +70,7 @@ test('manifest link swaps by language and meta stays english', async () => {
   assert.equal(link.href,'/manifest.webmanifest');
   assert.equal(applyManifestLanguage('ko',{querySelector:()=>null}),false);
 
-  for (const page of ['dist/index.html','dist/meetups/index.html']) {
+  for (const page of ['dist/index.html']) {
     const html = await read(page);
     // 기본 링크는 영어 manifest, 한국어일 때만 인라인 스크립트가 바꾼다.
     assert.match(html,/rel="manifest" href="manifest\.webmanifest"/,page);
