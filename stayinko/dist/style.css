@@ -1356,3 +1356,16 @@ dialog[open]{opacity:1;transform:none;transition:opacity .2s ease,transform .2s 
 .board-subrow .board-tagline{margin:.8rem 0}
 .memory-prompt{font-family:var(--font-display);font-size:1.125rem;font-weight:700;margin:.2rem 0 .6rem}
 .my-first-memory{color:var(--muted);margin:.4rem 0 0}
+
+/* 사진 기획 피드형 홈 카드 */
+.board-row{padding:1rem 0}
+.board-row-head{display:flex;justify-content:space-between;gap:1rem;margin:0 0 .5rem}
+.board-row-head time{color:var(--muted);font-size:.8125rem;white-space:nowrap}
+.board-row-cover{display:block;margin:.25rem 0 .6rem}
+.board-row-cover img,.board-row-cover video{width:100%;aspect-ratio:4/3;object-fit:cover;border-radius:.5rem}
+.board-row h2 a{color:var(--ink);text-decoration:none}
+.board-row h2 a:hover{text-decoration:underline}
+.board-row-place{color:var(--muted);margin:.35rem 0 0}
+.board-row-actions{margin-top:.5rem}
+.create-plus{display:flex!important;flex-direction:column;align-items:center;justify-content:center;gap:1px}
+.create-plus-label{font-size:.625rem;line-height:1;font-weight:600}
