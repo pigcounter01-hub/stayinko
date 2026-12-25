@@ -70,7 +70,7 @@ small{font-size:.825rem;color:var(--muted)}
 .row{justify-content:space-between}
 .surface{background:transparent;border-top:1px solid var(--line)}
 .grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,235px),1fr));gap:1rem;margin-top:1.5rem}
-.city-grid,.service-grid{grid-template-columns:repeat(4,minmax(0,1fr))}
+.city-grid,.service-grid{grid-template-columns:repeat(5,minmax(0,1fr))}
 .card{display:block;background:var(--surface);border:1px solid var(--line);border-radius:var(--radius);padding:1.25rem}
 a.card:hover{border-color:var(--primary)}
 .city{position:relative;overflow:hidden;min-height:210px;padding:0;color:white}
@@ -636,7 +636,7 @@ a[data-nav="messages"],a[data-nav="alerts"]{position:relative}
 .operator-top .button{min-height:44px;padding:.35rem .75rem;font-size:.8125rem}
 .operator-workspace-content{width:min(100%,1180px);margin-inline:auto;padding:clamp(1rem,3vw,2.25rem)}
 .operator-workspace-content h1{margin:0 0 1rem;font-size:clamp(1.35rem,3vw,2rem)}
-.operator-stat-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:.85rem;margin-bottom:1.1rem}
+.operator-stat-grid{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:.85rem;margin-bottom:1.1rem}
 .operator-stat{display:grid;align-content:start;gap:.5rem;min-width:0;text-decoration:none;padding:1rem;overflow-wrap:anywhere}
 a.operator-stat:hover,a.operator-stat:focus-visible{border-color:var(--primary)}
 .operator-stat-label{display:flex;justify-content:space-between;align-items:center;gap:.35rem;font-size:.875rem;font-weight:650}
@@ -1101,7 +1101,7 @@ td,th{border-bottom:1px solid var(--line)}
 .header-actions{align-items:center}
 a.header-icon{text-decoration:none;position:relative}
 .home-language-toggle{min-height:44px;flex-shrink:0;font-size:.8125rem;padding-inline:.6rem}
-.primary-nav{grid-template-columns:repeat(4,minmax(0,1fr))!important}
+.primary-nav{grid-template-columns:repeat(5,minmax(0,1fr))!important}
 .board-tabs{display:flex;gap:1.6rem;border-bottom:1px solid var(--line)}
 .board-tab{font-family:var(--font-display);font-size:clamp(1.7rem,6vw,2.4rem);font-weight:800;color:var(--muted);text-decoration:none;padding:.2rem 0 .5rem;border-bottom:4px solid transparent;margin-bottom:-1px}
 .board-tab[aria-current]{color:var(--ink);border-bottom-color:var(--primary)}
@@ -1256,7 +1256,7 @@ h1,h2,h3,.brand,.board-tab,.board-home-title,.stream-heading h2,.post-card h3,.b
 /* Create (+) button (2026-12-25): Threads-style center of bottom nav.
    Mobile: 5 columns Home/Rooms/+/Community/My. Desktop: bottom nav stays
    hidden (no duplicate menu) and only the round + shows, bottom center. */
-.primary-nav{grid-template-columns:repeat(4,minmax(0,1fr))!important}
+.primary-nav{grid-template-columns:repeat(5,minmax(0,1fr))!important}
 .create-plus{justify-self:center;align-self:center;width:48px;height:48px;min-height:48px!important;padding:0!important;border:0;border-radius:999px;background:var(--primary);color:#fff;display:grid!important;place-items:center;cursor:pointer;box-shadow:0 6px 16px rgb(249 115 22/.35)}
 .create-plus:hover{filter:brightness(1.05)}
 .create-plus:active{transform:scale(.95)}
@@ -1413,14 +1413,14 @@ dialog.post-editor::backdrop{transition:opacity .2s ease}
 
 /* Desktop bottom bar alignment (2026-12-25): the content column is the
    right 560px of the 840px workspace, so a viewport-centered bar sits
-   left of the content. Pin the whole bar (Memory/+ /Community/Settings)
+   left of the content. Pin the whole bar (Memory/Room/+ /Community/Settings)
    to the content column's right edge and width instead. */
 @media(min-width:900px){
  .main-layout .primary-nav,.main-layout.home-page.guest-home .primary-nav{
   display:grid!important;position:fixed;left:auto;
   right:max(var(--gutter),calc((100% - var(--main-workspace)) / 2));
   bottom:0;transform:none;width:var(--main-width);height:auto;z-index:9;
-  grid-template-columns:repeat(4,minmax(0,1fr));gap:0;padding:.35rem;
+  grid-template-columns:repeat(5,minmax(0,1fr));gap:0;padding:.35rem;
   background:var(--surface);border:1px solid var(--line);border-bottom:0;
   border-radius:12px 12px 0 0}
  .main-layout .primary-nav>a{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;min-height:56px;padding:.3rem .1rem}
@@ -1456,3 +1456,14 @@ dialog.post-editor::backdrop{transition:opacity .2s ease}
  .board-row-excerpt{-webkit-line-clamp:2;font-size:.875rem}
  .board-row-head time{display:none}
 }
+
+/* Room split (2026-12-25): Room is its own bottom tab; community has no
+   room tabs. Room page: title, Rooms available / Looking for a room tabs,
+   horizontal cards with deposit / monthly rent / move-in lines. */
+.room-title{font-family:var(--font-display);font-size:2rem;font-weight:700;margin:.4rem 0 .2rem}
+.room-tabs{gap:1.6rem}
+.room-tabs .board-tab{font-size:1.05rem}
+.room-card-meta{margin:.55rem 0 0;display:grid;gap:.3rem}
+.room-card-meta div{display:flex;justify-content:space-between;gap:1rem}
+.room-card-meta dt{color:var(--muted);font-size:.875rem}
+.room-card-meta dd{margin:0;font-weight:700;font-size:.9375rem;text-align:right}

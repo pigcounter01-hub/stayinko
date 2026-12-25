@@ -46,7 +46,7 @@ export async function mountDirectMessages(container) {
     const actions = element('div');
     actions.className = 'empty-actions';
     const rooms = element('a',t('Browse rooms'));
-    rooms.href = '/community/?cat=room';
+    rooms.href = '/room/?cat=room';
     rooms.className = 'button';
     const help = element('a',t('Ask for help'));
     help.href = '/community/?cat=help';

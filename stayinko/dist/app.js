@@ -1,4 +1,4 @@
-import {blockedContentMessage,blockedPublicContent,boardTabs,cityFromNeighborhood,communityCategories,communityPostKind,communityPostUrl,isMemoryPost,isSharingPost,matchesBoard,memoryStats,memoryTags,normalizeCommunityCategory,oldRoomPost,postTypes,roomReconfirmation} from './community-layout.js';
+import {blockedContentMessage,blockedPublicContent,boardTabs,cityFromNeighborhood,communityCategories,communityPostKind,communityPostUrl,isMemoryPost,isSharingPost,matchesBoard,memoryStats,memoryTags,normalizeCommunityCategory,oldRoomPost,postTypes,roomReconfirmation,roomTabs} from './community-layout.js';
 import {mountPostTranslation} from './post-translation.js';
 import {interfaceLanguage,mountLanguageMenu,phrase} from './language.js';
 import {friendlyError,guardSubmit,mountConnectionBanner,releaseSubmit} from './connection-status.js';
@@ -11,7 +11,7 @@ const content = document.querySelector('#content');
 let params = new URLSearchParams(location.search);
 const path = stripBase(location.pathname).replace(/\/$/, '') || '/';
 // 옛 별칭 경로는 커뮤니티 게시판으로 보낸다 (AGENTS.md 아키텍처 결정 1).
-const aliasPaths = {'/help':'/community/?cat=needhelp','/housing':'/community/?cat=room','/write':'/community/?cat=all&compose=1','/search':'/community/?cat=all'};
+const aliasPaths = {'/help':'/community/?cat=needhelp','/housing':'/room/?cat=room','/write':'/community/?cat=all&compose=1','/search':'/community/?cat=all'};
 if (aliasPaths[path]) {
   const target = new URL(aliasPaths[path], location.origin);
   for (const [key,value] of params) if (!target.searchParams.has(key)) target.searchParams.set(key,value);
@@ -20,6 +20,13 @@ if (aliasPaths[path]) {
 }
 
 // 옛 주소(cat=housing&housingView=looking 등)도 새 통합 탭으로 읽는다.
+// 방 글은 커뮤니티에서 삭제하고 룸으로만 간다. 옛 커뮤니티 방 주소도 룸으로 보낸다.
+if (path === '/community' && ['room','looking','housing','rooms'].includes(params.get('cat'))) {
+  const target = new URLSearchParams(params);
+  target.set('cat', params.get('housingView') === 'looking' || params.get('cat') === 'looking' ? 'looking' : 'room');
+  target.delete('housingView');
+  location.replace(withBase('/room/') + '?' + target);
+}
 const boardCategory = () => params.get('housingView') === 'looking'
   && ['housing','rooms'].includes(params.get('cat')) ? 'looking'
   : normalizeCommunityCategory(params.get('cat'));
@@ -33,12 +40,12 @@ mountConnectionBanner({t,onReconnect:()=>{
 }});
 if (!path.startsWith('/operator')) mountLanguageMenu(language,{showInHeader:true});
 
-// 하단 메뉴: 메모리·+(글쓰기)·커뮤니티·설정.
+// 하단 메뉴: 메모리·룸·+(글쓰기)·커뮤니티·설정.
 const sectionByPath = {
   '/': 'memory', '/discover': 'community',
-  '/community': 'community',
-  '/search': 'community', '/property': 'community', '/host': 'community', '/host/properties/new': 'community',
-  '/arrival-guide':'community', '/help':'community', '/housing':'community', '/write':'community', '/alerts':'settings', '/my':'settings',
+  '/community': 'community', '/room': 'room',
+  '/search': 'community', '/property': 'room', '/host': 'room', '/host/properties/new': 'room',
+  '/arrival-guide':'community', '/help':'community', '/housing':'room', '/write':'community', '/alerts':'settings', '/my':'settings',
   '/messages':'settings', '/direct-messages':'settings', '/login':'settings', '/signup':'settings',
   '/profile':'settings', '/invite':'settings', '/install':'settings', '/help/status':'community',
 };
@@ -55,10 +62,11 @@ if (!path.startsWith('/operator') && !['/login','/signup'].includes(path)) {
   const nav = document.querySelector('.primary-nav');
   if (nav && !nav.querySelector('[data-create-plus]')) {
     // 정적 HTML의 옛 하단 메뉴(홈·검색·메시지·MY)를 새 구조로 바꾼다:
-    // 메모리 · +(글·사진·동영상) · 커뮤니티 · 설정
+    // 메모리 · 룸 · +(글·사진·동영상) · 커뮤니티 · 설정
     const navIcon = path => `<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="${path}"></path></svg>`;
     nav.innerHTML =
       `<a data-nav="memory" href="./">${navIcon('M4 5h16v14H4zM4 15l5-5 4 4 3-3 4 4M8.5 8.5h.01')}<span>${t('Memory')}</span></a>`
+      + `<a data-nav="room" href="room/?cat=room">${navIcon('M4 11 12 4l8 7M6 9.5V20h12V9.5M10 20v-6h4v6')}<span>${t('Room')}</span></a>`
       + `<a data-nav="community" href="community/?cat=all">${navIcon('M8 18H5a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2h-8l-3 3z')}<span>${t('Community')}</span></a>`
       + `<a data-nav="settings" href="my/">${navIcon('M12 15a3 3 0 1 0 0-6 3 3 0 0 0 0 6Zm7-3a7 7 0 0 0-.1-1.2l2-1.5-2-3.4-2.3 1a7 7 0 0 0-2-1.2L14.2 3h-4l-.4 2.7a7 7 0 0 0-2 1.2l-2.3-1-2 3.4 2 1.5A7 7 0 0 0 5.4 12c0 .4 0 .8.1 1.2l-2 1.5 2 3.4 2.3-1a7 7 0 0 0 2 1.2l.4 2.7h4l.4-2.7a7 7 0 0 0 2-1.2l2.3 1 2-3.4-2-1.5c.1-.4.1-.8.1-1.2Z')}<span>${t('Settings')}</span></a>`;
     for (const item of nav.querySelectorAll('[data-nav]')) {
@@ -78,8 +86,8 @@ if (!path.startsWith('/operator') && !['/login','/signup'].includes(path)) {
     const choices = [
       ['/community/?cat=memory&compose=memory', 'Share a memory'],
       ['/community/?cat=language&compose=language', 'Language exchange'],
-      ['/community/?cat=looking&compose=looking', 'Looking for a room'],
-      ['/community/?cat=room&compose=room', 'Offering a room'],
+      ['/room/?cat=looking&compose=looking', 'Looking for a room'],
+      ['/room/?cat=room&compose=room', 'Offering a room'],
       ['/community/?cat=offer&compose=offer', 'Help offered'],
       ['/community/?cat=needhelp&compose=request', 'Need help'],
       ['/community/?cat=food&compose=food', 'Restaurants'],
@@ -316,7 +324,7 @@ function postFeed(items, {manage = false, cards = false, badges = false, photoGr
   const originals = new Map(posts().map(post => [post.id, post]));
   return `<div class="post-feed${cards ? ' record-feed' : ''}">${items.map(post => {
     const id = escape(post.id);
-    const discussion = '/community/';
+    const discussion = ['room','looking'].includes(communityPostKind(post)[0]) ? '/room/' : '/community/';
     const liked = !!post.liked;
     const recommendation = recommendedUrl(post.recommendation);
     const sample = samplePosts.some(item => item.id === post.id);
@@ -474,7 +482,7 @@ function discover() {
     (!city || item.city === city) && matchesKeyword(term, item.name, item.city, item.description, item.university, item.station));
   return section(title(t('Search StayInKo'),t('Find posts, members and housing.')) + discoveryForm(keyword,{category,city,sort,interest:params.get('interest')})) +
     section(`<div data-explore-search lang="${language}"><p data-explore-status role="status">${t('Searching…')}</p><div data-search-housing hidden>${homes.map(item=>
-      `<li><p class="post-meta"><strong class="chip">${t('Housing')} · ${t('Verified stay')}</strong></p><a href="/community/?cat=room&amp;listing=${encodeURIComponent(item.id)}#listing-${encodeURIComponent(item.id)}">${escape(item.name)}</a><p>${escape(item.city)} · ₩${Number(item.price).toLocaleString()}${language==='ko' ? '/월' : '/month'}</p></li>`).join('')}</div></div>`,'surface');
+      `<li><p class="post-meta"><strong class="chip">${t('Housing')} · ${t('Verified stay')}</strong></p><a href="/room/?cat=room&amp;listing=${encodeURIComponent(item.id)}#listing-${encodeURIComponent(item.id)}">${escape(item.name)}</a><p>${escape(item.city)} · ₩${Number(item.price).toLocaleString()}${language==='ko' ? '/월' : '/month'}</p></li>`).join('')}</div></div>`,'surface');
 }
 
 function matchesKeyword(term, ...fields) {
@@ -554,23 +562,28 @@ function postComposer(board, category) {
   </dialog>`;
 }
 
-// 커뮤니티 탭: 전체·언어교환·방구하기·방내놓기·헬프·니드헬프·맛집·나눔·자유.
-function boardTabsNav(current,base = '/community/') {
-  return `<nav class="board-tabs" aria-label="${t('Boards')}">`
-    + boardTabs.map(([cat,label]) =>
+// 커뮤니티 탭: 전체·언어교환·헬프·니드헬프·맛집·나눔·자유 (방 글 없음).
+// 룸 탭: 방내놓기·방구하기만.
+function boardTabsNav(current,base = '/community/',tabs = boardTabs) {
+  return `<nav class="board-tabs${base==='/room/' ? ' room-tabs' : ''}" aria-label="${t(base==='/room/' ? 'Room boards' : 'Boards')}">`
+    + tabs.map(([cat,label]) =>
       `<a class="board-tab" href="${base}?cat=${cat}"${cat===current ? ' aria-current="page"' : ''}>${t(label)}</a>`).join('')
     + '</nav>';
 }
 
 function communityPage() {
-  const category = boardCategory();
+  const isRoomPage = path === '/room';
+  const category = isRoomPage
+    ? (boardCategory() === 'looking' ? 'looking' : 'room')
+    : boardCategory();
   const writeLabel = {memory:'Share a memory',room:'List a room',looking:'Post a room request',
     needhelp:'Need help',offer:'Help offered',language:'Language exchange',food:'Restaurants',
     sharing:'Sharing',free:'Write free talk'}[category] || 'Write a post';
-  return section(`<div class="community-layout community-timeline community-stream board-page" lang="${language}">
-    ${boardTabsNav(category)}
+  return section(`<div class="community-layout community-timeline community-stream board-page${isRoomPage ? ' room-page' : ''}" lang="${language}">
+    ${isRoomPage ? `<h1 class="room-title">${t('Room')}</h1>` : ''}
+    ${isRoomPage ? boardTabsNav(category,'/room/',roomTabs) : boardTabsNav(category)}
     <div class="board-subrow">
-      <p class="board-tagline">${t('Live in Korea. Share your memories.')}</p>
+      <p class="board-tagline">${t(isRoomPage ? 'Evidence-checked rooms and room requests.' : 'Live in Korea. Share your memories.')}</p>
       <button type="button" class="button board-write" data-open-composer>${t(writeLabel)}</button>
     </div>
     <form class="search" data-community-search>
@@ -603,9 +616,11 @@ function communityPage() {
 }
 
 function communityTypeOptions() {
-  const choices = [['memory','Share a memory'],['language','Language exchange'],
-    ['looking','Looking for a room'],['room','Offering a room'],['offer','Help offered'],
-    ['request','Need help'],['food','Restaurants'],['sharing','Sharing'],['general','Free talk']];
+  const choices = path === '/room'
+    ? [['room','Offering a room'],['looking','Looking for a room']]
+    : [['memory','Share a memory'],['language','Language exchange'],
+      ['offer','Help offered'],['request','Need help'],['food','Restaurants'],
+      ['sharing','Sharing'],['general','Free talk']];
   return choices.map(([kind,label])=>`<button type="button" class="button outline" data-post-type="${kind}">${t(label)}</button>`).join('');
 }
 
@@ -745,10 +760,11 @@ function communityBoardRow(post) {
   const replyCount = Number(post.replyCount) || (post.comments || [])
     .reduce((count,comment)=>count + 1 + (comment.replies?.length || 0),0);
   const roomMeta = [
-    details.deposit !== undefined ? t('Deposit')+' '+money(details.deposit) : '',
-    details.rent ? t('Monthly rent (KRW)')+' '+money(details.rent) : '',
-    details.budget ? t('Budget')+' '+money(details.budget) : '',
-    details.available || details.moveIn || ''].filter(Boolean).join(' · ');
+    details.deposit !== undefined ? [t('Deposit'),money(details.deposit)] : null,
+    details.rent ? [t('Monthly rent'),money(details.rent)] : null,
+    details.budget ? [t('Budget'),money(details.budget)] : null,
+    details.available || details.moveIn ? [t('Move-in'),details.available || details.moveIn] : null,
+  ].filter(Boolean);
   const tag = group==='memory' && post.area ? t(post.area) : '';
   const url = escape(communityPostUrl(post));
   const id = escape(post.id);
@@ -761,7 +777,7 @@ function communityBoardRow(post) {
     <h2><a href="${url}">${escape(summary)}</a></h2>
     ${excerpt && excerpt !== summary ? `<p class="board-row-excerpt">${escape(excerpt)}</p>` : ''}
     ${place || tag ? `<p class="board-row-place">${escape([place,tag].filter(Boolean).join(' · '))}</p>` : ''}
-    ${roomMeta ? `<p class="board-row-meta">${escape(roomMeta)}</p>` : ''}
+    ${roomMeta.length ? `<dl class="room-card-meta">${roomMeta.map(([label,value])=>`<div><dt>${escape(label)}</dt><dd>${escape(value)}</dd></div>`).join('')}</dl>` : ''}
     ${details.kind==='room' && post.review_status==='approved' ? `<p class="board-row-evidence">${escape(t('Evidence checked'))}</p>` : ''}
     ${details.kind==='room' && post.owned && post.review_status==='pending' ? `<p class="board-row-meta">${escape(t('Evidence review pending'))}</p>` : ''}
     <div class="post-actions board-row-actions">
@@ -777,8 +793,8 @@ function communityEmptyState(category, term, roomFilters = null) {
   if (category === 'room' && roomFilters && hasRoomFilters(roomFilters)) {
     return emptyState('No rooms match these filters.',
       'Try widening the rent or deposit limit, or clear the filters to see every room.',
-      composeActions('/community/?cat=room&compose=room','Post a room',
-        link('/community/?cat=room',t('Clear filters'),'outline')), evidenceNote);
+      composeActions('/room/?cat=room&compose=room','Post a room',
+        link('/room/?cat=room',t('Clear filters'),'outline')), evidenceNote);
   }
   if (term) return emptyState('No results for this search.',
     'Try a different keyword, or ask the community directly.',
@@ -788,9 +804,9 @@ function communityEmptyState(category, term, roomFilters = null) {
     memory:['No memories yet.','Share a photo and a sentence or two from your life in Korea.',
       '/community/?cat=memory&compose=memory','Share a memory'],
     room:['No rooms here yet.','Have a room to share? Post it so new arrivals can find a safe place.',
-      '/community/?cat=room&compose=room','Post a room'],
+      '/room/?cat=room&compose=room','Post a room'],
     looking:['No room requests yet.','Tell hosts where you want to live and when you can move in.',
-      '/community/?cat=looking&compose=looking','Post a room request'],
+      '/room/?cat=looking&compose=looking','Post a room request'],
     needhelp:['No questions yet.','Ask about paperwork, hospitals, moving in, or everyday life in Seoul.',
       '/community/?cat=needhelp&compose=request','Need help'],
     offer:['No help offered yet.','Share what you can help with: language, paperwork, or everyday life.',
@@ -856,7 +872,7 @@ function renderCommunityFeed() {
     const html = linkedPost ? postFeed([post],{manage:true,badges:true}) : communityBoardRow(post);
     cards.push({date:post.createdAt || '',rent:roomRentValue(post),html});
   }
-  if (!linkedPost && ['all','room'].includes(category)) {
+  if (!linkedPost && category === 'room') {
     const foundListings = !linkedListing && term && communitySearchRows?.term === term ? communitySearchRows.listings : listings();
     for (const item of foundListings) {
       if (linkedListing ? item.id !== linkedListing
@@ -899,7 +915,7 @@ async function refreshCommunitySearch() {
   const roomFilters = parseRoomFilters(params);
   const roomFilterActive = category === 'room' && hasRoomFilters(roomFilters);
   const filterKey = roomFilterActive ? 'room:' + roomFilterKey(roomFilters) : '';
-  const needListings = ['all','room'].includes(category) && !listingsLoaded;
+  const needListings = category === 'room' && !listingsLoaded;
   if (!needListings && communitySearchRows?.term===term && communitySearchRows.category===category
         && (communitySearchRows.filterKey || '') === filterKey) return;
   const [{loadSharedPosts,loadRoomPosts},{loadListings}] = await Promise.all([
@@ -931,7 +947,7 @@ async function refreshCommunitySearch() {
 function changeCommunityFilters(update) {
   for (const key of ['post','listing','edit','quote','compose']) params.delete(key);
   update(params);
-  history.pushState(null,'',withBase('/community/')+(params.size ? '?'+params : ''));
+  history.pushState(null,'',withBase(path === '/room' ? '/room/' : '/community/')+(params.size ? '?'+params : ''));
   renderCommunityFeed();
   void refreshCommunitySearch();
 }
@@ -1192,8 +1208,8 @@ function myPage() {
   const myEmpty = {
     rooms: emptyState('No room posts yet.',
       'Post a room you can offer, or tell hosts what you are looking for.',
-      composeActions('/community/?cat=room&compose=room','Post a room',
-        link('/community/?cat=looking&compose=looking',t('Post a room request'),'outline')), evidenceNote),
+      composeActions('/room/?cat=room&compose=room','Post a room',
+        link('/room/?cat=looking&compose=looking',t('Post a room request'),'outline')), evidenceNote),
     community: emptyState('No community posts yet.',
       'Ask a question or share living info with other newcomers.',
       composeActions('/community/?cat=needhelp&compose=request','Need help')),
@@ -1274,7 +1290,7 @@ function myPage() {
             <p data-reaction-status role="status"></p></div></article>`).join('')
       : emptyState('No saved posts yet.',
           'Save rooms and posts you want to come back to.',
-          link('/community/?cat=room',t('Browse rooms'))
+          link('/room/?cat=room',t('Browse rooms'))
           + link('/community/?cat=all',t('All'),'outline')))
       + (myHasMore.saved ? loadMoreButton('saved') : '')+'</div>','surface');
 }
@@ -1322,7 +1338,7 @@ const routes = {
       <p>${t('On Android or desktop, open your browser menu and choose Install app or Add to Home screen if available.')}</p>
     </details>
   </div>`),
-  '/': homePage, '/arrival-guide':arrivalGuide, '/alerts':()=>section(`<div class="narrow" data-member-alerts>${title(t('Notifications'),t('Messages and community activity.'))}<output aria-live="polite">${t('Loading…')}</output></div>`), '/my':myPage, '/discover': discover, '/messages': () => section(`<div class="narrow" data-listing-messages>${title(t('Messages'),t('Private conversations about housing listings.'))}<p><a href="/direct-messages/">${t('Member messages')}</a></p><p class="safety-notice">${t('Keep contact in in-app messages. Never send a deposit or advance payment before seeing the room and signing a contract.')}</p><output aria-live="polite">${t('Loading…')}</output></div>`), '/community': communityPage,
+  '/': homePage, '/arrival-guide':arrivalGuide, '/alerts':()=>section(`<div class="narrow" data-member-alerts>${title(t('Notifications'),t('Messages and community activity.'))}<output aria-live="polite">${t('Loading…')}</output></div>`), '/my':myPage, '/discover': discover, '/messages': () => section(`<div class="narrow" data-listing-messages>${title(t('Messages'),t('Private conversations about housing listings.'))}<p><a href="/direct-messages/">${t('Member messages')}</a></p><p class="safety-notice">${t('Keep contact in in-app messages. Never send a deposit or advance payment before seeing the room and signing a contract.')}</p><output aria-live="polite">${t('Loading…')}</output></div>`), '/community': communityPage, '/room': communityPage,
   '/host': host, '/host/properties/new': newProperty, '/property': property,
   '/login': () => account(false), '/signup': () => account(true),
 
@@ -1333,7 +1349,7 @@ const routes = {
 };
 
 function updateShareMeta() {
-  const postId = ['/','/community'].includes(path) ? params.get('post') : null;
+  const postId = ['/','/community','/room'].includes(path) ? params.get('post') : null;
   const post = postId ? sharedPosts.find(item=>item.id===postId) : null;
   if (!post?.subject) return;
   document.title = `${post.subject} · StayInKo`;
@@ -1352,7 +1368,7 @@ function updateShareMeta() {
 }
 
 const routeTitles = {
-  '/community':'Community', '/my':'Settings',
+  '/community':'Community', '/room':'Room', '/my':'Settings',
   '/alerts':'Notifications', '/messages':'Messages',
   '/direct-messages':'Member messages', '/login':'Log in',
   '/signup':'Sign up', '/privacy':'Privacy Policy',
@@ -1367,7 +1383,7 @@ function render() {
   updateShareMeta();
   for (const element of content.querySelectorAll('[data-media-id][src]')) URL.revokeObjectURL(element.src);
   content.innerHTML = (Object.hasOwn(routes, path) ? routes[path] : missing)();
-  if (path === '/community') {
+  if (['/community','/room'].includes(path)) {
     renderCommunityFeed();
     mountActiveRoomEditor();
     return;
@@ -1376,7 +1392,7 @@ function render() {
   if (media.length) import('./post-media.js').then(module => module.showMedia(media));
 }
 const loadCommunity = async () => {
-  if (!['/', '/community', '/my'].includes(path)) return;
+  if (!['/', '/community', '/room', '/my'].includes(path)) return;
   try {
     const {loadSharedPosts} = await import('./community-data.js');
     const mode = homeFeedMode();
@@ -1393,7 +1409,7 @@ const loadCommunity = async () => {
       }
       sharedPosts = [...byId.values()].sort((a,b)=>a.createdAt.localeCompare(b.createdAt));
     } else {
-      const target = params.get('edit') || (['/','/community'].includes(path) ? params.get('post') || params.get('quote') : null);
+      const target = params.get('edit') || (['/','/community','/room'].includes(path) ? params.get('post') || params.get('quote') : null);
       // 홈 기본 화면은 보드 행만 그리므로 최근 50건·보드 컬럼·대표 사진만 받는다.
       const homeBoard = path === '/' && !target && !mode && !params.has('category');
       const recent = await loadSharedPosts(target ? null : mode,null,'',null,
@@ -1411,15 +1427,15 @@ const loadCommunity = async () => {
 };
 const loadHousing = async () => {
   const hostPage = ['/host','/host/properties/new'].includes(path);
-  if (!hostPage && !['/community','/discover','/property','/my'].includes(path)) return;
+  if (!hostPage && !['/community','/room','/discover','/property','/my'].includes(path)) return;
   // 매물 카드는 전체·방 카테고리에서만 그린다. 도움·커뮤니티 카테고리로
   // 들어오면 매물 100건과 사진 서명을 받지 않고, 필요해질 때
   // refreshCommunitySearch가 뒤늦게 불러온다.
-  if (path === '/community' && !params.get('listing')
-      && !['all','room'].includes(boardCategory())) return;
+  if (path === '/community') return;
+  if (path === '/room' && !params.get('listing') && boardCategory() !== 'room') return;
   try {
     const {loadListings} = await import('./listing-data.js');
-    const id = path === '/property' ? params.get('id') || '' : path === '/host/properties/new' ? params.get('edit') : path === '/community' ? params.get('listing') : null;
+    const id = path === '/property' ? params.get('id') || '' : path === '/host/properties/new' ? params.get('edit') : path === '/room' ? params.get('listing') : null;
     const items = await loadListings({owner:hostPage,id});
     if (hostPage) ownListings = items;
     else { serverListings = items; listingsLoaded = true; }
@@ -1435,7 +1451,7 @@ async function checkSignedIn() {
     login.textContent = t('Log in');
     signup.textContent = t('Sign up');
   }
-  if (!['/','/community','/my'].includes(path)) return;
+  if (!['/','/community','/room','/my'].includes(path)) return;
   try {
     const {createDataClient} = await import('./auth.js');
     const client = await createDataClient();
@@ -2348,7 +2364,7 @@ content.addEventListener('change', event => {
 });
 
 revealThread();
-if (path === '/community') {
+if (['/community','/room'].includes(path)) {
   void refreshCommunitySearch();
   if (params.has('compose')) {
     const composeKind = params.get('compose');
@@ -2370,7 +2386,7 @@ if (path === '/community') {
     revealThread();
   });
 }
-if (['/', '/community'].includes(path)) window.addEventListener('hashchange', revealThread);
+if (['/', '/community', '/room'].includes(path)) window.addEventListener('hashchange', revealThread);
 document.addEventListener('click', event => {
   const toggle = event.target.closest('[data-password-toggle]');
   if (!toggle) return;

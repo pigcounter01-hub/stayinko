@@ -9,10 +9,10 @@ import {
 const memory = {id:'m1',topic:'Korea memory',category:'General',region:'Seoul',
   area:'Daily life in Korea',post_details:{kind:'general'},createdAt:'2026-12-20T00:00:00Z'};
 
-test('top tabs are all/memories/rooms/looking/help/free in order',()=>{
+test('community tabs have no room tabs; rooms live in Room',()=>{
   assert.deepEqual(boardTabs,[
-    ['all','All'],['language','Language exchange'],['looking','Looking for a room'],
-    ['room','Offering a room'],['offer','Help offered'],['needhelp','Need help'],
+    ['all','All'],['language','Language exchange'],
+    ['offer','Help offered'],['needhelp','Need help'],
     ['food','Restaurants'],['sharing','Sharing'],['free','Free talk'],
   ]);
 });
@@ -33,7 +33,8 @@ test('old post kinds map into the integrated board without loss',()=>{
   ];
   for (const [post,board] of cases) {
     assert.equal(postBoard(post),board);
-    if (board !== 'memory') assert.ok(matchesBoard(post,'all'));
+    if (!['memory','room','looking'].includes(board)) assert.ok(matchesBoard(post,'all'));
+    else assert.ok(!matchesBoard(post,'all'));
     assert.ok(matchesBoard(post,board));
   }
   assert.equal(normalizeCommunityCategory('housing'),'room');

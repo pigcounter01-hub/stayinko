@@ -47,7 +47,7 @@ function openLink(alert,client) {
     post_reply:'/?post='+id+'#thread-'+id,
     member_follow:'/profile/',
     help_review:'/my/#my-reviews',
-    room_reconfirmation:'/community/?cat=room&post='+id,
+    room_reconfirmation:'/room/?cat=room&post='+id,
     report_result:'/alerts/',
     content_auto_hidden:'/my/',
   };
@@ -230,7 +230,7 @@ export async function mountAlerts(container) {
         const browse = node('a',t('Browse community posts'),'button');
         browse.href = '/community/';
         const rooms = node('a',t('Browse rooms'),'button outline');
-        rooms.href = '/community/?cat=room';
+        rooms.href = '/room/?cat=room';
         actions.append(browse,rooms);
         empty.append(
           node('strong',t('No notifications yet.')),
