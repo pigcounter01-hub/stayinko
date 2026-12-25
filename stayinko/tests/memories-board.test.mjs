@@ -12,8 +12,8 @@ const memory = {id:'m1',topic:'Korea memory',category:'General',region:'Seoul',
 test('top tabs are all/memories/rooms/looking/help/free in order',()=>{
   assert.deepEqual(boardTabs,[
     ['all','All'],['language','Language exchange'],['looking','Looking for a room'],
-    ['room','Rooms available'],['offer','Help offered'],['needhelp','Need help'],
-    ['food','Food'],['sharing','Sharing'],['free','Free talk'],
+    ['room','Offering a room'],['offer','Help offered'],['needhelp','Need help'],
+    ['food','Restaurants'],['sharing','Sharing'],['free','Free talk'],
   ]);
 });
 
@@ -45,7 +45,7 @@ test('old post kinds map into the integrated board without loss',()=>{
 test('memory is general kind + topic marker, place/tag in region/area',()=>{
   assert.ok(isMemoryPost(memory));
   assert.ok(!isMemoryPost({...memory,topic:''}));
-  assert.deepEqual(communityPostKind(memory),['memory','Memories']);
+  assert.deepEqual(communityPostKind(memory),['memory','Memory']);
   assert.ok(communityPostUrl(memory).includes('cat=memory'));
   assert.equal(memoryTags.length,7);
   const app=readFileSync(new URL('../dist/app.js',import.meta.url),'utf8');

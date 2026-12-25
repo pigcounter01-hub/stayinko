@@ -37,7 +37,7 @@ test('community-data never calls .catch on a query builder', () => {
 // 코드·스타일은 네트워크 먼저, 프리캐시는 HTTP 캐시를 건너뛴다.
 test('service worker serves code network-first and precaches past HTTP cache', () => {
   const sw = readFileSync(new URL('../dist/service-worker.js', import.meta.url), 'utf8');
-  assert.match(sw, /CACHE_VERSION = 'stayinko-v52'/);
+  assert.match(sw, /CACHE_VERSION = 'stayinko-v53'/);
   assert.match(sw, /new Request\(scoped\(url\),\{cache:'reload'\}\)/);
   assert.match(sw, /fetch\(request,\{cache:'no-cache'\}\)/);
   const app = readFileSync(new URL('../dist/app.js', import.meta.url), 'utf8');
