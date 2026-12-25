@@ -4,11 +4,6 @@
 User-agent: *
 Allow: /
 
-# First-version excluded scope: keep out of search results.
-Disallow: /partnerships
-Disallow: /reservations
-Disallow: /concierge
-
 # Private and account pages.
 Disallow: /operator
 Disallow: /my

@@ -37,21 +37,12 @@ if (!path.startsWith('/operator')) mountLanguageMenu(language,{showInHeader:true
 const sectionByPath = {
   '/': 'memory', '/discover': 'community',
   '/community': 'community',
-  '/concierge': 'community',
   '/search': 'community', '/property': 'community', '/host': 'community', '/host/properties/new': 'community',
-  '/reservations':'settings', '/arrival-guide':'community', '/help':'community', '/housing':'community', '/write':'community', '/alerts':'settings', '/my':'settings',
+  '/arrival-guide':'community', '/help':'community', '/housing':'community', '/write':'community', '/alerts':'settings', '/my':'settings',
   '/messages':'settings', '/direct-messages':'settings', '/login':'settings', '/signup':'settings',
-  '/profile':'settings', '/partnerships':'settings', '/invite':'settings', '/install':'settings', '/help/status':'community',
+  '/profile':'settings', '/invite':'settings', '/install':'settings', '/help/status':'community',
 };
 const currentSection = sectionByPath[path];
-// 기획 v2 첫 버전 제외 범위(브랜드 제휴·예약)는 진입점을 숨긴다.
-// 정적 레이아웃이 경로별 index.html에 복제돼 있어 공통 스크립트에서 한 번에 숨긴다.
-for (const item of document.querySelectorAll('a[href^="/partnerships"],a[href^="/reservations"]')) {
-  if (!content.contains(item)) item.hidden = true;
-}
-for (const item of document.querySelectorAll('a[href^="/concierge"]')) {
-  if (!content.contains(item)) item.href = '/community/?cat=needhelp';
-}
 for (const item of document.querySelectorAll('[data-nav]')) {
   if (item.dataset.nav !== currentSection) continue;
   item.setAttribute('aria-current', item.getAttribute('href').replace(/\/$/,'') === path.replace(/\/$/,'') ? 'page' : 'location');
@@ -1318,7 +1309,6 @@ const routes = {
       <button class="button" type="submit">${t('Save profile')}</button>
     </form>
   </div>`),
-  '/partnerships': comingSoon,
   '/invite': comingSoon,
   '/direct-messages': () => section(`<div class="narrow" data-direct-messages>${title(t('Member messages'),t('Private conversations with other StayInKo members.'))}<output aria-live="polite">${t('Loading…')}</output></div>`),
   '/install': () => section(`<div class="narrow" data-pwa-install data-installed-text="${t('StayInKo is installed.')}" data-cancelled-text="${t('Installation was cancelled.')}" data-failed-text="${t('Could not open the install prompt. Use your browser menu to install.')}">
@@ -1330,8 +1320,8 @@ const routes = {
       <p>${t('On Android or desktop, open your browser menu and choose Install app or Add to Home screen if available.')}</p>
     </details>
   </div>`),
-  '/': homePage, '/arrival-guide':arrivalGuide, '/alerts':()=>section(`<div class="narrow" data-member-alerts>${title(t('Notifications'),t('Messages and community activity.'))}<output aria-live="polite">${t('Loading…')}</output></div>`), '/my':myPage, '/discover': discover, '/messages': () => section(`<div class="narrow" data-listing-messages>${title(t('Messages'),t('Private conversations about housing listings.'))}<p><a href="/direct-messages/">${t('Member messages')}</a></p><p class="safety-notice">${t('Keep contact in in-app messages. Never send a deposit or advance payment before seeing the room and signing a contract.')}</p><output aria-live="polite">${t('Loading…')}</output></div>`), '/concierge': comingSoon, '/community': communityPage,
-  '/host': host, '/host/properties/new': newProperty, '/property': property, '/reservations': comingSoon,
+  '/': homePage, '/arrival-guide':arrivalGuide, '/alerts':()=>section(`<div class="narrow" data-member-alerts>${title(t('Notifications'),t('Messages and community activity.'))}<output aria-live="polite">${t('Loading…')}</output></div>`), '/my':myPage, '/discover': discover, '/messages': () => section(`<div class="narrow" data-listing-messages>${title(t('Messages'),t('Private conversations about housing listings.'))}<p><a href="/direct-messages/">${t('Member messages')}</a></p><p class="safety-notice">${t('Keep contact in in-app messages. Never send a deposit or advance payment before seeing the room and signing a contract.')}</p><output aria-live="polite">${t('Loading…')}</output></div>`), '/community': communityPage,
+  '/host': host, '/host/properties/new': newProperty, '/property': property,
   '/login': () => account(false), '/signup': () => account(true),
 
   '/operator/login':operatorLoginPage,

@@ -10,9 +10,9 @@ test('first-version excluded features have no entry points', async () => {
   for (const word of ['meetup', 'challenge', 'premium']) {
     assert.equal(new RegExp(word, 'i').test(app), false, word);
   }
-  // Remaining excluded features show a coming-soon page on direct URLs.
-  for (const route of ['/partnerships', '/reservations', '/concierge']) {
-    assert.match(app, new RegExp(`'${route}': comingSoon`), route);
+  // Concierge/partnerships/reservations remnants are deleted entirely.
+  for (const word of ['concierge', 'partnerships', 'reservations']) {
+    assert.equal(app.toLowerCase().includes(word), false, word);
   }
   // No rendered links into excluded features (dormant concierge demo code aside).
   for (const href of ['href="/meetups', 'href="/challenges', 'href="/partnerships', 'href="/reservations']) {
