@@ -11,8 +11,9 @@ const memory = {id:'m1',topic:'Korea memory',category:'General',region:'Seoul',
 
 test('top tabs are all/memories/rooms/looking/help/free in order',()=>{
   assert.deepEqual(boardTabs,[
-    ['all','All'],['memory','Memories'],['room','Rooms available'],
-    ['looking','Looking for a room'],['help','Help'],['free','Free talk'],
+    ['all','All'],['language','Language exchange'],['looking','Looking for a room'],
+    ['room','Rooms available'],['offer','Help offered'],['needhelp','Need help'],
+    ['food','Food'],['sharing','Sharing'],['free','Free talk'],
   ]);
 });
 
@@ -20,23 +21,23 @@ test('old post kinds map into the integrated board without loss',()=>{
   const cases = [
     [{post_details:{kind:'room'}},'room'],
     [{post_details:{kind:'looking'}},'looking'],
-    [{post_details:{kind:'request'}},'help'],
-    [{post_details:{kind:'question'}},'help'],
-    [{post_details:{kind:'offer'}},'help'],
+    [{post_details:{kind:'request'}},'needhelp'],
+    [{post_details:{kind:'question'}},'needhelp'],
+    [{post_details:{kind:'offer'}},'offer'],
     [{post_details:{kind:'general'}},'free'],
     [{post_details:{kind:'travel'}},'free'],
-    [{post_details:{kind:'food'}},'free'],
+    [{post_details:{kind:'food'}},'food'],
     [{category:'Places to stay',topic:'Looking for a room'},'looking'],
-    [{category:'Questions & help'},'help'],
+    [{category:'Questions & help'},'needhelp'],
     [memory,'memory'],
   ];
   for (const [post,board] of cases) {
     assert.equal(postBoard(post),board);
-    assert.ok(matchesBoard(post,'all'));
+    if (board !== 'memory') assert.ok(matchesBoard(post,'all'));
     assert.ok(matchesBoard(post,board));
   }
   assert.equal(normalizeCommunityCategory('housing'),'room');
-  assert.equal(normalizeCommunityCategory('question'),'help');
+  assert.equal(normalizeCommunityCategory('question'),'needhelp');
   assert.equal(normalizeCommunityCategory('life'),'free');
   assert.equal(normalizeCommunityCategory(undefined),'all');
 });
@@ -49,7 +50,7 @@ test('memory is general kind + topic marker, place/tag in region/area',()=>{
   assert.equal(memoryTags.length,7);
   const app=readFileSync(new URL('../dist/app.js',import.meta.url),'utf8');
   // 저장 시 DB 제약이 허용하는 general 종류로 바꾸고 장소·태그를 넣는다.
-  assert.match(app,/kind === 'memory' \? \{kind:'general'\}/);
+  assert.match(app,/\['memory','sharing'\]\.includes\(kind\) \? \{kind:'general'\}/);
   assert.match(app,/fields\.region = entry\.place/);
   assert.match(app,/fields\.area = memoryTags\.includes\(entry\.tag\)/);
   assert.match(app,/What was the first thing you tried in Korea\?/);
@@ -78,7 +79,6 @@ test('home headline and bottom menu labels',()=>{
   assert.match(app,/Your Life, Your Memories in Korea/);
   const home=readFileSync(new URL('../dist/index.html',import.meta.url),'utf8');
   const bottom=home.match(/<nav class="primary-nav"[\s\S]*?<\/nav>/)[0];
-  for (const label of ['Home','Search','Messages','My'])
-    assert.ok(bottom.includes('>'+label+'<'),label);
-  assert.ok(!bottom.includes('>Rooms<') && !bottom.includes('>Community<'));
+  for (const label of ['Memory','Community','Settings'])
+    assert.ok(app.includes("t('"+label+"')"),label);
 });

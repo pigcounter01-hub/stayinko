@@ -4,14 +4,14 @@ import {readFileSync,readdirSync} from 'node:fs';
 import {boardTabs,matchesBoard,normalizeCommunityCategory} from '../dist/community-layout.js';
 
 test('one integrated board: all/memories/rooms/looking/help/free, old cats map in',()=>{
-  assert.deepEqual(boardTabs.map(([cat])=>cat),['all','memory','room','looking','help','free']);
+  assert.deepEqual(boardTabs.map(([cat])=>cat),['all','language','looking','room','offer','needhelp','food','sharing','free']);
   assert.equal(normalizeCommunityCategory('housing'),'room');
-  assert.equal(normalizeCommunityCategory('help-wanted'),'help');
-  assert.equal(normalizeCommunityCategory('question'),'help');
+  assert.equal(normalizeCommunityCategory('help-wanted'),'needhelp');
+  assert.equal(normalizeCommunityCategory('question'),'needhelp');
   assert.equal(normalizeCommunityCategory('travel'),'free');
   assert.equal(normalizeCommunityCategory('life'),'free');
   assert.equal(normalizeCommunityCategory(null),'all');
-  assert.ok(matchesBoard({post_details:{kind:'request'}},'help'));
+  assert.ok(matchesBoard({post_details:{kind:'request'}},'needhelp'));
   assert.ok(matchesBoard({post_details:{kind:'general'},topic:'Korea memory'},'memory'));
   assert.ok(!matchesBoard({post_details:{kind:'general'}},'memory'));
 });

@@ -1,4 +1,4 @@
-import {blockedContentMessage,blockedPublicContent,boardTabs,cityFromNeighborhood,communityCategories,communityPostKind,communityPostUrl,isMemoryPost,matchesBoard,memoryStats,memoryTags,normalizeCommunityCategory,oldRoomPost,postTypes,roomReconfirmation} from './community-layout.js';
+import {blockedContentMessage,blockedPublicContent,boardTabs,cityFromNeighborhood,communityCategories,communityPostKind,communityPostUrl,isMemoryPost,isSharingPost,matchesBoard,memoryStats,memoryTags,normalizeCommunityCategory,oldRoomPost,postTypes,roomReconfirmation} from './community-layout.js';
 import {mountPostTranslation} from './post-translation.js';
 import {interfaceLanguage,mountLanguageMenu,phrase} from './language.js';
 import {friendlyError,guardSubmit,mountConnectionBanner,releaseSubmit} from './connection-status.js';
@@ -11,7 +11,7 @@ const content = document.querySelector('#content');
 let params = new URLSearchParams(location.search);
 const path = stripBase(location.pathname).replace(/\/$/, '') || '/';
 // 옛 별칭 경로는 커뮤니티 게시판으로 보낸다 (AGENTS.md 아키텍처 결정 1).
-const aliasPaths = {'/help':'/community/?cat=help','/housing':'/community/?cat=room','/write':'/community/?cat=all&compose=1','/search':'/community/?cat=all'};
+const aliasPaths = {'/help':'/community/?cat=needhelp','/housing':'/community/?cat=room','/write':'/community/?cat=all&compose=1','/search':'/community/?cat=all'};
 if (aliasPaths[path]) {
   const target = new URL(aliasPaths[path], location.origin);
   for (const [key,value] of params) if (!target.searchParams.has(key)) target.searchParams.set(key,value);
@@ -33,15 +33,15 @@ mountConnectionBanner({t,onReconnect:()=>{
 }});
 if (!path.startsWith('/operator')) mountLanguageMenu(language,{showInHeader:true});
 
-// 하단 메뉴: 홈·검색·글쓰기(+)·메시지·MY. 게시판(/community)은 검색 자리다.
+// 하단 메뉴: 메모리·+(글쓰기)·커뮤니티·설정.
 const sectionByPath = {
-  '/': 'home', '/discover': 'search',
-  '/community': 'search',
-  '/concierge': 'search',
-  '/search': 'search', '/property': 'search', '/host': 'search', '/host/properties/new': 'search',
-  '/reservations':'profile', '/arrival-guide':'search', '/help':'search', '/housing':'search', '/write':'search', '/alerts':'alerts', '/my':'profile',
-  '/messages':'messages', '/direct-messages':'messages', '/mypage':'profile', '/login':'profile', '/signup':'profile',
-  '/profile':'profile', '/partnerships':'profile', '/invite':'profile', '/install':'profile', '/help/status':'search',
+  '/': 'memory', '/discover': 'community',
+  '/community': 'community',
+  '/concierge': 'community',
+  '/search': 'community', '/property': 'community', '/host': 'community', '/host/properties/new': 'community',
+  '/reservations':'settings', '/arrival-guide':'community', '/help':'community', '/housing':'community', '/write':'community', '/alerts':'settings', '/my':'settings',
+  '/messages':'settings', '/direct-messages':'settings', '/mypage':'settings', '/login':'settings', '/signup':'settings',
+  '/profile':'settings', '/partnerships':'settings', '/invite':'settings', '/install':'settings', '/help/status':'community',
 };
 const currentSection = sectionByPath[path];
 // 기획 v2 첫 버전 제외 범위(브랜드 제휴·예약)는 진입점을 숨긴다.
@@ -50,7 +50,7 @@ for (const item of document.querySelectorAll('a[href^="/partnerships"],a[href^="
   if (!content.contains(item)) item.hidden = true;
 }
 for (const item of document.querySelectorAll('a[href^="/concierge"]')) {
-  if (!content.contains(item)) item.href = '/community/?cat=help';
+  if (!content.contains(item)) item.href = '/community/?cat=needhelp';
 }
 for (const item of document.querySelectorAll('[data-nav]')) {
   if (item.dataset.nav !== currentSection) continue;
@@ -63,6 +63,16 @@ for (const item of document.querySelectorAll('[data-nav]')) {
 if (!path.startsWith('/operator') && !['/login','/signup'].includes(path)) {
   const nav = document.querySelector('.primary-nav');
   if (nav && !nav.querySelector('[data-create-plus]')) {
+    // 정적 HTML의 옛 하단 메뉴(홈·검색·메시지·MY)를 새 구조로 바꾼다:
+    // 메모리 · +(글·사진·동영상) · 커뮤니티 · 설정
+    const navIcon = path => `<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="${path}"></path></svg>`;
+    nav.innerHTML =
+      `<a data-nav="memory" href="./">${navIcon('M4 5h16v14H4zM4 15l5-5 4 4 3-3 4 4M8.5 8.5h.01')}<span>${t('Memory')}</span></a>`
+      + `<a data-nav="community" href="community/?cat=all">${navIcon('M8 18H5a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2h-8l-3 3z')}<span>${t('Community')}</span></a>`
+      + `<a data-nav="settings" href="my/">${navIcon('M12 15a3 3 0 1 0 0-6 3 3 0 0 0 0 6Zm7-3a7 7 0 0 0-.1-1.2l2-1.5-2-3.4-2.3 1a7 7 0 0 0-2-1.2L14.2 3h-4l-.4 2.7a7 7 0 0 0-2 1.2l-2.3-1-2 3.4 2 1.5A7 7 0 0 0 5.4 12c0 .4 0 .8.1 1.2l-2 1.5 2 3.4 2.3-1a7 7 0 0 0 2 1.2l.4 2.7h4l.4-2.7a7 7 0 0 0 2-1.2l2.3 1 2-3.4-2-1.5c.1-.4.1-.8.1-1.2Z')}<span>${t('Settings')}</span></a>`;
+    for (const item of nav.querySelectorAll('[data-nav]')) {
+      if (item.dataset.nav === currentSection) item.setAttribute('aria-current','page');
+    }
     const plus = document.createElement('button');
     plus.type = 'button';
     plus.className = 'create-plus';
@@ -70,17 +80,20 @@ if (!path.startsWith('/operator') && !['/login','/signup'].includes(path)) {
     plus.setAttribute('aria-label', t('Create a post'));
     plus.setAttribute('aria-haspopup', 'dialog');
     plus.innerHTML = '<svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"></path></svg><span class="create-plus-label">' + t('Write') + '</span>';
-    const messagesItem = nav.querySelector('[data-nav="messages"]');
-    nav.insertBefore(plus, messagesItem);
+    nav.insertBefore(plus, nav.querySelector('[data-nav="community"]'));
     const sheet = document.createElement('dialog');
     sheet.className = 'post-editor create-sheet';
     sheet.setAttribute('aria-labelledby', 'create-sheet-title');
     const choices = [
       ['/community/?cat=memory&compose=memory', 'Share a memory'],
-      ['/community/?cat=room&compose=room', 'List a room'],
-      ['/community/?cat=looking&compose=looking', 'Post a room request'],
-      ['/community/?cat=help&compose=request', 'Ask for help'],
-      ['/community/?cat=free&compose=general', 'Write free talk'],
+      ['/community/?cat=language&compose=language', 'Language exchange'],
+      ['/community/?cat=looking&compose=looking', 'Looking for a room'],
+      ['/community/?cat=room&compose=room', 'Rooms available'],
+      ['/community/?cat=offer&compose=offer', 'Help offered'],
+      ['/community/?cat=needhelp&compose=request', 'Need help'],
+      ['/community/?cat=food&compose=food', 'Food'],
+      ['/community/?cat=sharing&compose=sharing', 'Sharing'],
+      ['/community/?cat=free&compose=general', 'Free talk'],
     ];
     sheet.innerHTML = `<div class="composer-heading"><h2 id="create-sheet-title">${t('Choose a post type')}</h2><button type="button" class="chip" data-create-close aria-label="${t('Close')}">${t('Close')}</button></div>`
       + '<div class="create-choices">'
@@ -161,7 +174,7 @@ function searchSuggestions() {
   return `<nav class="search-suggestions" aria-label="${t('Popular searches')}">
     <span>${t('Popular searches')}</span>
     ${places.map(term=>chip(term,'/community/?keyword='+encodeURIComponent(term))).join('')}
-    ${fields.map(term=>chip(term,'/community/?cat=help&keyword='+encodeURIComponent(term))).join('')}
+    ${fields.map(term=>chip(term,'/community/?cat=needhelp&keyword='+encodeURIComponent(term))).join('')}
   </nav>`;
 }
 
@@ -512,7 +525,7 @@ function arrivalGuide() {
   </div>
   <div class="arrival-list">${cards.map(([id,name,description,action])=>`<article class="card arrival-card">
     <span class="guide-icon">${guideIcon(id)}</span><div><h2>${t(name)}</h2><p>${t(description)}</p>
-    ${link('/community/?cat=help',t(action),'outline')}</div>
+    ${link('/community/?cat=needhelp',t(action),'outline')}</div>
   </article>`).join('')}</div>`);
 }
 
@@ -560,7 +573,8 @@ function boardTabsNav(current,base = '/community/') {
 function communityPage() {
   const category = boardCategory();
   const writeLabel = {memory:'Share a memory',room:'List a room',looking:'Post a room request',
-    help:'Ask for help',free:'Write free talk'}[category] || 'Write a post';
+    needhelp:'Need help',offer:'Help offered',language:'Language exchange',food:'Food',
+    sharing:'Sharing',free:'Write free talk'}[category] || 'Write a post';
   return section(`<div class="community-layout community-timeline community-stream board-page" lang="${language}">
     ${boardTabsNav(category)}
     <div class="board-subrow">
@@ -597,8 +611,9 @@ function communityPage() {
 }
 
 function communityTypeOptions() {
-  const choices = [['memory','Share a memory'],['room','Rooms available'],
-    ['looking','Looking for a room'],['request','Ask for help'],['general','Free talk']];
+  const choices = [['memory','Share a memory'],['language','Language exchange'],
+    ['looking','Looking for a room'],['room','Rooms available'],['offer','Help offered'],
+    ['request','Need help'],['food','Food'],['sharing','Sharing'],['general','Free talk']];
   return choices.map(([kind,label])=>`<button type="button" class="button outline" data-post-type="${kind}">${t(label)}</button>`).join('');
 }
 
@@ -628,7 +643,7 @@ function communityEditor(kind = null) {
   const editing = params.has('edit') && posts().find(post=>post.id === params.get('edit') && (!post.shared || post.owned) && !samplePosts.some(item=>item.id===post.id));
   const quote = params.has('quote') && posts().find(post=>post.id===params.get('quote'));
   if (!kind && editing && !editing.post_details?.kind) return postComposer('community');
-  kind ||= isMemoryPost(editing) ? 'memory' : editing?.post_details?.kind || 'general';
+  kind ||= isMemoryPost(editing) ? 'memory' : isSharingPost(editing) ? 'sharing' : editing?.post_details?.kind || 'general';
   if (!Object.hasOwn(postTypes,kind)) kind = 'general';
   const type = postTypes[kind];
   const details = editing?.post_details || {};
@@ -688,6 +703,7 @@ function communityEditor(kind = null) {
     beauty:()=>select('service_type','Service type',[['hair','Hair'],['nail','Nails'],['skin','Skincare'],['clinic','Clinic']])
       +region()+amount('price','Price (KRW)',0)+yesNo('english_support','Service in English')+media,
     question:()=>titleField()+media,
+    sharing:simpleFields,
     general:()=>titleField()+media,
     memory:()=>`<p class="memory-prompt">${t('What was the first thing you tried in Korea?')}</p>`
       +media
@@ -695,7 +711,7 @@ function communityEditor(kind = null) {
       +field('place','Place (optional)','maxlength="80"','text',editing?.region,false)
       +`<label>${t('Tag (optional)')}<select name="tag"><option value="">${t('Choose an option')}</option>${options(memoryTags.map(tag=>[tag,t(tag)]),editing?.area)}</select></label>`,
   };
-  const bodyLabel = {memory:'Your memory',room:'Description',looking:'Description',request:'One-line description',offer:'One-line description',travel:'Post',food:'Post',language:'Post',beauty:'Post',question:'Your question',general:'Post'};
+  const bodyLabel = {memory:'Your memory',room:'Description',looking:'Description',request:'One-line description',offer:'One-line description',travel:'Post',food:'Post',language:'Post',beauty:'Post',question:'Your question',sharing:'Post',general:'Post'};
   return `<dialog class="post-editor" id="post-editor" aria-labelledby="post-editor-title">
     <div class="composer-heading"><h2 id="post-editor-title">${t(editing ? 'Edit post' : quote ? 'Quote a post' : type.label)}</h2><button type="button" class="chip" data-close-composer aria-label="${t('Close composer')}">${t('Close')}</button></div>
     <form class="form" data-mode="posts" data-post-kind="${escape(kind)}" data-id="${escape(editing?.id)}" data-quote-id="${escape(quote?.id)}">
@@ -772,7 +788,7 @@ function communityEmptyState(category, term, roomFilters = null) {
   }
   if (term) return emptyState('No results for this search.',
     'Try a different keyword, or ask the community directly.',
-    composeActions('/community/?cat=help&compose=request','Ask for help',
+    composeActions('/community/?cat=needhelp&compose=request','Need help',
       link('/community/?cat=' + category,t('Clear search'),'outline')));
   const empty = {
     memory:['No memories yet.','Share a photo and a sentence or two from your life in Korea.',
@@ -781,8 +797,16 @@ function communityEmptyState(category, term, roomFilters = null) {
       '/community/?cat=room&compose=room','Post a room'],
     looking:['No room requests yet.','Tell hosts where you want to live and when you can move in.',
       '/community/?cat=looking&compose=looking','Post a room request'],
-    help:['No questions yet.','Ask about paperwork, hospitals, moving in, or everyday life in Seoul.',
-      '/community/?cat=help&compose=request','Ask for help'],
+    needhelp:['No questions yet.','Ask about paperwork, hospitals, moving in, or everyday life in Seoul.',
+      '/community/?cat=needhelp&compose=request','Need help'],
+    offer:['No help offered yet.','Share what you can help with: language, paperwork, or everyday life.',
+      '/community/?cat=offer&compose=offer','Help offered'],
+    language:['No language exchange yet.','Find a partner to practice Korean or your language together.',
+      '/community/?cat=language&compose=language','Language exchange'],
+    food:['No food posts yet.','Share restaurants and food you loved in Korea.',
+      '/community/?cat=food&compose=food','Food'],
+    sharing:['Nothing shared yet.','Give away or share things you no longer need.',
+      '/community/?cat=sharing&compose=sharing','Sharing'],
     free:['No free talk yet.','Share interests, meetup ideas, and everyday stories.',
       '/community/?cat=free&compose=general','Write free talk'],
     all:['No public posts yet.','StayInKo is just getting started. Share a memory, post a room, or ask a question.',
@@ -923,13 +947,13 @@ function homeFeedMode() {
 
 function homePage() {
   if (params.has('post') || params.has('category') || homeFeedMode()) return feedPage();
-  const category = boardCategory();
+  // 메모리: 사진·숏츠가 올라가는 피드. 다른 글은 커뮤니티에서 본다.
+  const category = 'memory';
   const latest = sharedPosts.filter(post=>!post.sponsored && post.post_details?.status!=='taken'
       && matchesBoard(post,category))
     .sort((first,second)=>second.createdAt.localeCompare(first.createdAt));
   return section(`<div class="community-layout community-timeline board-page" lang="${language}">
     <div data-site-notice></div>
-    ${boardTabsNav(category,'/')}
     <h1 class="board-home-title">${t('Live in Korea. Share your memories.')}</h1>
     <p class="board-tagline">${t('Your Life, Your Memories in Korea')}</p>
     <div class="community-feed community-board-list">${latest.length ? latest.map(communityBoardRow).join('') :
@@ -1170,7 +1194,7 @@ function myPage() {
         link('/community/?cat=looking&compose=looking',t('Post a room request'),'outline')), evidenceNote),
     community: emptyState('No community posts yet.',
       'Ask a question or share living info with other newcomers.',
-      composeActions('/community/?cat=help&compose=request','Ask for help')),
+      composeActions('/community/?cat=needhelp&compose=request','Need help')),
     memories: emptyState('No memories yet.',
       'Share a photo and a sentence or two from your life in Korea.',
       composeActions('/community/?cat=memory&compose=memory','Share a memory')),
@@ -1598,10 +1622,10 @@ content.addEventListener('submit', async event => {
             request:[],offer:[],
             travel:[],food:[],language:[],
             beauty:['service_type','region','price','english_support'],
-            question:[],general:[],memory:[],
+            question:[],general:[],memory:[],sharing:[],
           };
           // 추억은 DB 제약 때문에 general 종류로 저장하고 topic 표식으로 구분한다.
-          const details = kind === 'memory' ? {kind:'general'}
+          const details = ['memory','sharing'].includes(kind) ? {kind:'general'}
             : simpleBoardKinds.has(kind) || helpKinds.has(kind)
             ? {...original?.post_details,kind} : {kind};
           if (kind === 'memory') {
@@ -1651,7 +1675,7 @@ content.addEventListener('submit', async event => {
               optionalText('days');
             }
           }
-          if (simpleBoardKinds.has(kind)) {
+          if (simpleBoardKinds.has(kind) || kind === 'sharing') {
             if (!subject || !body) {
               event.target.querySelector('output').textContent = t('Complete the required fields.');
               return;
