@@ -1899,7 +1899,7 @@ async function requireCommunityAccount() {
 
 document.addEventListener('click',event=>{
   if (!event.target.closest('[data-my-language]')) return;
-  try { localStorage.setItem('stayinko-interface-language', language === 'ko' ? 'en' : 'ko'); location.reload(); } catch {}
+  try { localStorage.setItem('stayinko-interface-language-v2', language === 'ko' ? 'en' : 'ko'); location.reload(); } catch {}
 });
 document.addEventListener('click',event=>{
   if (path !== '/' || content.contains(event.target)) return;
