@@ -95,7 +95,7 @@ test('static shell text in both html copies has a translation', async () => {
   const keys = new Set(dictionaryKeys(await read('dist/language.js')));
   // 도시명·브랜드 같은 고유명사는 번역하지 않는다.
   const properNouns = new Set(['Seoul','Busan','Daejeon','Gwangju','StayInKo']);
-  for (const page of ['dist/index.html','dist/meetups/index.html']) {
+  for (const page of ['dist/index.html']) {
     const html = (await read(page)).replace(/<script>[\s\S]*?<\/script>/g,'');
     const body = html.slice(html.indexOf('<body'));
     const texts = [...body.matchAll(/>([^<]+)</g)].map(match=>match[1].trim()).filter(Boolean);

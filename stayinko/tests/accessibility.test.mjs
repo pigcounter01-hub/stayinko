@@ -51,7 +51,7 @@ test('dialogs move focus in and return it to the opener', async () => {
 });
 
 test('header popover buttons announce a popup', async () => {
-  for (const page of ['dist/index.html', 'dist/meetups/index.html']) {
+  for (const page of ['dist/index.html']) {
     const html = await read(page);
     assert.match(html, /popovertarget="notifications-panel" aria-haspopup="true" aria-label="Notifications"/);
     assert.match(html, /class="skip-link" href="#content"/);

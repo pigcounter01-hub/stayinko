@@ -21,7 +21,7 @@ test('offline navigation serves the offline page without caching account respons
   await operation;
   assert.ok(cached.includes('/offline.html'));
   assert.ok(!cached.includes('/') && !cached.includes('/auth-config.json'));
-  for (const path of ['/login/','/operator/','/meetups/?id=123']) {
+  for (const path of ['/login/','/operator/','/community/?id=123']) {
     handlers.get('fetch')({
       request:{url:origin+path,mode:'navigate',method:'GET'},
       respondWith:promise=>{operation=promise;},

@@ -21,7 +21,7 @@ test('home share preview uses planning v2 copy and local OG image', async () => 
 });
 
 test('old ChatGPT Sites domain is not baked into share metadata', async () => {
-  for (const path of ['dist/index.html', 'dist/meetups/index.html', 'dist/robots.txt']) {
+  for (const path of ['dist/index.html', 'dist/robots.txt']) {
     const text = await read(path);
     assert.doesNotMatch(text, /twinslug4|chatgpt\.site/, path);
     assert.doesNotMatch(text, /rel="canonical"|property="og:url"/, path);
@@ -39,10 +39,8 @@ test('OG cover image is a local 1200x630 SVG with the three pillars', async () =
 });
 
 test('excluded scope stays out of search results', async () => {
-  const meetups = await read('dist/meetups/index.html');
-  assert.match(meetups, /name="robots" content="noindex,nofollow"/);
   const robots = await read('dist/robots.txt');
-  for (const path of ['/meetups', '/challenges', '/partnerships', '/reservations', '/concierge']) {
+  for (const path of ['/partnerships', '/reservations', '/concierge']) {
     assert.match(robots, new RegExp('^Disallow: '+path+'$', 'm'), path);
   }
   assert.match(robots, /^Allow: \/$/m);

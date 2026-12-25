@@ -46,7 +46,7 @@ test('pages workflow deploys dist with an SPA 404 shell', async () => {
 });
 
 test('shell, manifest and service worker resolve under a subpath', async () => {
-  for (const page of ['dist/index.html', 'dist/meetups/index.html']) {
+  for (const page of ['dist/index.html']) {
     const html = await read(page);
     assert.match(html, /__STAYINKO_BASE__/, page);
     // base는 파서 단계에서 확정돼야 뒤의 상대 자산 경로가 하위 경로로 풀린다.

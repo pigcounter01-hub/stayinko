@@ -14,8 +14,6 @@ const bodies = {
   post_reply:'Someone replied to your community post.',
   member_follow:'Someone followed your profile.',
   help_review:'Someone left a review about your help.',
-  meetup_approved:'Your meetup membership was approved.',
-  meetup_reminder:'This meetup starts within 24 hours.',
   room_reconfirmation:'Please reconfirm that this room is still available.',
   content_auto_hidden:'Several members reported your content, so it is hidden temporarily until an operator reviews it.',
 };
@@ -54,7 +52,7 @@ export function alertBody(alert,language) {
   return body ? phrase(body,language) : '';
 }
 
-// 대상 제목(숙소·글·모임 제목 등). 사용자 콘텐츠는 원문 그대로, 서버 고정 문구만 번역한다.
+// 대상 제목(숙소·글 제목 등). 사용자 콘텐츠는 원문 그대로, 서버 고정 문구만 번역한다.
 // 본문과 같은 말인 팔로우 고정 문구는 중복 표시하지 않는다.
 export function alertContext(alert,language) {
   const title = typeof alert?.title === 'string' ? alert.title.trim() : '';

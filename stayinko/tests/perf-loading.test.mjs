@@ -84,7 +84,7 @@ test('static cache covers font and gif, headers cache assets and sdk', async () 
 });
 
 test('header images decode off the critical path', async () => {
-  for (const path of ['dist/index.html', 'dist/meetups/index.html']) {
+  for (const path of ['dist/index.html']) {
     const html = await read(path);
     assert.match(html, /stayinko-wordmark\.jpg"[^>]*decoding="async"/, path);
   }

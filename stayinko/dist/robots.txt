@@ -5,8 +5,6 @@ User-agent: *
 Allow: /
 
 # First-version excluded scope: keep out of search results.
-Disallow: /meetups
-Disallow: /challenges
 Disallow: /partnerships
 Disallow: /reservations
 Disallow: /concierge
