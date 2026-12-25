@@ -6,7 +6,7 @@
 
 Supabase는 이메일 인증, 공유 게시글과 매물, 메시지, 주거 예약 요청, 알림 및 관리자 신고 처리를 지원합니다. 실결제·환불·정산은 출시 검증 범위에 남아 있습니다.
 
-제목의 Fraunces와 본문의 Manrope는 SIL Open Font License 1.1로 배포됩니다. 상업용 웹사이트에서 사용할 수 있으며, 폰트와 라이선스 원문은 `dist/assets/fonts/`에 포함되어 있습니다. 홈 갤러리에는 원본 프로젝트의 실내 사진을 사용했습니다.
+본문·영문은 Pretendard, 제목은 Noto Serif KR를 사용합니다. 둘 다 SIL Open Font License 1.1로 배포되며 CDN에서 불러옵니다. 홈 갤러리에는 원본 프로젝트의 실내 사진을 사용했습니다.
 
 ## Supabase 이메일 인증
 

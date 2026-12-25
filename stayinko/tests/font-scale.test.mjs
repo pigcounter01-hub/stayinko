@@ -26,5 +26,5 @@ test('serif headings/tabs actually load: font <link> in head, serif-only fallbac
     assert.ok(html.indexOf('family=Noto+Serif+KR') < html.indexOf('style.css?v=45'));
     assert.ok(!html.includes('style.css?v=40'));
   }
-  assert.ok(sw.includes("stayinko-v45"));
+  assert.ok(sw.includes("stayinko-v46"));
 });
