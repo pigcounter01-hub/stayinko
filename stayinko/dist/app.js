@@ -38,7 +38,9 @@ mountConnectionBanner({t,onReconnect:()=>{
   // 실패 안내가 떠 있는 화면은 다시 불러온다. 작성 중인 글은 건드리지 않는다.
   if (document.querySelector('[data-retry-load]') && !document.querySelector('dialog[open]')) location.reload();
 }});
-if (!path.startsWith('/operator')) mountLanguageMenu(language,{showInHeader:true});
+if (!path.startsWith('/operator')) mountLanguageMenu(language);
+// 헤더는 로고·알림 종·삼지창만. 언어 전환은 삼지창 안에 있다.
+for (const btn of document.querySelectorAll('[data-my-language]')) { btn.textContent = language==='ko' ? 'English' : '한국어'; btn.lang = language==='ko' ? 'en' : 'ko'; }
 
 // 하단 메뉴: 메모리·룸·+(글쓰기)·커뮤니티·설정.
 const sectionByPath = {
@@ -1444,14 +1446,10 @@ const loadHousing = async () => {
   }
 };
 async function checkSignedIn() {
-  // 홈 로그인 링크와 로그인 상태는 같은 세션 조회 하나로 함께 정한다.
-  const login = document.querySelector('[data-home-login]');
-  const signup = document.querySelector('[data-home-signup]');
-  if (login && signup) {
-    login.textContent = t('Log in');
-    signup.textContent = t('Sign up');
-  }
-  if (!['/','/community','/room','/my'].includes(path)) return;
+  // 삼지창 메뉴: 비로그인 로그인·가입하기 / 로그인 후 내정보·설정·로그아웃.
+  const guest = document.querySelector('[data-header-guest]');
+  const user = document.querySelector('[data-header-user]');
+  if (path.startsWith('/operator')) return;
   try {
     const {createDataClient} = await import('./auth.js');
     const client = await createDataClient();
@@ -1460,15 +1458,20 @@ async function checkSignedIn() {
     if (error) return;
     signedIn = Boolean(data?.session);
     currentUserId = data?.session?.user?.id || null;
-    if (login && signup && data?.session) {
-      login.href = '/my/';
-      login.textContent = t('Settings');
-      signup.hidden = true;
-    }
+    if (guest && user) { guest.hidden = signedIn; user.hidden = !signedIn; }
   } catch {
     // Keep signedIn unknown; empty states then offer both writing and sign-in.
   }
 }
+document.addEventListener('click', async event => {
+  if (!event.target.closest('[data-header-logout]')) return;
+  try {
+    const {createDataClient} = await import('./auth.js');
+    const client = await createDataClient();
+    if (client) await client.auth.signOut();
+  } catch { /* 세션이 이미 없어도 홈으로 보낸다 */ }
+  location.assign(withBase('/'));
+});
 // 첫 화면은 데이터 조회를 기다리지 않는다. 조회가 늦거나 재시도해도
 // 제목·메뉴·스켈레톤이 먼저 보이고, 글이 오면 다시 그린다.
 render();

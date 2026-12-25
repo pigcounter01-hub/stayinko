@@ -1467,3 +1467,11 @@ dialog.post-editor::backdrop{transition:opacity .2s ease}
 .room-card-meta div{display:flex;justify-content:space-between;gap:1rem}
 .room-card-meta dt{color:var(--muted);font-size:.875rem}
 .room-card-meta dd{margin:0;font-weight:700;font-size:.9375rem;text-align:right}
+
+/* 헤더 정리: 로고·알림 종·삼지창만. 메뉴는 삼지창 안에. */
+.header-account-panel{width:min(15rem,calc(100% - 2 * var(--gutter)))}
+.header-account-panel .menu-links a,.header-account-panel .menu-links button{display:flex;align-items:center;min-height:44px;padding:.55rem .75rem;border:0;border-radius:.6rem;background:transparent;color:var(--ink);font:inherit;text-align:left;text-decoration:none;cursor:pointer}
+.header-account-panel .menu-links a:hover,.header-account-panel .menu-links button:hover{background:var(--soft);color:var(--primary)}
+.header-account-panel .header-account-primary{background:var(--primary);color:#fff;font-weight:700;justify-content:center}
+.header-account-panel .header-account-primary:hover{background:var(--primary);color:#fff}
+.header-account-language{display:flex;align-items:center;min-height:44px;width:100%;margin-top:.4rem;padding:.55rem .75rem;border:0;border-top:1px solid var(--line);border-radius:0;background:transparent;color:var(--ink);font:inherit;text-align:left;cursor:pointer}
