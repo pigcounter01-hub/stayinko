@@ -102,8 +102,13 @@ export async function enrichSharedPosts(remote,rows,view,board = false) {
   if (board) {
     // 홈 보드 행은 대표 사진 한 장과 좋아요 수만 보여준다. 북마크·프로필·신뢰
     // 배지 조회와 나머지 사진 서명은 상세·카드 화면에서만 필요하다.
-    const reactions = await remote.client.rpc('community_reactions',{p_posts:rows.map(row=>row.id)})
-      .abortSignal(AbortSignal.timeout(3000)).catch(()=>null);
+    // Supabase 쿼리 빌더는 then만 있고 catch가 없다. 빌더에 .catch를 붙이면
+    // TypeError로 홈 글 조회 전체가 실패하므로 try/catch로 감싼다.
+    let reactions = null;
+    try {
+      reactions = await remote.client.rpc('community_reactions',{p_posts:rows.map(row=>row.id)})
+        .abortSignal(AbortSignal.timeout(3000));
+    } catch { /* 좋아요 수 조회 실패 시 글 목록은 그대로 보여준다. */ }
     if (reactions && !reactions.error) {
       const byPost = new Map((reactions.data || []).map(item=>[item.post_id,item]));
       for (const row of rows) Object.assign(row,byPost.get(row.id));
